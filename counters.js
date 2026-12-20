@@ -83,7 +83,7 @@ export const SENS = {
   mid:  { ext: 148, ret: 110, reach: .86, win: 600 },
   high: { ext: 138, ret: 105, reach: .82, win: 800 },
 };
-function armMetrics(world, ids) {
+export function armMetrics(world, ids) {
   const [s, e, w] = ids.map((i) => world[i]);
   const u = sub(s, e), v = sub(w, e);
   const cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (len(u) * len(v) || 1);
@@ -177,18 +177,23 @@ export function classify(emb, samples, k1 = 30, k2 = 10) {
 }
 
 // פרופיל = דוגמאות של שתי תנוחות: guard (גארד) ו-peak (שיא המכה), + סף "כמה דומה לשיא זה מספיק".
-export function makeProfile(guard, peak) {
+// ang = זווית המרפק בשיא המכה בלימוד (ישרה בג'ב/קרוס, כפופה בהוק/אפרקט). others = שיאים של המכות האחרות באותו צד
+// (למשל הוק ואפרקט כשסופרים קרוס): מכה שדומה יותר להן לא נספרת.
+export function makeProfile(guard, peak, ang = null, others = {}) {
   const g = centroid(guard), p = centroid(peak);
   const sep = meanDist(g, p);
-  return { guard, peak, sep, gate: 0.6 * sep };
+  return { guard, peak, sep, gate: 0.6 * sep, ang, others };
 }
-export const profileToJSON = (pr) => ({ guard: pr.guard.map((e) => Array.from(e, (v) => +v.toFixed(2))), peak: pr.peak.map((e) => Array.from(e, (v) => +v.toFixed(2))) });
-export const profileFromJSON = (j) => makeProfile(j.guard.map((a) => Float32Array.from(a)), j.peak.map((a) => Float32Array.from(a)));
+const r2 = (list) => list.map((e) => Array.from(e, (v) => +v.toFixed(2)));
+const f32 = (list) => list.map((a) => Float32Array.from(a));
+export const profileToJSON = (pr) => ({ guard: r2(pr.guard), peak: r2(pr.peak), ang: pr.ang, others: Object.fromEntries(Object.entries(pr.others || {}).map(([k, v]) => [k, r2(v)])) });
+export const profileFromJSON = (j) => makeProfile(f32(j.guard), f32(j.peak), j.ang ?? null, Object.fromEntries(Object.entries(j.others || {}).map(([k, v]) => [k, f32(v)])));
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 
 // לומד מכה מהמשתמש: גארד (דוגמאות מהשלב שבו הידיים למעלה), ואז N מכות לאט.
 // כל מכה מזוהה כ"יציאה מהגארד וחזרה", והפריימים הכי רחוקים מהגארד בה הופכים לדוגמאות "שיא".
 export class Calibrator {
-  constructor(reps = 5) { this.reps = reps; this.guard = []; this.repPeaks = []; this.done = 0; this.seg = null; this.g = null; }
+  constructor(reps = 5) { this.reps = reps; this.guard = []; this.repPeaks = []; this.repAng = []; this.done = 0; this.seg = null; this.g = null; }
   addGuard(emb) { if (this.guard.length < 400) this.guard.push(emb); }
   // מתחילים לחפש מכות. משאירים רק את 60% דוגמאות הגארד הכי "שקטות" (בלי רגעים של צעד או תזוזה),
   // ומודדים את רמת הרעש שלהן: כמה התנוחה רועדת כשעומדים בגארד.
@@ -199,34 +204,52 @@ export class Calibrator {
     this.g = centroid(this.guard);
     const ds = this.guard.map((e) => moveDist(e, this.g)).sort((x, y) => x - y);
     this.noise = ds[Math.floor(ds.length * 0.9)] || 5;
-    this.on = Math.max(this.noise * 2.2, this.noise + 12); this.off = (this.noise + this.on) / 2;
+    this.on = this.on0 = Math.max(this.noise * 2.2, this.noise + 12); this.off = (this.noise + this.on) / 2;
   }
   // מחזיר מספר מכה כשמכה נלמדה (1..N), אחרת 0
-  update(emb, now) {
+  // ang = זווית המרפק של היד שנלמדת (לא חובה)
+  update(emb, now, ang = null) {
     const d = moveDist(emb, this.g);
     this.lastD = d;
+    // גארד לא יציב (קפיצות, נדנוד) מנפח את הרעש, והסף יוצא גבוה מהמכות עצמן (21.12: 0/5 במשך דקה).
+    // אם אחרי 6 שנ' עוד לא נקלטה אף מכה, הסף יורד ל-60% מהתנועה הכי גדולה שראינו (אף פעם לא מתחת לרעש + 8)
+    this.t0 ??= now; this.dMax = Math.max(this.dMax || 0, d);
+    if (!this.done && !this.seg && now - this.t0 > 6000 && this.dMax > 0.8 * this.on0) { // רק אם באמת זזו (לא עמידה בגארד בזמן ההנחיה)
+      const on = Math.max(this.noise + 8, 0.6 * this.dMax);
+      if (on < this.on) { this.on = on; this.off = (this.noise + on) / 2; }
+    }
     if (!this.seg) {
-      if (d > this.on) this.seg = { t0: now, frames: [{ emb, d }] };
+      if (d > this.on) this.seg = { t0: now, frames: [{ emb, d }], ang };
       return 0;
     }
-    if (d > this.off) { this.seg.frames.push({ emb, d }); return 0; }
+    if (d > this.off) { this.seg.frames.push({ emb, d }); if (ang != null) this.seg.ang = Math.max(this.seg.ang ?? 0, ang); return 0; }
     const s = this.seg; this.seg = null;
     if (now - s.t0 < 100) return 0; // רעד של פריים אחד, לא מכה
     const peakD = Math.max(...s.frames.map((f) => f.d));
     const best = s.frames.filter((f) => f.d >= 0.85 * peakD).sort((a, b) => b.d - a.d).slice(0, 6);
-    this.repPeaks.push(best.map((f) => f.emb));
+    this.repPeaks.push(best.map((f) => f.emb)); this.repAng.push(s.ang);
     return ++this.done;
   }
   get finished() { return this.done >= this.reps; }
   // מכה שלא דומה לשאר (סידרת כפפה, זזת) נפסלת, כדי שלא נלמד דוגמה לא נכונה. נשארות לפחות 3.
-  keptReps() {
-    const reps = this.repPeaks, cs = reps.map(centroid), all = centroid(cs);
+  keptIdx() {
+    const cs = this.repPeaks.map(centroid), all = centroid(cs);
     const d = cs.map((c) => moveDist(c, all)), med = [...d].sort((a, b) => a - b)[Math.floor(d.length / 2)];
-    const keep = reps.filter((_, i) => d[i] <= 2 * med + 1e-6);
-    return keep.length >= 3 ? keep : reps;
+    const keep = d.map((_, i) => i).filter((i) => d[i] <= 2 * med + 1e-6);
+    return keep.length >= 3 ? keep : d.map((_, i) => i);
   }
-  get peak() { return this.keptReps().flat(); }
-  profile() { const kept = this.keptReps(); this.dropped = this.repPeaks.length - kept.length; return makeProfile(this.guard, kept.flat()); }
+  get peak() { return this.keptIdx().flatMap((i) => this.repPeaks[i]); }
+  profile() {
+    const kept = this.keptIdx(); this.dropped = this.repPeaks.length - kept.length;
+    const angs = kept.map((i) => this.repAng[i]).filter((a) => a != null);
+    return makeProfile(this.guard, kept.flatMap((i) => this.repPeaks[i]), angs.length ? Math.round(median(angs)) : null);
+  }
+  // המכה הבאה באותו צד (הוק, אפרקט): אותו גארד ואותם ספים, דוגמאות שיא חדשות
+  fork() {
+    const c = new Calibrator(this.reps);
+    Object.assign(c, { guard: this.guard, g: this.g, noise: this.noise, on: this.on0, off: (this.noise + this.on0) / 2, on0: this.on0 });
+    return c;
+  }
 }
 function thin(list, n) { // דוגם באופן אחיד n דוגמאות מתוך רשימה ארוכה
   if (list.length <= n) return list.slice();
@@ -236,26 +259,61 @@ function thin(list, n) { // דוגם באופן אחיד n דוגמאות מתו
 // סופר לפי הפרופיל: ביטחון "שיא" מוחלק (EMA), נספר כשנכנסים לשיא (מעל 6 מתוך 10) וקרובים מספיק לדוגמאות,
 // ומוכן למכה הבאה רק אחרי שיוצאים (מתחת ל-4). ההחלקה קצרה מזו של ML Kit, כי ג'ב נמצא בשיא רק 2 עד 4 פריימים.
 export class KnnCounter {
-  constructor(profile, { enter = 6, exit = 4, alpha = 0.5, win = 4 } = {}) {
-    this.p = profile; this.enter = enter; this.exit = exit; this.alpha = alpha; this.win = win;
-    this.hist = []; this.state = "guard"; this.lastCount = -1e9; this.lastT = -1e9; this.conf = 0; this.dP = 0;
+  // arm = [כתף, מרפק, שורש כף יד] של היד הנספרת. בלי arm או בלי זווית בפרופיל (פרופיל ישן): בלי בדיקת זווית
+  constructor(profile, { enter = 6, exit = 4, alpha = 0.5, win = 4 } = {}, arm = null) {
+    this.p = profile; this.enter = enter; this.exit = exit; this.alpha = alpha; this.win = win; this.arm = arm;
+    this.hist = []; this.state = "guard"; this.lastCount = -1e9; this.lastT = -1e9; this.conf = 0; this.dP = 0; this.ang = 0;
+    this.samples = { guard: profile.guard, peak: profile.peak, ...profile.others };
+    this.useAng = !!(arm && profile.ang); this.straight = (profile.ang || 0) >= 130; // ג'ב/קרוס מול הוק/אפרקט
   }
   start() { this.state = "guard"; this.hist = []; }
+  // הזווית מתאימה למכה שנלמדה? ישרה: היד התיישרה כמעט כמו בלימוד. כפופה: היד לא התיישרה הרבה מעבר ללימוד
+  angOk(a) { return !this.useAng || (this.straight ? a >= this.p.ang - 8 : a <= this.p.ang + 25); }
   update(world, now) {
     const emb = embed(world);
     if (now - this.lastT > 300) this.hist = []; // הפסקה בזיהוי: מתחילים החלקה מחדש
     this.lastT = now;
-    const c = classify(emb, { guard: this.p.guard, peak: this.p.peak });
+    const c = classify(emb, this.samples);
     this.hist.unshift(c.peak); if (this.hist.length > this.win) this.hist.pop();
     let f = 1, top = 0, bot = 0;
     for (const v of this.hist) { top += f * v; bot += f; f *= 1 - this.alpha; }
     this.conf = top / bot;
     this.dP = Math.min(...this.p.peak.map((s) => meanDist(emb, s)));
+    this.ang = this.arm ? armMetrics(world, this.arm).angle : 0;
     let hit = false;
     if (this.state === "guard") {
-      if (this.conf > this.enter && this.dP < this.p.gate && now - this.lastCount > 180) { this.state = "out"; this.lastCount = now; hit = true; }
-    } else if (this.conf < this.exit) this.state = "guard";
+      if (this.conf > this.enter && this.dP < this.p.gate && now - this.lastCount > 180) { this.state = "out"; this.outAt = now; this.outMax = this.ang; this.counted = false; }
+    } else this.outMax = Math.max(this.outMax, this.ang);
+    if (this.state === "out" && !this.counted) {
+      // ישרה: סופרים ברגע שהיד מתיישרת. כפופה: מחכים רגע (או לסוף המכה) כדי לוודא שהיד לא המשיכה להתיישר לקרוס
+      const decide = !this.useAng || this.straight || now - this.outAt > 250 || this.conf < this.exit;
+      if (decide && this.angOk(this.outMax)) { this.counted = true; this.lastCount = now; hit = true; }
+    }
+    if (this.state === "out" && this.conf < this.exit) this.state = "guard";
     return hit;
   }
-  logRow() { return [+this.conf.toFixed(1), +this.dP.toFixed(2)]; }
+  logRow() { return [+this.conf.toFixed(1), +this.dP.toFixed(2), Math.round(this.ang)]; }
+}
+
+// ---------- סנטר גבוה ----------
+// כשהסנטר עולה, האף עולה ביחס לאוזניים. נמדד ביחס לגו, מול הממוצע בגארד של אותו סט.
+// 21.12: בארבעה סטים רגילים של עדן (164 שנ') הסטייה לא עברה 0.07, ובסף 0.06 לשנייה רצופה לא הייתה אף התראת שווא.
+export class ChinWatch {
+  constructor(th = 0.06) { this.th = th; this.base = []; this.b0 = null; this.since = 0; this.last = -1e9; this.v = null; }
+  static metric(lm, torso, H) {
+    const ears = [7, 8].filter((i) => vis(lm, i) > 0.5);
+    if (!ears.length || vis(lm, 0) < 0.5 || !torso) return null;
+    return ((ears.reduce((s, i) => s + lm[i].y, 0) / ears.length) - lm[0].y) * H / torso;
+  }
+  addGuard(lm, b, H) { const v = ChinWatch.metric(lm, b.torso, H); if (v != null && this.base.length < 300) this.base.push(v); }
+  // true = עכשיו לומר "הסנטר גבוה" (שנייה רצופה מעל הסף, לכל היותר פעם ב-8 שנ')
+  update(lm, b, H, now) {
+    if (this.base.length < 15) return false;
+    this.b0 ??= median(this.base);
+    const v = this.v = ChinWatch.metric(lm, b.torso, H);
+    if (v == null || v - this.b0 <= this.th) { this.since = 0; return false; }
+    this.since ||= now;
+    if (now - this.since > 1000 && now - this.last > 8000) { this.last = now; return true; }
+    return false;
+  }
 }

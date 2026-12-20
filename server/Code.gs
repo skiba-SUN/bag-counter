@@ -3,7 +3,7 @@
 // הטלפון מבקש כתובת העלאה (start), שולח את הקובץ בחלקים ישירות לדרייב, ואם הדפדפן חוסם, דרך השרת (chunk).
 // אותו מנגנון כמו ההעלאה של אפליקציית פוקט 15 (Code.gs שם, startUpload / uploadChunk / uploadStatus).
 const FOLDER_ID = '1i28At7V3dPqpBn-wJ1QcmP6BPyOqtJaO'; // קלוד/מאמן מכות
-const MAX_BYTES = 300 * 1024 * 1024, MAX_PER_DAY = 80;    // הדף ציבורי: מגבלה כדי שאף אחד לא ימלא את הדרייב
+const MAX_BYTES = 300 * 1024 * 1024, MAX_DAY_BYTES = 2 * 1024 * 1024 * 1024; // הדף ציבורי: עד 2GB ביום, כדי שאף אחד לא ימלא את הדרייב
 
 function doPost(e) {
   try {
@@ -24,10 +24,13 @@ function start_(m) {
   if (!/^(video\/(mp4|webm)|application\/json)/.test(mime)) throw new Error('סוג קובץ לא נתמך');
   const name = String(m.name || '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
   if (!/\.(mp4|webm|json)$/.test(name)) throw new Error('שם קובץ לא תקין');
-  const props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
-  const n = props.getProperty('day') === day ? +props.getProperty('n') : 0;
-  if (n >= MAX_PER_DAY) throw new Error('הגענו למגבלת ההעלאות היומית');
-  props.setProperties({ day, n: String(n + 1) });
+  const lock = LockService.getScriptLock(); lock.waitLock(10000); // בקשות במקביל לא עוקפות את המגבלה
+  try {
+    const props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
+    const used = props.getProperty('day') === day ? +props.getProperty('bytes') : 0;
+    if (used + size > MAX_DAY_BYTES) throw new Error('הגענו למגבלת ההעלאות היומית');
+    props.setProperties({ day, bytes: String(used + size) });
+  } finally { lock.releaseLock(); }
   const headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) };
   if (m.origin && /^https:\/\/[a-z0-9.-]+$/.test(m.origin)) headers.Origin = m.origin; // בלי זה הדפדפן חוסם שליחה ישירה
   const r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size', {
@@ -46,7 +49,7 @@ function chunk_(m) {
   const r = UrlFetchApp.fetch(m.uri, { method: 'put', payload: bytes, contentType: 'application/octet-stream',
     headers: { 'Content-Range': 'bytes ' + start + '-' + end + '/' + m.total }, muteHttpExceptions: true });
   const c = r.getResponseCode();
-  if (c === 308) return { more: true };
+  if (c === 308) { const h = r.getAllHeaders(), rg = h.Range || h.range; return { more: true, next: rg ? +String(rg).split('-')[1] + 1 : 0 }; } // כמה הדרייב באמת שמר
   if (c === 200 || c === 201) return { more: false, id: JSON.parse(r.getContentText()).id };
   throw new Error('העלאה נכשלה (' + c + ')');
 }
