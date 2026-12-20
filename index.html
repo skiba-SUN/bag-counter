@@ -90,7 +90,7 @@
       <li><b>2 עד 3 מטר</b> ממך. כל הגוף בפריים, מהראש עד כפות הרגליים.</li>
       <li>בצד של השק, בזווית של <b>45 מעלות</b>. לא מאחורי השק, כי הוא מסתיר אותך.</li>
       <li>עדיף אור מהצד או מלפנים, לא חלון מאחוריך.</li>
-      <li>הסדר: אני מוודא שכל הגוף בפריים ← אתה מרים גארד ← "שלוש, שתיים, אחת" ← רק אז אני סופר ומקליט.</li>
+      <li>הסדר: אני מוודא שכל הגוף בפריים ← אתה מרים גארד ← בפעם הראשונה 5 מכות לאט כדי שאלמד אותך ← "שלוש, שתיים, אחת" ← סופר.</li>
     </ul>
   </details>
 
@@ -106,7 +106,13 @@
       <button data-v="voice">מספרים בקול</button>
       <button data-v="beep">רק צפצוף</button>
     </div>
-    <div class="q" style="margin-top:12px">רגישות</div>
+    <div class="q" style="margin-top:12px">שיטת ספירה</div>
+    <div class="seg" data-key="method">
+      <button data-v="knn">לפי דוגמאות<small>לומד את המכה שלך</small></button>
+      <button data-v="rule">לפי זווית<small>גרסה 2</small></button>
+    </div>
+    <div class="row"><label for="relearn">ללמוד מחדש לפני הסט</label><input type="checkbox" id="relearn"></div>
+    <div class="q" style="margin-top:12px">רגישות (לפי זווית)</div>
     <div class="seg" data-key="sens">
       <button data-v="low">נמוכה<small>רק ג'ב מלא</small></button>
       <button data-v="mid">רגילה</button>
@@ -123,9 +129,10 @@
     <p class="note">קול באייפון: אם הספירה באוזניות נחלשת או נעלמת כשמקליטים קול, תכבה את "להקליט גם קול".</p>
   </details>
 
+  <p class="note" id="learnInfo"></p>
   <button class="go" id="start">התחל</button>
   <div class="err" id="homeErr" hidden></div>
-  <div class="ver">גרסה 2 · ג'ב וקרוס · ניסוי</div>
+  <div class="ver">גרסה 3 · ג'ב וקרוס · ניסוי (לומד דוגמאות)</div>
 </section>
 
 <!-- אימון -->
@@ -154,26 +161,19 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 2;
+const VER = 3;
+import { ARM, SENS, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, sameBody as sameBodyLock, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON } from "./counters.js";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
   lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
   full: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
 };
-// ספים: זווית מרפק (מעלות) ויחס הושטה (מרחק כתף-שורש כף יד / אורך היד)
-// win = כמה זמן (מ"ש) מותר מהרגע שהיד יצאה מהגארד ועד שהיא מתיישרת. נפנוף איטי לא נספר.
-const SENS = {
-  low:  { ext: 158, ret: 115, reach: .90, win: 450 },
-  mid:  { ext: 148, ret: 110, reach: .86, win: 600 },
-  high: { ext: 138, ret: 105, reach: .82, win: 800 },
-};
 const STRIKE_NAME = { jab: "ג'ב", cross: "קרוס" };
 // MediaPipe: 11/13/15 = כתף/מרפק/שורש כף יד שמאל (של האדם), 12/14/16 = ימין
-const ARM = { L: [11, 13, 15], R: [12, 14, 16] };
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
 
 const $ = (id) => document.getElementById(id);
-const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true };
+const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false };
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagcounter2") || "null") ||
   Object.assign(JSON.parse(localStorage.getItem("bagcounter") || "{}"), { cam: "user" })); // גרסה 2: ברירת מחדל מצלמת סלפי
 const save = () => localStorage.setItem("bagcounter2", JSON.stringify(S));
@@ -189,7 +189,19 @@ const paintTgt = () => ($("tgt").textContent = S.target);
 $("minus").onclick = () => { S.target = Math.max(5, S.target - 5); save(); paintTgt(); };
 $("plus").onclick = () => { S.target = Math.min(200, S.target + 5); save(); paintTgt(); };
 paintTgt();
-for (const k of ["rec", "mic", "auto"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); }; }
+for (const k of ["rec", "mic", "auto", "relearn"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); }; }
+
+// ---------- פרופיל לימוד (דוגמאות של המכה, לכל עמידה ומכה) ----------
+const profKey = () => `bagprofile:${S.stance}:${S.strike}`;
+function loadProfile() { try { const j = JSON.parse(localStorage.getItem(profKey()) || "null"); return j ? profileFromJSON(j) : null; } catch { return null; } }
+function paintLearn() {
+  const n = STRIKE_NAME[S.strike], has = !!localStorage.getItem(profKey());
+  $("learnInfo").textContent = S.method !== "knn" ? ""
+    : has && !S.relearn ? `יש דוגמאות שמורות ל${n} ${S.stance === "orth" ? "בעמידה ימנית" : "בעמידה שמאלית"}.`
+    : `לפני הסט: 5 ${n} לאט, כדי שאלמד את המכה שלך.`;
+}
+document.querySelectorAll('.seg[data-key="stance"],.seg[data-key="strike"],.seg[data-key="method"]').forEach((el) => el.addEventListener("click", paintLearn));
+paintLearn();
 
 // ---------- קול ----------
 let heVoice = null, actx = null;
@@ -225,19 +237,6 @@ async function getLandmarker() {
   catch (e) { console.warn("GPU failed, CPU", e); landmarker = await PoseLandmarker.createFromOptions(fs, opts("CPU")); }
   landmarkerModel = S.model;
   return landmarker;
-}
-
-// ---------- מתמטיקה ----------
-const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
-const dist = (a, b) => len(sub(a, b));
-function armMetrics(world, ids) {
-  const [s, e, w] = ids.map((i) => world[i]);
-  const u = sub(s, e), v = sub(w, e);
-  const cos = (u[0]*v[0] + u[1]*v[1] + u[2]*v[2]) / (len(u) * len(v) || 1);
-  const angle = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
-  const reach = dist(s, w) / (dist(s, e) + dist(e, w) || 1);
-  return { angle, reach };
 }
 
 // ---------- אימון ----------
@@ -282,9 +281,12 @@ async function start() {
 
   cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
   rec = null; chunks = [];
+  const knn = S.method === "knn";
+  const prof = knn && !S.relearn ? loadProfile() : null;
   R = { phase: "frame", okSince: 0, guardSince: 0, lastSeen: 0, lastNag: 0, lastWhy: "", cdStart: 0, cdSaid: -1,
-        count: 0, state: "guard", lastCount: 0, flash: 0, angleS: null, t0: 0, tEnd: 0, guardAt: 0,
-        arm: ARM[trackedArm()], log: [], lastVT: -1, lm: null, bodyOk: false, metrics: null, lock: null, lostSaid: false, rejects: 0 };
+        count: 0, flash: 0, t0: 0, tC: performance.now(), tEnd: 0, learnStart: 0,
+        arm: ARM[trackedArm()], log: [], raw: [], lastVT: -1, lm: null, bodyOk: false, shown: false, lock: null, lostSaid: false, rejects: 0,
+        knn, prof, cal: knn && !prof ? new Calibrator(5) : null, ctr: null, learned: false };
   show("run");
   requestAnimationFrame(loop);
 }
@@ -316,53 +318,35 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// נקודה בפיקסלים (ללוגיקה, לא מראה)
-const P = (lm, i) => ({ x: lm[i].x * cv.width, y: lm[i].y * cv.height });
-const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const bodyCheck = (lm) => bodyCheckWH(lm, cv.width, cv.height);
+const guardArm = (lm, wi, torso) => guardArmWH(lm, wi, torso, cv.width, cv.height);
+const inGuard = (lm, torso) => inGuardWH(lm, torso, cv.width, cv.height);
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const vis = (lm, i) => lm[i].visibility ?? 1;
-
-// בודק שרואים בן אדם שלם: כתפיים + מותניים (חובה), ברכיים + קרסוליים, ושהוא לא רחוק/קרוב מדי
-function bodyCheck(lm) {
-  if (!lm || ![11, 12, 23, 24].every((i) => vis(lm, i) > 0.6)) return { core: false, ok: false, why: "none" };
-  const sh = mid(P(lm, 11), P(lm, 12)), hip = mid(P(lm, 23), P(lm, 24));
-  const torso = d2(sh, hip);
-  const r = { core: true, ok: false, torso, hip };
-  if (lm[0].y < 0.01) return { ...r, why: "close" };
-  if (![25, 26, 27, 28].every((i) => vis(lm, i) > 0.5 && lm[i].y < 0.99)) return { ...r, why: "legs" };
-  // גוף אמיתי: כתפיים מעל מותניים מעל ברכיים מעל קרסוליים, ואורך הרגליים הגיוני ביחס לגו
-  const knee = mid(P(lm, 25), P(lm, 26)), ank = mid(P(lm, 27), P(lm, 28));
-  const legRatio = (d2(hip, knee) + d2(knee, ank)) / (torso || 1);
-  if (!(sh.y < hip.y && hip.y < knee.y && knee.y < ank.y) || legRatio < 1.0 || legRatio > 2.8) return { ...r, why: "none" };
-  const height = (Math.max(lm[27].y, lm[28].y) - lm[0].y);
-  if (height < 0.4) return { ...r, why: "far" };
-  return { ...r, ok: true, why: "" };
-}
 const WHY = {
   none:  ["לא רואה אותך. תעמוד מול המצלמה", "לא רואה אותך", "I can't see you"],
   legs:  ["לא רואה את הרגליים. תתרחק או תוריד את הטלפון", "לא רואה את הרגליים. תתרחק", "step back"],
   far:   ["אתה רחוק מדי. תתקרב קצת", "תתקרב קצת", "come closer"],
   close: ["הראש יוצא מהפריים. תתרחק", "תתרחק קצת", "step back"],
 };
-const guardArm = (lm, wi, torso) => d2(P(lm, wi), P(lm, 0)) < 0.9 * torso; // יד ליד הפנים
-const inGuard = (lm, torso) => guardArm(lm, 15, torso) && guardArm(lm, 16, torso);
 
-// אותו בן אדם? מותניים לא קופצות פתאום וגודל הגוף לא משתנה בבת אחת
-function sameBody(b) {
-  const L = R.lock;
-  if (!L) return true;
-  const jump = d2(b.hip, L.hip) > 1.2 * L.torso, size = b.torso / L.torso;
-  if (jump || size < 0.6 || size > 1.6) return false;
-  L.hip = { x: L.hip.x * 0.8 + b.hip.x * 0.2, y: L.hip.y * 0.8 + b.hip.y * 0.2 };
-  L.torso = L.torso * 0.95 + b.torso * 0.05;
-  return true;
-}
+const sameBody = (b) => sameBodyLock(R.lock, b);
 
 function setStatus(t, cls = "") { const el = $("status"); el.textContent = t; el.className = cls; }
+
+const PH = { frame: "F", guard: "G", learn: "L", countdown: "C", go: "O", finished: "E" };
+// שומר כל פריים גולמי (נקודות 2D + תלת-ממד), כדי שאפשר יהיה להריץ בדיעבד כל שיטת ספירה על אותו סשן
+const RAW_MAX = 30 * 60 * 4; // עד 4 דקות של פריימים, כדי שהקובץ לא יכביד על הטלפון
+function logRaw(lm, world, now) {
+  if (R.phase === "frame" || R.raw.length >= RAW_MAX) return; // עמידה מול המצלמה לפני שהגוף בפריים לא נשמרת
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const ph = PH[R.phase];
+  R.raw.push(lm && world ? [Math.round(now - R.tC), ph, lm.map((p) => [r3(p.x), r3(p.y), r3(p.visibility ?? 1)]), world.map((p) => [r3(p.x), r3(p.y), r3(p.z)])] : [Math.round(now - R.tC), ph]);
+}
 
 function step(res, now) {
   const lm = res?.landmarks?.[0], world = res?.worldLandmarks?.[0];
   R.lm = lm || null;
+  logRaw(lm, world, now);
   const b = bodyCheck(lm);
   R.bodyOk = b.ok;
 
@@ -382,24 +366,64 @@ function step(res, now) {
     if (!b.core) { R.phase = "frame"; R.okSince = 0; return; }
     const g = inGuard(lm, b.torso);
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
-    if (g) { if (!R.guardSince) R.guardSince = now; } else { R.guardSince = 0; if (now - R.lastNag > 7000) { R.lastNag = now; say(T("תרים ידיים לפנים", "hands up")); } }
+    if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world) R.cal.addGuard(embed(world)); }
+    else { R.guardSince = 0; if (now - R.lastNag > 7000) { R.lastNag = now; say(T("תרים ידיים לפנים", "hands up")); } }
     if (R.guardSince && now - R.guardSince > 800) {
-      R.phase = "countdown"; R.cdStart = now; R.lock = { hip: b.hip, torso: b.torso };
-      if (S.rec) startRecording();
+      R.lock = { hip: b.hip, torso: b.torso };
+      if (S.rec && !rec) startRecording();
+      if (R.cal && !R.learned) { // לימוד: 5 מכות לאט
+        R.phase = "learn"; R.learnStart = now; R.lastNag = now; R.cal.begin();
+        const n = STRIKE_NAME[S.strike];
+        say(T(`לימוד. תזרוק חמישה ${n} לאט, עם עצירה קטנה בסוף`, `teach me five slow ${S.strike}s`));
+      } else { R.phase = "countdown"; R.cdStart = now; }
+    }
+    return;
+  }
+  if (R.phase === "learn") {
+    const n = STRIKE_NAME[S.strike];
+    setStatus(`לימוד ${R.cal.done}/${R.cal.reps}: ${n} לאט, עצירה קטנה בסוף, וחזרה לגארד`);
+    const late = now - R.learnStart > 40000;
+    if (!late) {
+      if (!(b.core && world)) return;
+      if (!sameBody(b)) { // זז הרבה מאז הנעילה (למשל צעד לכיוון השק): אחרי שנייה וחצי ננעלים מחדש על המיקום החדש
+        if (!R.relockSince) R.relockSince = now;
+        if (now - R.relockSince > 1500) { R.lock = { hip: b.hip, torso: b.torso }; R.relockSince = 0; }
+        return;
+      }
+      R.relockSince = 0;
+      const k = R.cal.update(embed(world), now);
+      if (k) { R.flash = now; beep(700, 60); if (!R.cal.finished) say(String(k)); }
+    }
+    if (R.cal.finished || (late && R.cal.done >= 3)) {
+      R.prof = R.cal.profile(); R.learned = true;
+      localStorage.setItem(profKey(), JSON.stringify(profileToJSON(R.prof)));
+      if (S.relearn) { S.relearn = false; save(); $("relearn").checked = false; }
+      say(T(`למדתי. עכשיו ${S.target} בקצב שלך`, `got it. now ${S.target} at your pace`));
+      setStatus("✓ למדתי", "ok");
+      R.phase = "countdown"; R.cdStart = now + 2600; R.cdSaid = -1; // זמן לסיים את המשפט
+    } else if (late) {
+      say(T("לא הצלחתי ללמוד. תנסה שוב, מכות ברורות עם עצירה", "let's try again"));
+      R.cal = new Calibrator(5); R.phase = "guard"; R.guardSince = 0;
     }
     return;
   }
   if (R.phase === "countdown") {
-    if (!b.core) { // יצא מהפריים באמצע הספירה לאחור: חוזרים להתחלה ומוותרים על ההקלטה שהתחילה
-      R.phase = "frame"; R.okSince = 0; R.cdSaid = -1;
-      if (rec && rec.state !== "inactive") { rec.ondataavailable = null; rec.stop(); } rec = null;
+    if (!b.core) { // יצא מהפריים באמצע הספירה לאחור: חוזרים להתחלה (אחרי לימוד: נשארת ההקלטה והפרופיל)
+      R.phase = R.learned ? "guard" : "frame"; R.okSince = 0; R.guardSince = 0; R.cdSaid = -1;
+      if (!R.learned && rec && rec.state !== "inactive") { rec.ondataavailable = null; rec.stop(); rec = null; }
       return;
     }
+    if (now < R.cdStart) return;
     const k = Math.floor((now - R.cdStart) / 1000);
     const words = [T("שלוש", "three"), T("שתיים", "two"), T("אחת", "one")];
     if (k < 3 && k !== R.cdSaid) { R.cdSaid = k; say(words[k]); beep(660, 90); }
     setStatus("");
-    if (k >= 3) { R.phase = "go"; R.t0 = now; R.guardAt = now; R.lastSeen = now; say(T("קדימה", "go")); beep(990, 160); }
+    if (k >= 3) {
+      R.phase = "go"; R.t0 = now; R.lastSeen = now;
+      R.ctr = R.knn && R.prof ? new KnnCounter(R.prof) : new RuleCounter(R.arm, S.sens);
+      R.ctr.start(now);
+      say(T("קדימה", "go")); beep(990, 160);
+    }
     return;
   }
   if (R.phase !== "go" && R.phase !== "finished") return;
@@ -413,24 +437,15 @@ function step(res, now) {
       setStatus("איבדתי אותך: תחזור לפריים", "bad");
       if (!R.lostSaid && R.phase === "go") { R.lostSaid = true; say(T("תחזור לפריים", "come back")); }
     }
-    R.log.push([Math.round(now - R.t0), null, null, R.state, R.count, 0]);
+    R.log.push([Math.round(now - R.t0), null, null, R.ctr.state, R.count, 0]);
     return;
   }
   R.lastSeen = now; R.lostSaid = false; setStatus("");
-  const m = armMetrics(world, R.arm);
-  R.angleS = R.angleS == null ? m.angle : R.angleS * 0.4 + m.angle * 0.6;
-  R.metrics = { angle: R.angleS, reach: m.reach };
-  const th = SENS[S.sens];
   const g = guardArm(lm, wi, b.torso);
-  if (g) R.guardAt = now;
-  if (R.state === "guard") {
-    // נספר רק אם היד יצאה מהגארד לפני רגע ועכשיו ישרה
-    if (R.angleS >= th.ext && m.reach >= th.reach && now - R.guardAt < th.win && now - R.lastCount > 180) {
-      R.state = "out"; R.lastCount = now; R.flash = now;
-      if (R.phase === "go") onCount(now);
-    }
-  } else if (R.angleS <= th.ret || g) R.state = "guard";
-  R.log.push([Math.round(now - R.t0), Math.round(R.angleS), +m.reach.toFixed(3), R.state, R.count, g ? 1 : 0]);
+  const hit = R.ctr instanceof KnnCounter ? R.ctr.update(world, now) : R.ctr.update(world, g, now);
+  R.shown = true;
+  if (hit) { R.flash = now; if (R.phase === "go") onCount(now); }
+  R.log.push([Math.round(now - R.t0), ...R.ctr.logRow(), R.ctr.state, R.count, g ? 1 : 0]);
 }
 
 function onCount(now) {
@@ -455,8 +470,8 @@ function draw(now) {
     ctx.lineWidth = Math.max(3, W / 300); ctx.lineCap = "round";
     for (const [a, b] of BONES) {
       if ((lm[a].visibility ?? 1) < 0.3 || (lm[b].visibility ?? 1) < 0.3) continue;
-      const hot = R.arm.includes(a) && R.arm.includes(b);
-      ctx.strokeStyle = hot ? (R.state === "out" ? "#3fb950" : "#4AAAE1") : (R.phase === "frame" ? (R.bodyOk ? "#3fb950" : "#ff7b72") : "rgba(255,255,255,.55)");
+      const hot = R.arm.includes(a) && R.arm.includes(b), out = R.ctr?.state === "out";
+      ctx.strokeStyle = hot ? (out ? "#3fb950" : "#4AAAE1") : (R.phase === "frame" ? (R.bodyOk ? "#3fb950" : "#ff7b72") : "rgba(255,255,255,.55)");
       ctx.lineWidth = hot ? Math.max(6, W / 160) : Math.max(3, W / 300);
       ctx.beginPath(); ctx.moveTo(X(lm[a].x), lm[a].y * H); ctx.lineTo(X(lm[b].x), lm[b].y * H); ctx.stroke();
     }
@@ -469,8 +484,11 @@ function draw(now) {
   ctx.fillStyle = "rgba(0,0,0,.55)"; roundRect(W - boxW - pad, pad, boxW, boxH, W / 80); ctx.fill();
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const cx = W - pad - boxW / 2;
-  if (R.phase === "countdown") {
-    const k = Math.floor((now - R.cdStart) / 1000);
+  if (R.phase === "learn") {
+    ctx.font = `900 ${boxH * 0.45}px system-ui`; ctx.fillText(`${R.cal.done}/${R.cal.reps}`, cx, pad + boxH * 0.42);
+    ctx.font = `600 ${boxH * 0.13}px system-ui`; ctx.fillStyle = "#cfd8e3"; ctx.fillText("לימוד", cx, pad + boxH * 0.82);
+  } else if (R.phase === "countdown") {
+    const k = Math.max(0, Math.floor((now - R.cdStart) / 1000));
     ctx.font = `900 ${boxH * 0.6}px system-ui`; ctx.fillText(String(3 - Math.min(k, 2)), cx, pad + boxH * 0.5);
   } else {
     ctx.font = `900 ${boxH * 0.55}px system-ui`; ctx.fillText(String(R.count), cx, pad + boxH * 0.45);
@@ -483,16 +501,17 @@ function draw(now) {
     ctx.textAlign = "left"; ctx.font = `700 ${U * 0.07}px system-ui`; ctx.fillStyle = "#fff";
     ctx.fillText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, pad, pad + U * 0.05);
   }
-  // מד זווית המרפק (לכיול)
-  if (R.metrics) {
-    const th = SENS[S.sens], bw = U * 0.6, bh = U * 0.03, bx = pad, by = H - pad - bh - U * 0.16;
-    const p = (a) => Math.max(0, Math.min(1, (a - 40) / 140));
-    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(bx - 6, by - U * 0.07, bw + 12, bh + U * 0.09);
+  // מד לכיול: זווית מרפק (שיטה ישנה) או דמיון לשיא המכה (שיטת הדוגמאות)
+  if (R.shown && R.ctr) {
+    const knnM = R.ctr instanceof KnnCounter, U2 = U, bw = U2 * 0.6, bh = U2 * 0.03, bx = pad, by = H - pad - bh - U2 * 0.16;
+    const val = knnM ? R.ctr.conf / 10 : Math.max(0, Math.min(1, (R.ctr.angleS - 40) / 140));
+    const mark = knnM ? R.ctr.enter / 10 : (R.ctr.th.ext - 40) / 140;
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(bx - 6, by - U2 * 0.07, bw + 12, bh + U2 * 0.09);
     ctx.fillStyle = "#333"; ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = R.state === "out" ? "#3fb950" : "#4AAAE1"; ctx.fillRect(bx, by, bw * p(R.metrics.angle), bh);
-    ctx.fillStyle = "#f0b429"; ctx.fillRect(bx + bw * p(th.ext) - 2, by - 4, 4, bh + 8);
-    ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.font = `600 ${U * 0.04}px system-ui`;
-    ctx.fillText(`מרפק ${Math.round(R.metrics.angle)}° · הושטה ${Math.round(R.metrics.reach * 100)}%`, bx, by - U * 0.025);
+    ctx.fillStyle = R.ctr.state === "out" ? "#3fb950" : "#4AAAE1"; ctx.fillRect(bx, by, bw * val, bh);
+    ctx.fillStyle = "#f0b429"; ctx.fillRect(bx + bw * mark - 2, by - 4, 4, bh + 8);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.font = `600 ${U2 * 0.04}px system-ui`;
+    ctx.fillText(knnM ? `דמיון לשיא ${R.ctr.conf.toFixed(1)}/10` : `מרפק ${Math.round(R.ctr.angleS)}° · הושטה ${Math.round(R.ctr.reach * 100)}%`, bx, by - U2 * 0.025);
   }
 }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -521,13 +540,18 @@ async function stop() {
   const pb = $("playback"), sv = $("save");
   if (blob && blob.size) {
     const ext = /mp4/.test(blob.type) ? "mp4" : "webm";
-    const name = `jab_${stamp()}.${ext}`;
+    const name = `${S.strike}_${stamp()}.${ext}`;
     pb.src = URL.createObjectURL(blob); pb.hidden = false; sv.hidden = false;
     sv.onclick = () => shareOrDownload(new File([blob], name, { type: blob.type }));
   } else { pb.hidden = true; sv.hidden = true; }
-  const meta = { ver: VER, ua: navigator.userAgent, settings: S, count: R.count, seconds: +sec.toFixed(1), thresholds: SENS[S.sens],
-    cols: ["ms", "elbowAngle", "reach", "state", "count", "armInGuard"], rejects: R.rejects, frames: R.log };
-  $("saveLog").onclick = () => shareOrDownload(new File([JSON.stringify(meta)], `jab_data_${stamp()}.json`, { type: "application/json" }));
+  const knnM = R.ctr instanceof KnnCounter;
+  const meta = { ver: VER, ua: navigator.userAgent, settings: S, method: knnM ? "knn" : "rule", count: R.count, seconds: +sec.toFixed(1),
+    thresholds: knnM ? { enter: R.ctr.enter, exit: R.ctr.exit, gate: R.prof.gate } : SENS[S.sens], learned: R.learned,
+    profile: R.prof ? profileToJSON(R.prof) : null, video: { w: cv.width, h: cv.height }, goAt: R.t0 ? Math.round(R.t0 - R.tC) : null,
+    cols: knnM ? ["ms", "peakConf", "peakDist", "state", "count", "armInGuard"] : ["ms", "elbowAngle", "reach", "state", "count", "armInGuard"],
+    rejects: R.rejects, frames: R.log, rawCols: ["ms", "phase F/G/L/C/O/E", "lm[x,y,vis]", "world[x,y,z]"], raw: R.raw };
+  window.__bag.lastMeta = meta;
+  $("saveLog").onclick = () => shareOrDownload(new File([JSON.stringify(meta)], `${S.strike}_data_${stamp()}.json`, { type: "application/json" }));
   show("done");
 }
 function stamp() { const d = new Date(); return `${d.getMonth() + 1}-${d.getDate()}_${d.getHours()}${String(d.getMinutes()).padStart(2, "0")}`; }
@@ -539,7 +563,7 @@ function show(id) { for (const s of ["home", "run", "done"]) $(s).hidden = s !==
 
 $("start").onclick = start;
 $("stop").onclick = stop;
-$("again").onclick = () => { $("playback").removeAttribute("src"); show("home"); };
+$("again").onclick = () => { $("playback").removeAttribute("src"); paintLearn(); show("home"); };
 window.__bag = { get R() { return R; }, S, start, stop }; // לבדיקות
 </script>
 </body>

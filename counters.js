@@ -1,0 +1,230 @@
+// מנוע הספירה של סופר מכות. אותו קוד רץ באפליקציה ובכלי ההשוואה (qa/replay.mjs).
+// שתי שיטות:
+//   RuleCounter: גרסה 2, חוק ידני לג'ב (זווית מרפק + הושטה + יציאה מהירה מהגארד).
+//   KnnCounter: השיטה של Google ML Kit (סיווג תנוחות k-NN + החלקה + ספי כניסה/יציאה),
+//               עם דוגמאות שנלמדות מהמשתמש עצמו (Calibrator). מכה חדשה = דוגמאות חדשות, בלי קוד חדש.
+// מקור השיטה: ML Kit pose classification (Apache-2.0), דרך github.com/giaongo/RepDetect.
+
+// MediaPipe: 0 אף, 11/12 כתפיים, 13/14 מרפקים, 15/16 שורשי כף יד, 23/24 מותניים, 25/26 ברכיים, 27/28 קרסוליים (שמאל/ימין של האדם)
+export const ARM = { L: [11, 13, 15], R: [12, 14, 16] };
+
+// ---------- גיאומטריה ----------
+const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
+const len = (v) => Math.hypot(v[0], v[1], v[2]);
+const dist = (a, b) => len(sub(a, b));
+const P = (lm, i, W, H) => ({ x: lm[i].x * W, y: lm[i].y * H });
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const vis = (lm, i) => lm[i].visibility ?? 1;
+
+// בודק שרואים בן אדם שלם: כתפיים + מותניים (חובה), ברכיים + קרסוליים, ושהוא לא רחוק/קרוב מדי
+export function bodyCheck(lm, W, H) {
+  if (!lm || ![11, 12, 23, 24].every((i) => vis(lm, i) > 0.6)) return { core: false, ok: false, why: "none" };
+  const sh = mid(P(lm, 11, W, H), P(lm, 12, W, H)), hip = mid(P(lm, 23, W, H), P(lm, 24, W, H));
+  const torso = d2(sh, hip);
+  const r = { core: true, ok: false, torso, hip };
+  if (lm[0].y < 0.01) return { ...r, why: "close" };
+  if (![25, 26, 27, 28].every((i) => vis(lm, i) > 0.5 && lm[i].y < 0.99)) return { ...r, why: "legs" };
+  // גוף אמיתי: כתפיים מעל מותניים מעל ברכיים מעל קרסוליים, ואורך הרגליים הגיוני ביחס לגו
+  const knee = mid(P(lm, 25, W, H), P(lm, 26, W, H)), ank = mid(P(lm, 27, W, H), P(lm, 28, W, H));
+  const legRatio = (d2(hip, knee) + d2(knee, ank)) / (torso || 1);
+  if (!(sh.y < hip.y && hip.y < knee.y && knee.y < ank.y) || legRatio < 1.0 || legRatio > 2.8) return { ...r, why: "none" };
+  if (Math.max(lm[27].y, lm[28].y) - lm[0].y < 0.4) return { ...r, why: "far" };
+  return { ...r, ok: true, why: "" };
+}
+// אותו בן אדם? מותניים לא קופצות פתאום וגודל הגוף לא משתנה בבת אחת. lock = { hip, torso } מתעדכן לאט.
+export function sameBody(lock, b) {
+  if (!lock) return true;
+  const jump = d2(b.hip, lock.hip) > 1.2 * lock.torso, size = b.torso / lock.torso;
+  if (jump || size < 0.6 || size > 1.6) return false;
+  lock.hip = { x: lock.hip.x * 0.8 + b.hip.x * 0.2, y: lock.hip.y * 0.8 + b.hip.y * 0.2 };
+  lock.torso = lock.torso * 0.95 + b.torso * 0.05;
+  return true;
+}
+export const guardArm = (lm, wi, torso, W, H) => d2(P(lm, wi, W, H), P(lm, 0, W, H)) < 0.9 * torso; // יד ליד הפנים
+export const inGuard = (lm, torso, W, H) => guardArm(lm, 15, torso, W, H) && guardArm(lm, 16, torso, W, H);
+
+// ---------- שיטה ישנה: חוק ידני (גרסה 2) ----------
+// ext/ret = זווית מרפק (מעלות), reach = מרחק כתף-שורש כף יד / אורך היד,
+// win = כמה זמן (מ"ש) מותר מהרגע שהיד יצאה מהגארד ועד שהיא מתיישרת. נפנוף איטי לא נספר.
+export const SENS = {
+  low:  { ext: 158, ret: 115, reach: .90, win: 450 },
+  mid:  { ext: 148, ret: 110, reach: .86, win: 600 },
+  high: { ext: 138, ret: 105, reach: .82, win: 800 },
+};
+function armMetrics(world, ids) {
+  const [s, e, w] = ids.map((i) => world[i]);
+  const u = sub(s, e), v = sub(w, e);
+  const cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (len(u) * len(v) || 1);
+  const angle = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
+  return { angle, reach: dist(s, w) / (dist(s, e) + dist(e, w) || 1) };
+}
+export class RuleCounter {
+  constructor(arm, sens) { this.arm = arm; this.th = SENS[sens]; this.state = "guard"; this.angleS = null; this.guardAt = 0; this.lastCount = -1e9; }
+  start(now) { this.guardAt = now; this.state = "guard"; }
+  // armInGuard: שורש כף היד של היד הנספרת ליד הפנים. מחזיר true כשנספרה מכה.
+  update(world, armInGuard, now) {
+    const m = armMetrics(world, this.arm), th = this.th;
+    this.angleS = this.angleS == null ? m.angle : this.angleS * 0.4 + m.angle * 0.6;
+    this.reach = m.reach;
+    if (armInGuard) this.guardAt = now;
+    let hit = false;
+    if (this.state === "guard") {
+      if (this.angleS >= th.ext && m.reach >= th.reach && now - this.guardAt < th.win && now - this.lastCount > 180) {
+        this.state = "out"; this.lastCount = now; hit = true;
+      }
+    } else if (this.angleS <= th.ret || armInGuard) this.state = "guard";
+    return hit;
+  }
+  logRow() { return [Math.round(this.angleS), +this.reach.toFixed(3)]; }
+}
+
+// ---------- שיטה חדשה: סיווג תנוחות לפי דוגמאות (k-NN, כמו ML Kit) ----------
+// הטבעה (embedding) של תנוחה: מרכז = אמצע המותניים, קנה מידה = גודל הגוף, ואז 23 וקטורי הפרש בין זוגות מפרקים.
+// שונה מ-ML Kit בכוונה: אין היפוך מראה, כי ג'ב (יד קדמית) וקרוס (יד אחורית) הם מכות שונות.
+const HIPS = [23, 24], SHOULDERS = [11, 12];
+const PAIRS = [
+  [HIPS, SHOULDERS],
+  [11, 13], [12, 14], [13, 15], [14, 16], [23, 25], [24, 26], [25, 27], [26, 28], // מפרק אחד
+  [11, 15], [12, 16], [23, 27], [24, 28],                                         // שני מפרקים
+  [23, 15], [24, 16],                                                             // ארבעה
+  [11, 27], [12, 28], [23, 15], [24, 16],                                         // חמישה (כפול בכוונה, כמו במקור)
+  [13, 14], [25, 26], [15, 16], [27, 28],                                         // חוצה גוף
+];
+export const EMB_LEN = PAIRS.length * 3;
+const pt = (lm, k) => (Array.isArray(k)
+  ? { x: (lm[k[0]].x + lm[k[1]].x) / 2, y: (lm[k[0]].y + lm[k[1]].y) / 2, z: (lm[k[0]].z + lm[k[1]].z) / 2 }
+  : lm[k]);
+export function embed(world) {
+  const c = pt(world, HIPS), s = pt(world, SHOULDERS);
+  const torso = Math.hypot(s.x - c.x, s.y - c.y);
+  let size = torso * 2.5;
+  for (const p of world) size = Math.max(size, Math.hypot(p.x - c.x, p.y - c.y));
+  const k = 100 / (size || 1), out = new Float32Array(EMB_LEN);
+  PAIRS.forEach(([a, b], i) => {
+    const A = pt(world, a), B = pt(world, b);
+    out[i * 3] = (A.x - B.x) * k; out[i * 3 + 1] = (A.y - B.y) * k; out[i * 3 + 2] = (A.z - B.z) * k;
+  });
+  return out;
+}
+const ZW = 0.4; // משקל לעומק: ב-ML Kit 0.2, אצלנו יותר כי ג'ב בזווית 45° יוצא גם לעומק
+function distances(a, b) {
+  let mx = 0, sum = 0;
+  for (let i = 0; i < a.length; i++) {
+    const d = Math.abs(a[i] - b[i]) * (i % 3 === 2 ? ZW : 1);
+    if (d > mx) mx = d; sum += d;
+  }
+  return { max: mx, mean: sum / a.length };
+}
+export const meanDist = (a, b) => distances(a, b).mean;
+// כמה זז האיבר שזז הכי הרבה: ממוצע 6 ההפרשים הגדולים. תזוזת רגליים קטנה לא מטשטשת מכה של יד אחת.
+export function moveDist(a, b, k = 6) {
+  const top = new Array(k).fill(0);
+  for (let i = 0; i < a.length; i++) {
+    const d = Math.abs(a[i] - b[i]) * (i % 3 === 2 ? ZW : 1);
+    if (d > top[k - 1]) { top[k - 1] = d; top.sort((x, y) => y - x); }
+  }
+  return top.reduce((s, v) => s + v, 0) / k;
+}
+export function centroid(list) {
+  const c = new Float32Array(EMB_LEN);
+  for (const e of list) for (let i = 0; i < EMB_LEN; i++) c[i] += e[i] / list.length;
+  return c;
+}
+
+// k-NN בשני שלבים כמו ML Kit: 30 הקרובים לפי המרחק המקסימלי (מסנן חריגים), מתוכם 10 לפי הממוצע.
+// הביטחון של כל סוג = כמה מתוך ה-10 שייכים אליו (0 עד 10).
+export function classify(emb, samples, k1 = 30, k2 = 10) {
+  const all = [];
+  for (const cls in samples) for (const s of samples[cls]) all.push({ cls, ...distances(emb, s) });
+  all.sort((x, y) => x.max - y.max);
+  const top = all.slice(0, k1).sort((x, y) => x.mean - y.mean).slice(0, k2);
+  const conf = {};
+  for (const cls in samples) conf[cls] = 0;
+  for (const t of top) conf[t.cls] += 10 / top.length;
+  return conf;
+}
+
+// פרופיל = דוגמאות של שתי תנוחות: guard (גארד) ו-peak (שיא המכה), + סף "כמה דומה לשיא זה מספיק".
+export function makeProfile(guard, peak) {
+  const g = centroid(guard), p = centroid(peak);
+  const sep = meanDist(g, p);
+  return { guard, peak, sep, gate: 0.6 * sep };
+}
+export const profileToJSON = (pr) => ({ guard: pr.guard.map((e) => Array.from(e, (v) => +v.toFixed(2))), peak: pr.peak.map((e) => Array.from(e, (v) => +v.toFixed(2))) });
+export const profileFromJSON = (j) => makeProfile(j.guard.map((a) => Float32Array.from(a)), j.peak.map((a) => Float32Array.from(a)));
+
+// לומד מכה מהמשתמש: גארד (דוגמאות מהשלב שבו הידיים למעלה), ואז N מכות לאט.
+// כל מכה מזוהה כ"יציאה מהגארד וחזרה", והפריימים הכי רחוקים מהגארד בה הופכים לדוגמאות "שיא".
+export class Calibrator {
+  constructor(reps = 5) { this.reps = reps; this.guard = []; this.repPeaks = []; this.done = 0; this.seg = null; this.g = null; }
+  addGuard(emb) { if (this.guard.length < 400) this.guard.push(emb); }
+  // מתחילים לחפש מכות. משאירים רק את 60% דוגמאות הגארד הכי "שקטות" (בלי רגעים של צעד או תזוזה),
+  // ומודדים את רמת הרעש שלהן: כמה התנוחה רועדת כשעומדים בגארד.
+  begin() {
+    const c0 = centroid(this.guard);
+    const byD = this.guard.map((e) => [moveDist(e, c0), e]).sort((x, y) => x[0] - y[0]);
+    this.guard = thin(byD.slice(0, Math.max(5, Math.ceil(byD.length * 0.6))).map((x) => x[1]), 40);
+    this.g = centroid(this.guard);
+    const ds = this.guard.map((e) => moveDist(e, this.g)).sort((x, y) => x - y);
+    this.noise = ds[Math.floor(ds.length * 0.9)] || 5;
+    this.on = Math.max(this.noise * 2.2, this.noise + 12); this.off = (this.noise + this.on) / 2;
+  }
+  // מחזיר מספר מכה כשמכה נלמדה (1..N), אחרת 0
+  update(emb, now) {
+    const d = moveDist(emb, this.g);
+    this.lastD = d;
+    if (!this.seg) {
+      if (d > this.on) this.seg = { t0: now, frames: [{ emb, d }] };
+      return 0;
+    }
+    if (d > this.off) { this.seg.frames.push({ emb, d }); return 0; }
+    const s = this.seg; this.seg = null;
+    if (now - s.t0 < 100) return 0; // רעד של פריים אחד, לא מכה
+    const peakD = Math.max(...s.frames.map((f) => f.d));
+    const best = s.frames.filter((f) => f.d >= 0.85 * peakD).sort((a, b) => b.d - a.d).slice(0, 6);
+    this.repPeaks.push(best.map((f) => f.emb));
+    return ++this.done;
+  }
+  get finished() { return this.done >= this.reps; }
+  // מכה שלא דומה לשאר (סידרת כפפה, זזת) נפסלת, כדי שלא נלמד דוגמה לא נכונה. נשארות לפחות 3.
+  keptReps() {
+    const reps = this.repPeaks, cs = reps.map(centroid), all = centroid(cs);
+    const d = cs.map((c) => moveDist(c, all)), med = [...d].sort((a, b) => a - b)[Math.floor(d.length / 2)];
+    const keep = reps.filter((_, i) => d[i] <= 2 * med + 1e-6);
+    return keep.length >= 3 ? keep : reps;
+  }
+  get peak() { return this.keptReps().flat(); }
+  profile() { const kept = this.keptReps(); this.dropped = this.repPeaks.length - kept.length; return makeProfile(this.guard, kept.flat()); }
+}
+function thin(list, n) { // דוגם באופן אחיד n דוגמאות מתוך רשימה ארוכה
+  if (list.length <= n) return list.slice();
+  return Array.from({ length: n }, (_, i) => list[Math.floor((i * list.length) / n)]);
+}
+
+// סופר לפי הפרופיל: ביטחון "שיא" מוחלק (EMA), נספר כשנכנסים לשיא (מעל 6 מתוך 10) וקרובים מספיק לדוגמאות,
+// ומוכן למכה הבאה רק אחרי שיוצאים (מתחת ל-4). ההחלקה קצרה מזו של ML Kit, כי ג'ב נמצא בשיא רק 2 עד 4 פריימים.
+export class KnnCounter {
+  constructor(profile, { enter = 6, exit = 4, alpha = 0.5, win = 4 } = {}) {
+    this.p = profile; this.enter = enter; this.exit = exit; this.alpha = alpha; this.win = win;
+    this.hist = []; this.state = "guard"; this.lastCount = -1e9; this.lastT = -1e9; this.conf = 0; this.dP = 0;
+  }
+  start() { this.state = "guard"; this.hist = []; }
+  update(world, now) {
+    const emb = embed(world);
+    if (now - this.lastT > 300) this.hist = []; // הפסקה בזיהוי: מתחילים החלקה מחדש
+    this.lastT = now;
+    const c = classify(emb, { guard: this.p.guard, peak: this.p.peak });
+    this.hist.unshift(c.peak); if (this.hist.length > this.win) this.hist.pop();
+    let f = 1, top = 0, bot = 0;
+    for (const v of this.hist) { top += f * v; bot += f; f *= 1 - this.alpha; }
+    this.conf = top / bot;
+    this.dP = Math.min(...this.p.peak.map((s) => meanDist(emb, s)));
+    let hit = false;
+    if (this.state === "guard") {
+      if (this.conf > this.enter && this.dP < this.p.gate && now - this.lastCount > 180) { this.state = "out"; this.lastCount = now; hit = true; }
+    } else if (this.conf < this.exit) this.state = "guard";
+    return hit;
+  }
+  logRow() { return [+this.conf.toFixed(1), +this.dP.toFixed(2)]; }
+}
