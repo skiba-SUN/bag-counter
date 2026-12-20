@@ -281,6 +281,7 @@ async function start() {
   btn.disabled = false; btn.textContent = "התחל";
 
   cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
+  rec = null; chunks = [];
   R = { phase: "frame", okSince: 0, guardSince: 0, lastSeen: 0, lastNag: 0, lastWhy: "", cdStart: 0, cdSaid: -1,
         count: 0, state: "guard", lastCount: 0, flash: 0, angleS: null, t0: 0, tEnd: 0, guardAt: 0,
         arm: ARM[trackedArm()], log: [], lastVT: -1, lm: null, bodyOk: false, metrics: null, lock: null, lostSaid: false, rejects: 0 };
@@ -389,11 +390,16 @@ function step(res, now) {
     return;
   }
   if (R.phase === "countdown") {
+    if (!b.core) { // יצא מהפריים באמצע הספירה לאחור: חוזרים להתחלה ומוותרים על ההקלטה שהתחילה
+      R.phase = "frame"; R.okSince = 0; R.cdSaid = -1;
+      if (rec && rec.state !== "inactive") { rec.ondataavailable = null; rec.stop(); } rec = null;
+      return;
+    }
     const k = Math.floor((now - R.cdStart) / 1000);
     const words = [T("שלוש", "three"), T("שתיים", "two"), T("אחת", "one")];
     if (k < 3 && k !== R.cdSaid) { R.cdSaid = k; say(words[k]); beep(660, 90); }
     setStatus("");
-    if (k >= 3) { R.phase = "go"; R.t0 = now; R.guardAt = now; say(T("קדימה", "go")); beep(990, 160); }
+    if (k >= 3) { R.phase = "go"; R.t0 = now; R.guardAt = now; R.lastSeen = now; say(T("קדימה", "go")); beep(990, 160); }
     return;
   }
   if (R.phase !== "go" && R.phase !== "finished") return;
