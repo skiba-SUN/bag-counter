@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d1117">
+<title>סופר מכות · שק</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#2b3440;--txt:#e6edf3;--mute:#8b98a5;--acc:#4AAAE1;--ok:#3fb950;--warn:#f0b429}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+  section{min-height:100%;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+  [hidden]{display:none!important}
+  h1{font-size:26px;margin:4px 0 2px}
+  .sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .q{font-weight:700;margin-bottom:10px;font-size:16px}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{flex:1 1 0;min-width:90px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:#0f141a;color:var(--txt);font-size:16px;font-weight:600;padding:8px}
+  .seg button small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:2px}
+  .seg button.on{border-color:var(--acc);background:rgba(74,170,225,.16);color:#fff}
+  .seg button:active{transform:scale(.97)}
+  .stepper{display:flex;align-items:center;gap:12px;justify-content:center}
+  .stepper button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:#0f141a;color:var(--txt);font-size:26px}
+  .stepper output{font-size:34px;font-weight:800;min-width:70px;text-align:center}
+  .go{width:100%;min-height:60px;border:0;border-radius:14px;background:var(--acc);color:#04121c;font-size:21px;font-weight:800;margin-top:6px}
+  .go:active{transform:scale(.98)}
+  .ghost{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--txt);font-size:16px;margin-top:10px}
+  ul.tips{margin:0;padding-inline-start:18px;line-height:1.7;font-size:15px}
+  details summary{cursor:pointer;font-weight:700;font-size:16px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+  .row label{font-size:15px}
+  .row input[type=checkbox]{width:24px;height:24px}
+  #run{padding:0;position:fixed;inset:0;background:#000}
+  #cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  #vid{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;top:0;left:0}
+  #stop{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:160px;min-height:56px;border-radius:28px;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:19px;font-weight:700}
+  #status{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;text-align:center;font-size:15px;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+  .big{font-size:64px;font-weight:900;text-align:center;margin:10px 0 0}
+  .stats{display:flex;justify-content:space-around;text-align:center;margin:8px 0 4px}
+  .stats b{display:block;font-size:22px}
+  .stats span{color:var(--mute);font-size:13px}
+  #playback{width:100%;border-radius:12px;background:#000;margin-top:10px;max-height:50vh}
+  .note{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.5}
+  .err{color:#ff7b72;font-size:15px;margin-top:10px;line-height:1.5}
+  .ver{color:var(--mute);font-size:12px;text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+
+<!-- בית -->
+<section id="home">
+  <h1>🥊 סופר מכות · שק</h1>
+  <p class="sub">מעמידים את הטלפון, שמים אוזניות, ומתחילים לזרוק. אני סופר ומקליט.</p>
+
+  <div class="card">
+    <div class="q">איך אתה עומד?</div>
+    <div class="seg" data-key="stance">
+      <button data-v="orth">ימני<small>שמאל קדימה</small></button>
+      <button data-v="south">שמאלי<small>ימין קדימה</small></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="q">איזו מכה?</div>
+    <div class="seg" data-key="strike">
+      <button data-v="jab">ג'ב<small>יד קדמית</small></button>
+      <button data-v="cross">קרוס<small>יד אחורית</small></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="q">כמה חזרות?</div>
+    <div class="stepper">
+      <button id="minus" aria-label="פחות">−</button>
+      <output id="tgt">20</output>
+      <button id="plus" aria-label="יותר">+</button>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary>📱 איך להעמיד את הטלפון</summary>
+    <ul class="tips">
+      <li>הטלפון <b>לרוחב</b>, בגובה המותן (על כיסא, תיק או מדף).</li>
+      <li><b>3 עד 4 מטר</b> ממך. כל הגוף בפריים, כולל כפות הרגליים.</li>
+      <li>בצד של השק, בזווית של <b>45 עד 90 מעלות</b>. לא מאחורי השק, כי הוא מסתיר אותך.</li>
+      <li>עדיף אור מהצד או מלפנים, לא חלון מאחוריך.</li>
+      <li>אני מתחיל לספור רק אחרי שאני רואה אותך ואומר "שלוש, שתיים, אחת".</li>
+    </ul>
+  </details>
+
+  <details class="card">
+    <summary>⚙️ הגדרות</summary>
+    <div class="q" style="margin-top:12px">מצלמה</div>
+    <div class="seg" data-key="cam">
+      <button data-v="environment">אחורית<small>איכות טובה יותר</small></button>
+      <button data-v="user">קדמית<small>רואים את המסך</small></button>
+    </div>
+    <div class="q" style="margin-top:12px">ספירה באוזניות</div>
+    <div class="seg" data-key="voice">
+      <button data-v="voice">מספרים בקול</button>
+      <button data-v="beep">רק צפצוף</button>
+    </div>
+    <div class="q" style="margin-top:12px">רגישות</div>
+    <div class="seg" data-key="sens">
+      <button data-v="low">נמוכה<small>רק ג'ב מלא</small></button>
+      <button data-v="mid">רגילה</button>
+      <button data-v="high">גבוהה<small>גם ג'ב קצר</small></button>
+    </div>
+    <div class="q" style="margin-top:12px">דיוק הזיהוי</div>
+    <div class="seg" data-key="model">
+      <button data-v="lite">מהיר</button>
+      <button data-v="full">מדויק<small>טלפון חזק</small></button>
+    </div>
+    <div class="row"><label for="rec">להקליט וידאו</label><input type="checkbox" id="rec"></div>
+    <div class="row"><label for="mic">להקליט גם קול (השק)</label><input type="checkbox" id="mic"></div>
+    <div class="row"><label for="auto">לעצור לבד כשמגיעים ליעד</label><input type="checkbox" id="auto"></div>
+    <p class="note">קול באייפון: אם הספירה באוזניות נחלשת או נעלמת כשמקליטים קול, תכבה את "להקליט גם קול".</p>
+  </details>
+
+  <button class="go" id="start">התחל</button>
+  <div class="err" id="homeErr" hidden></div>
+  <div class="ver">גרסה 1 · ג'ב וקרוס · ניסוי</div>
+</section>
+
+<!-- אימון -->
+<section id="run" hidden>
+  <canvas id="cv"></canvas>
+  <div id="status"></div>
+  <button id="stop">סיום</button>
+</section>
+
+<!-- סיכום -->
+<section id="done" hidden>
+  <h1 id="doneTitle">סיימת 💪</h1>
+  <div class="big" id="doneCount">0</div>
+  <div class="stats">
+    <div><b id="doneTime">0:00</b><span>זמן</span></div>
+    <div><b id="donePace">0</b><span>מכות לדקה</span></div>
+    <div><b id="doneStrike">ג'ב</b><span>מכה</span></div>
+  </div>
+  <video id="playback" controls playsinline hidden></video>
+  <button class="go" id="save" hidden>💾 לשמור את הסרטון</button>
+  <button class="ghost" id="saveLog">📊 קובץ נתונים לכיול (לשלוח לקלוד)</button>
+  <button class="ghost" id="again">סט נוסף</button>
+  <p class="note">הספירה לא הייתה נכונה? תכתוב לי כמה זרקת באמת ותשלח את הסרטון ואת קובץ הנתונים. ככה אני מכייל את הזיהוי.</p>
+</section>
+
+<video id="vid" playsinline muted autoplay></video>
+
+<script type="module">
+const VER = 1;
+const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const MODELS = {
+  lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+  full: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+};
+// ספים: זווית מרפק (מעלות) ויחס הושטה (מרחק כתף-שורש כף יד / אורך היד)
+const SENS = {
+  low:  { ext: 158, ret: 115, reach: .90 },
+  mid:  { ext: 148, ret: 110, reach: .86 },
+  high: { ext: 138, ret: 105, reach: .82 },
+};
+const STRIKE_NAME = { jab: "ג'ב", cross: "קרוס" };
+// MediaPipe: 11/13/15 = כתף/מרפק/שורש כף יד שמאל (של האדם), 12/14/16 = ימין
+const ARM = { L: [11, 13, 15], R: [12, 14, 16] };
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+
+const $ = (id) => document.getElementById(id);
+const DEF = { stance: "orth", strike: "jab", target: 20, cam: "environment", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true };
+const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagcounter") || "{}"));
+const save = () => localStorage.setItem("bagcounter", JSON.stringify(S));
+
+// ---------- מסך הבית ----------
+document.querySelectorAll(".seg").forEach((seg) => {
+  const key = seg.dataset.key;
+  const paint = () => seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === S[key]));
+  seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S[key] = b.dataset.v; save(); paint(); });
+  paint();
+});
+const paintTgt = () => ($("tgt").textContent = S.target);
+$("minus").onclick = () => { S.target = Math.max(5, S.target - 5); save(); paintTgt(); };
+$("plus").onclick = () => { S.target = Math.min(200, S.target + 5); save(); paintTgt(); };
+paintTgt();
+for (const k of ["rec", "mic", "auto"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); }; }
+
+// ---------- קול ----------
+let heVoice = null, actx = null;
+const loadVoices = () => { const vs = speechSynthesis.getVoices(); heVoice = vs.find((v) => /^he|^iw/i.test(v.lang)) || null; };
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+const T = (he, en) => (heVoice ? he : en);
+function say(text, interrupt = true) {
+  if (!("speechSynthesis" in window)) return;
+  if (interrupt) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  if (heVoice) { u.voice = heVoice; u.lang = heVoice.lang; } else u.lang = "en-US";
+  u.rate = 1.2;
+  speechSynthesis.speak(u);
+}
+function beep(freq = 880, ms = 70) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+  g.gain.setValueAtTime(0.25, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + ms / 1000);
+  o.start(); o.stop(actx.currentTime + ms / 1000);
+}
+
+// ---------- מודל ----------
+let landmarker = null, landmarkerModel = null;
+async function getLandmarker() {
+  if (landmarker && landmarkerModel === S.model) return landmarker;
+  const { PoseLandmarker, FilesetResolver } = await import(MP + "/vision_bundle.mjs");
+  const fs = await FilesetResolver.forVisionTasks(MP + "/wasm");
+  const opts = (delegate) => ({ baseOptions: { modelAssetPath: MODELS[S.model], delegate }, runningMode: "VIDEO", numPoses: 1,
+    minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+  try { landmarker = await PoseLandmarker.createFromOptions(fs, opts("GPU")); }
+  catch (e) { console.warn("GPU failed, CPU", e); landmarker = await PoseLandmarker.createFromOptions(fs, opts("CPU")); }
+  landmarkerModel = S.model;
+  return landmarker;
+}
+
+// ---------- מתמטיקה ----------
+const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
+const len = (v) => Math.hypot(v[0], v[1], v[2]);
+const dist = (a, b) => len(sub(a, b));
+function armMetrics(world, ids) {
+  const [s, e, w] = ids.map((i) => world[i]);
+  const u = sub(s, e), v = sub(w, e);
+  const cos = (u[0]*v[0] + u[1]*v[1] + u[2]*v[2]) / (len(u) * len(v) || 1);
+  const angle = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
+  const reach = dist(s, w) / (dist(s, e) + dist(e, w) || 1);
+  return { angle, reach };
+}
+
+// ---------- אימון ----------
+const video = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
+let stream = null, rec = null, chunks = [], recMime = "", wake = null;
+let R = null; // מצב הסשן
+
+function trackedArm() {
+  // ימני (אורתודוקסי): ג'ב = יד שמאל. שמאלי: ג'ב = יד ימין.
+  const lead = S.stance === "orth" ? "L" : "R";
+  const rear = lead === "L" ? "R" : "L";
+  return S.strike === "jab" ? lead : rear;
+}
+
+async function start() {
+  $("homeErr").hidden = true;
+  const btn = $("start"); btn.disabled = true; btn.textContent = "פותח מצלמה…";
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    actx.resume();
+    say(T("מתחילים", "starting")); // פותח את הקול באייפון (חייב לחיצה)
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: S.cam, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+      audio: S.rec && S.mic,
+    });
+    video.srcObject = stream;
+    await video.play();
+    btn.textContent = "טוען זיהוי תנועה…";
+    await getLandmarker();
+    try { wake = await navigator.wakeLock?.request("screen"); } catch {}
+  } catch (e) {
+    console.error(e);
+    stopTracks();
+    $("homeErr").hidden = false;
+    $("homeErr").textContent = /Permission|NotAllowed/i.test(e.name + e.message)
+      ? "אין גישה למצלמה. צריך לאשר מצלמה לאתר הזה בהגדרות הדפדפן ולנסות שוב."
+      : "משהו נכשל בפתיחה: " + (e.message || e);
+    btn.disabled = false; btn.textContent = "התחל";
+    return;
+  }
+  btn.disabled = false; btn.textContent = "התחל";
+
+  cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
+  R = { phase: "wait", seenSince: 0, lastSeen: 0, lastNag: 0, cdStart: 0, cdSaid: -1,
+        count: 0, state: "guard", lastCount: 0, flash: 0, angleS: null, t0: 0, tEnd: 0,
+        arm: ARM[trackedArm()], log: [], lastVT: -1, lm: null, metrics: null, doneAt: 0 };
+  show("run");
+  if (S.rec) startRecording();
+  requestAnimationFrame(loop);
+}
+
+function startRecording() {
+  chunks = [];
+  const cs = cv.captureStream(30);
+  stream.getAudioTracks().forEach((t) => cs.addTrack(t));
+  const cands = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+  recMime = cands.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+  try {
+    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 4_000_000 } : {});
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.start(1000);
+  } catch (e) { console.warn("no recorder", e); rec = null; }
+}
+
+function setStatus(t) { $("status").textContent = t; }
+
+function loop() {
+  if (!R || R.phase === "stopped") return;
+  const now = performance.now();
+  if (video.readyState >= 2 && video.currentTime !== R.lastVT) {
+    R.lastVT = video.currentTime;
+    let res = null;
+    try { res = landmarker.detectForVideo(video, now); } catch (e) { console.warn(e); }
+    step(res, now);
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+function step(res, now) {
+  const lm = res?.landmarks?.[0], world = res?.worldLandmarks?.[0];
+  R.lm = lm || null;
+  const [, , wi] = R.arm;
+  const seen = !!(lm && world && lm[R.arm[0]].visibility > 0.5 && (lm[wi].visibility ?? 1) > 0.4);
+  if (seen) { if (!R.seenSince) R.seenSince = now; R.lastSeen = now; } else R.seenSince = 0;
+
+  if (R.phase === "wait") {
+    setStatus("מחפש אותך… תעמוד כך שכל הגוף בפריים");
+    if (R.seenSince && now - R.seenSince > 1000) { R.phase = "countdown"; R.cdStart = now; say(T("רואה אותך", "I see you")); }
+    else if (now - R.lastNag > 6000 && now > 3000) { R.lastNag = now; say(T("לא רואה אותך", "I can't see you")); }
+    return;
+  }
+  if (R.phase === "countdown") {
+    const k = Math.floor((now - R.cdStart) / 1000) - 1; // שנייה לרואה אותך
+    const words = [T("שלוש", "three"), T("שתיים", "two"), T("אחת", "one")];
+    if (k >= 0 && k < 3 && k !== R.cdSaid) { R.cdSaid = k; say(words[k]); beep(660, 90); }
+    setStatus(k < 0 ? "רואה אותך ✓" : "");
+    if (k >= 3) { R.phase = "go"; R.t0 = now; say(T("קדימה", "go")); beep(990, 160); setStatus(""); }
+    return;
+  }
+  if (R.phase !== "go" && R.phase !== "finished") return;
+
+  if (!seen) {
+    if (now - R.lastSeen > 1500) setStatus("איבדתי אותך: תחזור לפריים");
+    R.log.push([Math.round(now - R.t0), null, null, R.state, R.count]);
+    return;
+  }
+  if (now - R.lastSeen < 50) setStatus("");
+  const m = armMetrics(world, R.arm);
+  R.angleS = R.angleS == null ? m.angle : R.angleS * 0.4 + m.angle * 0.6;
+  R.metrics = { angle: R.angleS, reach: m.reach };
+  const th = SENS[S.sens];
+  if (R.state === "guard") {
+    if (R.angleS >= th.ext && m.reach >= th.reach && now - R.lastCount > 180) {
+      R.state = "out"; R.lastCount = now; R.flash = now;
+      if (R.phase === "go") onCount(now);
+    }
+  } else if (R.angleS <= th.ret) R.state = "guard";
+  R.log.push([Math.round(now - R.t0), Math.round(R.angleS), +m.reach.toFixed(3), R.state, R.count]);
+}
+
+function onCount(now) {
+  R.count++;
+  beep(S.voice === "beep" ? 1000 : 1200, 50);
+  if (R.count >= S.target) {
+    R.phase = "finished"; R.tEnd = now; R.doneAt = now;
+    say(T(`${R.count}. סיימת`, `${R.count}. done`));
+    if (S.auto) setTimeout(stop, 2200);
+  } else if (S.voice === "voice") say(String(R.count));
+}
+
+function draw(now) {
+  const W = cv.width, H = cv.height;
+  ctx.drawImage(video, 0, 0, W, H);
+  const lm = R.lm;
+  if (lm) {
+    ctx.lineWidth = Math.max(3, W / 300); ctx.lineCap = "round";
+    for (const [a, b] of BONES) {
+      if ((lm[a].visibility ?? 1) < 0.3 || (lm[b].visibility ?? 1) < 0.3) continue;
+      const hot = R.arm.includes(a) && R.arm.includes(b);
+      ctx.strokeStyle = hot ? (R.state === "out" ? "#3fb950" : "#4AAAE1") : "rgba(255,255,255,.55)";
+      ctx.lineWidth = hot ? Math.max(6, W / 160) : Math.max(3, W / 300);
+      ctx.beginPath(); ctx.moveTo(lm[a].x * W, lm[a].y * H); ctx.lineTo(lm[b].x * W, lm[b].y * H); ctx.stroke();
+    }
+  }
+  // הבזק ירוק בכל ספירה
+  if (now - R.flash < 180) { ctx.strokeStyle = "rgba(63,185,80,.9)"; ctx.lineWidth = W / 60; ctx.strokeRect(0, 0, W, H); }
+  // מונה
+  const pad = W / 40, boxW = W * 0.26, boxH = H * 0.3;
+  ctx.fillStyle = "rgba(0,0,0,.55)"; roundRect(W - boxW - pad, pad, boxW, boxH, W / 80); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const cx = W - pad - boxW / 2;
+  if (R.phase === "countdown") {
+    const k = Math.floor((now - R.cdStart) / 1000) - 1;
+    ctx.font = `900 ${boxH * 0.6}px system-ui`; ctx.fillText(k < 0 ? "✓" : String(3 - Math.min(k, 2)), cx, pad + boxH * 0.5);
+  } else {
+    ctx.font = `900 ${boxH * 0.55}px system-ui`; ctx.fillText(String(R.count), cx, pad + boxH * 0.45);
+    ctx.font = `600 ${boxH * 0.13}px system-ui`; ctx.fillStyle = "#cfd8e3";
+    ctx.fillText(`${STRIKE_NAME[S.strike]} · ${R.count}/${S.target}`, cx, pad + boxH * 0.85);
+  }
+  // שעון
+  if (R.t0) {
+    const sec = Math.floor(((R.tEnd || now) - R.t0) / 1000);
+    ctx.textAlign = "left"; ctx.font = `700 ${H * 0.05}px system-ui`; ctx.fillStyle = "#fff";
+    ctx.fillText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, pad, pad + H * 0.04);
+  }
+  // מד זווית המרפק (לכיול)
+  if (R.metrics) {
+    const th = SENS[S.sens], bw = W * 0.3, bh = H * 0.02, bx = pad, by = H - pad - bh - H * 0.06;
+    const p = (a) => Math.max(0, Math.min(1, (a - 40) / 140));
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(bx - 4, by - H * 0.045, bw + 8, bh + H * 0.06);
+    ctx.fillStyle = "#333"; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = R.state === "out" ? "#3fb950" : "#4AAAE1"; ctx.fillRect(bx, by, bw * p(R.metrics.angle), bh);
+    ctx.fillStyle = "#f0b429"; ctx.fillRect(bx + bw * p(th.ext) - 2, by - 4, 4, bh + 8);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.font = `600 ${H * 0.028}px system-ui`;
+    ctx.fillText(`מרפק ${Math.round(R.metrics.angle)}° · הושטה ${Math.round(R.metrics.reach * 100)}%`, bx, by - H * 0.02);
+  }
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+function stopTracks() { stream?.getTracks().forEach((t) => t.stop()); stream = null; }
+
+async function stop() {
+  if (!R || R.phase === "stopped") return;
+  const now = performance.now();
+  if (!R.tEnd) R.tEnd = now;
+  R.phase = "stopped";
+  speechSynthesis?.cancel?.();
+  let blob = null;
+  if (rec && rec.state !== "inactive") {
+    await new Promise((ok) => { rec.onstop = ok; rec.stop(); });
+    blob = new Blob(chunks, { type: recMime || "video/webm" });
+  }
+  stopTracks();
+  try { await wake?.release(); } catch {}
+  const sec = R.t0 ? (R.tEnd - R.t0) / 1000 : 0;
+  $("doneCount").textContent = R.count;
+  $("doneTime").textContent = `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+  $("donePace").textContent = sec > 3 ? Math.round((R.count / sec) * 60) : "–";
+  $("doneStrike").textContent = STRIKE_NAME[S.strike];
+  $("doneTitle").textContent = R.count >= S.target ? "סיימת 💪" : "עצרת באמצע";
+  const pb = $("playback"), sv = $("save");
+  if (blob && blob.size) {
+    const ext = /mp4/.test(blob.type) ? "mp4" : "webm";
+    const name = `jab_${stamp()}.${ext}`;
+    pb.src = URL.createObjectURL(blob); pb.hidden = false; sv.hidden = false;
+    sv.onclick = () => shareOrDownload(new File([blob], name, { type: blob.type }));
+  } else { pb.hidden = true; sv.hidden = true; }
+  const meta = { ver: VER, ua: navigator.userAgent, settings: S, count: R.count, seconds: +sec.toFixed(1), thresholds: SENS[S.sens],
+    cols: ["ms", "elbowAngle", "reach", "state", "count"], frames: R.log };
+  $("saveLog").onclick = () => shareOrDownload(new File([JSON.stringify(meta)], `jab_data_${stamp()}.json`, { type: "application/json" }));
+  show("done");
+}
+function stamp() { const d = new Date(); return `${d.getMonth() + 1}-${d.getDate()}_${d.getHours()}${String(d.getMinutes()).padStart(2, "0")}`; }
+async function shareOrDownload(file) {
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+}
+function show(id) { for (const s of ["home", "run", "done"]) $(s).hidden = s !== id; }
+
+$("start").onclick = start;
+$("stop").onclick = stop;
+$("again").onclick = () => { $("playback").removeAttribute("src"); show("home"); };
+window.__bag = { get R() { return R; }, S, start, stop }; // לבדיקות
+</script>
+</body>
+</html>
