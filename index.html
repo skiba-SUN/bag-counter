@@ -150,7 +150,7 @@
   <p class="note" id="learnInfo"></p>
   <button class="go" id="start">התחל</button>
   <div class="err" id="homeErr" hidden></div>
-  <div class="ver">גרסה 3.2 · 6 מכות בסיס · ניסוי (לומד דוגמאות, הנחיות בקול, העלאה לדרייב)</div>
+  <div class="ver">גרסה 3.3 · 6 מכות בסיס · ניסוי (לומד דוגמאות, הנחיות בקול, העלאה לדרייב)</div>
 </section>
 
 <!-- אימון -->
@@ -182,7 +182,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 3.2;
+const VER = 3.3;
 import { ARM, SENS, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -223,12 +223,16 @@ const profKey = (k = S.strike) => `bagprofile:${S.stance}:${k}`;
 function loadProfile(k = S.strike) { try { const j = JSON.parse(localStorage.getItem(profKey(k)) || "null"); return j ? profileFromJSON(j) : null; } catch { return null; } }
 const useKnn = () => S.method === "knn" || !["jab", "cross"].includes(S.strike); // הוק ואפרקט: רק לפי דוגמאות
 // מה צריך ללמוד לפני הסט: המכה שנבחרה ושתי האחרות באותו צד, מה שעוד אין לו דוגמאות שמורות (או הכל, אם "ללמוד מחדש")
-const learnQueue = () => [S.strike, ...SIDE[STRIKES[S.strike]].filter((k) => k !== S.strike)].filter((k) => S.relearn || !localStorage.getItem(profKey(k)));
+// כיול לכל אימון, לא לכל סט (עדן 21.12): דוגמאות מ-4 השעות האחרונות תקפות לכל הסטים באימון, גם כשעוברים בין קרוס, הוק ואפרקט.
+// אימון חדש (אחרי 4 שעות), או דוגמאות ישנות בלי זווית מרפק (לפני 3.2) = לומדים שוב
+const FRESH_MS = 4 * 3600 * 1000;
+function profileAge(k) { try { const j = JSON.parse(localStorage.getItem(profKey(k)) || "null"); return j && j.ang != null && j.t ? Date.now() - j.t : Infinity; } catch { return Infinity; } }
+const learnQueue = () => [S.strike, ...SIDE[STRIKES[S.strike]].filter((k) => k !== S.strike)].filter((k) => S.relearn || profileAge(k) > FRESH_MS);
 function paintLearn() {
   document.querySelectorAll('.seg[data-key="strike"] button').forEach((b) => (b.textContent = STRIKE_NAME[b.dataset.v]));
   const q = learnQueue();
   $("learnInfo").textContent = !useKnn() ? ""
-    : !q.length ? `יש דוגמאות שמורות לשלוש המכות של היד הזו ${S.stance === "orth" ? "בעמידה ימנית" : "בעמידה שמאלית"}.`
+    : !q.length ? `✓ כבר כיילת את שלוש המכות של היד הזו באימון הזה. אפשר לעבור ביניהן בלי ללמוד שוב (הכיול תקף עוד ${Math.max(1, Math.round((FRESH_MS - Math.max(...SIDE[STRIKES[S.strike]].map(profileAge))) / 60000))} דקות).`
     : `לפני הסט, פעם אחת: ${q.map((k) => "5 " + PLURAL(k)).join(", ")} לאט, כדי שאלמד את המכות שלך ואדע להבדיל ביניהן.`;
 }
 document.querySelectorAll('.seg[data-key="stance"],.seg[data-key="strike"],.seg[data-key="method"]').forEach((el) => el.addEventListener("click", paintLearn));
@@ -464,7 +468,7 @@ function step(res, now) {
     }
     if (R.cal.finished || (late && R.cal.done >= 3)) {
       const lp = R.cal.profile(); R.learnedProf[lk] = lp;
-      try { localStorage.setItem(profKey(lk), JSON.stringify(profileToJSON(lp))); } catch (e) { console.warn("profile not saved", e); } // זיכרון מלא: ממשיכים עם מה שבזיכרון
+      try { localStorage.setItem(profKey(lk), JSON.stringify({ ...profileToJSON(lp), t: Date.now() })); } catch (e) { console.warn("profile not saved", e); } // זיכרון מלא: ממשיכים עם מה שבזיכרון
       R.learnQ.shift();
       if (R.learnQ.length) { // המכה הבאה באותו צד
         R.cal = R.cal.fork(); R.learnStart = now;
@@ -691,7 +695,7 @@ async function autoUpload(files) {
       await uploadFile(f, (p) => (el.textContent = `☁️ מעלה לדרייב… ${Math.round(((done + p * f.size) / total) * 100)}% (לא לסגור את המסך)`));
       done += f.size;
     }
-    el.textContent = "✓ עלה לדרייב, לתיקייה מאמן מכות";
+    el.textContent = "✓ הסרטון וקובץ הנתונים עלו לדרייב (מאמן מכות). לא צריך לשלוח כלום."; $("save").hidden = true; $("saveLog").hidden = true;
     speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false);
   } catch (e) { el.textContent = "ההעלאה לדרייב נכשלה (" + (e.message || e) + "). אפשר לשמור עם הכפתורים למטה."; }
   try { await lock?.release(); } catch {}
@@ -705,7 +709,7 @@ function show(id) { for (const s of ["home", "run", "done"]) $(s).hidden = s !==
 
 $("start").onclick = start;
 $("stop").onclick = stop;
-function again() { $("playback").removeAttribute("src"); paintLearn(); show("home"); }
+function again() { $("playback").removeAttribute("src"); $("saveLog").hidden = false; paintLearn(); show("home"); }
 $("again").onclick = () => { stopVoiceCmds(); again(); }; // במסך הבית לא מקשיבים
 
 // ---------- פקודות קול (ניסוי): "עצור" באמצע סט, "עוד סט" בסוף. באייפון דורש שסירי פעילה ואישור מיקרופון ----------
