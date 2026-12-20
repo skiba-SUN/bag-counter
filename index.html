@@ -642,7 +642,7 @@ async function stop() {
 
 // ---------- העלאה אוטומטית לדרייב, לתיקייה "קלוד/מאמן מכות" (עדן 21.12.2026, לשלב הבדיקות) ----------
 // השרת: server/Code.gs (Apps Script, Web app). הקובץ נשלח בחלקים ישירות לדרייב, ואם הדפדפן חוסם, דרך השרת.
-const UP_URL = "";
+const UP_URL = "https://script.google.com/macros/s/AKfycbydxccwV5kUuw2zaRubOLpCqc86nd5IhhxNV_DzdK21zimDM3MCMsoiXA-gWI9mZl-S/exec";
 const CH = 8 * 1024 * 1024, CH_PX = 3 * 1024 * 1024;
 async function upApi(body) {
   const r = await fetch(UP_URL, { method: "POST", body: JSON.stringify(body) }); // text/plain: בלי בקשת הרשאה מקדימה
