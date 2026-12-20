@@ -359,11 +359,12 @@ function onCount(now) {
   if (R.count >= S.target) {
     R.phase = "finished"; R.tEnd = now; R.doneAt = now;
     say(T(`${R.count}. סיימת`, `${R.count}. done`));
-    if (S.auto) setTimeout(stop, 2200);
+    if (S.auto) { const r = R; setTimeout(() => R === r && stop(), 2200); }
   } else if (S.voice === "voice") say(String(R.count));
 }
 
 function draw(now) {
+  if (video.videoWidth && (cv.width !== video.videoWidth || cv.height !== video.videoHeight)) { cv.width = video.videoWidth; cv.height = video.videoHeight; }
   const W = cv.width, H = cv.height;
   ctx.drawImage(video, 0, 0, W, H);
   const lm = R.lm;
