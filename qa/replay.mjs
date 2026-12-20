@@ -1,7 +1,7 @@
 // מריץ את שתי שיטות הספירה על סשן מוקלט (קובץ הנתונים מהאפליקציה, גרסה 3 ומעלה), בלי טלפון.
 // שימוש: node qa/replay.mjs data.json [--calib N]   (N = כמה מכות ראשונות ללמוד מהן אם בסשן לא היה שלב לימוד; ברירת מחדל 5)
 import fs from "fs";
-import { ARM, bodyCheck, guardArm, inGuard, sameBody, vis, embed, Calibrator, KnnCounter, RuleCounter, profileFromJSON } from "../counters.js";
+import { ARM, bodyCheck, guardArm, inGuard, Tracker, vis, embed, Calibrator, KnnCounter, RuleCounter, profileFromJSON } from "../counters.js";
 const file = process.argv[2], ci = process.argv.indexOf("--calib"), N = ci > 0 ? +process.argv[ci + 1] : 5;
 const m = JSON.parse(fs.readFileSync(file, "utf8"));
 const W = m.video.w, H = m.video.h;
@@ -31,11 +31,11 @@ const t0 = countFr[0]?.t ?? 0;
 const runs = { rule: new RuleCounter(arm, m.settings.sens || "mid") };
 if (prof) runs.knn = new KnnCounter(prof);
 for (const [name, c] of Object.entries(runs)) {
-  c.start(t0); const hits = []; let lock = null;
-  for (const f of countFr) { // אותו מסנן כמו באפליקציה: גוף, אותו בן אדם, שורש כף היד נראה
+  c.start(t0); const hits = []; const trk = new Tracker();
+  for (const f of countFr) { // אותו מסנן כמו באפליקציה: גוף, אותו בן אדם (אותו Tracker), שורש כף היד נראה
     const b = bodyCheck(f.lm, W, H); if (!b.core) continue;
-    if (!lock) lock = { hip: b.hip, torso: b.torso };
-    if (!sameBody(lock, b) || vis(f.lm, arm[2]) <= 0.4) continue;
+    if (!trk.lock) trk.lockOn(b);
+    if (!trk.update([f.lm], W, H, f.t).same || vis(f.lm, arm[2]) <= 0.4) continue;
     const g = guardArm(f.lm, arm[2], b.torso, W, H);
     if (name === "knn" ? c.update(f.w, f.t) : c.update(f.w, g, f.t)) hits.push(f.t);
   }
