@@ -29,17 +29,48 @@ export function bodyCheck(lm, W, H) {
   const knee = mid(P(lm, 25, W, H), P(lm, 26, W, H)), ank = mid(P(lm, 27, W, H), P(lm, 28, W, H));
   const legRatio = (d2(hip, knee) + d2(knee, ank)) / (torso || 1);
   if (!(sh.y < hip.y && hip.y < knee.y && knee.y < ank.y) || legRatio < 1.0 || legRatio > 2.8) return { ...r, why: "none" };
-  if (Math.max(lm[27].y, lm[28].y) - lm[0].y < 0.4) return { ...r, why: "far" };
+  const footY = Math.max(lm[27].y, lm[28].y); // הרגל שעל הרצפה (גם בבעיטה)
+  r.h = (footY - lm[0].y) * H / (torso || 1); // גובה ביחס לגו: עומד בערך 3, יושב פחות
+  if (footY - lm[0].y < 0.4) return { ...r, why: "far" };
   return { ...r, ok: true, why: "" };
 }
-// אותו בן אדם? מותניים לא קופצות פתאום וגודל הגוף לא משתנה בבת אחת. lock = { hip, torso } מתעדכן לאט.
-export function sameBody(lock, b) {
-  if (!lock) return true;
-  const jump = d2(b.hip, lock.hip) > 1.2 * lock.torso, size = b.torso / lock.torso;
-  if (jump || size < 0.6 || size > 1.6) return false;
-  lock.hip = { x: lock.hip.x * 0.8 + b.hip.x * 0.2, y: lock.hip.y * 0.8 + b.hip.y * 0.2 };
-  lock.torso = lock.torso * 0.95 + b.torso * 0.05;
-  return true;
+// ---------- מי המתאמן: מעקב כשיש כמה אנשים בפריים ----------
+// 20.12: אישה שישבה קרוב למצלמה גנבה את הזיהוי באמצע סט. הנעילה = מיקום המותניים, גודל הגו, וגובה ביחס לגו
+// (h, לפי הרגל שעל הרצפה: המתאמן עומד בערך 2.8, היא ישבה 2.2–2.6). מתעדכנת לאט כשהוא זז.
+function lockMatch(lock, b) { // ציון דמיון (נמוך = דומה), או Infinity כשזה לא אותו אדם
+  const d = d2(b.hip, lock.hip) / lock.torso, size = b.torso / lock.torso;
+  if (size < 0.6 || size > 1.6) return Infinity;
+  if (lock.h && b.h && d > 0.5) { const r = b.h / lock.h; if (d > 1.2 || r < 0.9 || r > 1.15) return Infinity; } // ממש באותו מקום: מקבלים גם כשהוא מתכופף
+  else if (d > (lock.h ? 0.6 : 1.2)) return Infinity; // הרגליים לא נראות: מקבלים רק אם ממש באותו מקום
+  return d + Math.abs(Math.log(size));
+}
+const standScore = (b) => (b.ok ? 0 : 1000) - b.torso; // לפני הנעילה: מי שכל הגוף שלו בפריים, והכי גדול
+export class Tracker {
+  constructor() { this.lock = null; this.lostSince = null; this.foreignSince = null; this.multi = false; this.cands = []; }
+  lockOn(b) { this.lock = { hip: b.hip, torso: b.torso, h: b.h || 0 }; this.lostSince = null; }
+  // lms = כל האנשים שזוהו בפריים. locked = false לפני הנעילה. מחזיר { i: מי מהם, b: bodyCheck שלו, same: האם זה מי שננעל }
+  update(lms, W, H, now, locked = true) {
+    const cs = this.cands = (lms || []).map((lm) => bodyCheck(lm, W, H));
+    if (cs.length > 1) this.multi = true;
+    const best = (score) => { let i = -1, v = Infinity; cs.forEach((c, k) => { const x = c.core ? score(c) : Infinity; if (x < v) { v = x; i = k; } }); return i; };
+    const lock = locked && this.lock;
+    if (!lock) { const i = Math.max(0, best(standScore)); return { i, b: cs[i] || bodyCheck(null), same: true }; }
+    const i = best((c) => lockMatch(lock, c));
+    if (i >= 0) { // מצאנו אותו: הנעילה עוקבת אחריו לאט
+      const b = cs[i];
+      lock.hip = { x: lock.hip.x * 0.8 + b.hip.x * 0.2, y: lock.hip.y * 0.8 + b.hip.y * 0.2 };
+      lock.torso = lock.torso * 0.95 + b.torso * 0.05;
+      if (b.h) lock.h = lock.h ? lock.h * 0.95 + b.h * 0.05 : b.h;
+      this.lostSince = this.foreignSince = null;
+      return { i, b, same: true };
+    }
+    // הוא לא בפריים הזה. אחרי שנייה וחצי (למשל נכנס מאחורי מישהו): ננעלים מחדש על מי שעומד במלואו, לא על מי שיושב
+    this.lostSince ??= now;
+    const j = best(standScore), o = cs[j];
+    this.foreignSince = o ? this.foreignSince ?? now : null;
+    if (o?.ok && now - this.lostSince > 1500 && (!lock.h || o.h >= 0.9 * lock.h)) { this.lockOn(o); return { i: j, b: o, same: true }; }
+    return { i: Math.max(j, 0), b: o || bodyCheck(null), same: false };
+  }
 }
 export const guardArm = (lm, wi, torso, W, H) => d2(P(lm, wi, W, H), P(lm, 0, W, H)) < 0.9 * torso; // יד ליד הפנים
 export const inGuard = (lm, torso, W, H) => guardArm(lm, 15, torso, W, H) && guardArm(lm, 16, torso, W, H);
