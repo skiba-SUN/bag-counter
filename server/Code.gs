@@ -65,4 +65,8 @@ function status_(m) {
 }
 
 // להרצה ידנית פעם אחת מהעורך: מאשר את ההרשאות (דרייב + שליחה החוצה)
-function authorize() { DriveApp.getFolderById(FOLDER_ID).getName(); UrlFetchApp.fetch('https://www.googleapis.com/discovery/v1/apis'); }
+function authorize() {
+  const dir = DriveApp.getFolderById(FOLDER_ID); UrlFetchApp.fetch('https://www.googleapis.com/discovery/v1/apis');
+  DriveApp.getFileById(ScriptApp.getScriptId()).moveTo(DriveApp.getFolderById('1QAO-eA7t4Ax1fvEWF9g44TpPmAumsJpF')); // הסקריפט עצמו לתיקייה "קלוד", לא במסך הראשי של הדרייב
+  Logger.log('OK: ' + dir.getName());
+}
