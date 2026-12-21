@@ -88,7 +88,8 @@ export function armMetrics(world, ids) {
   const u = sub(s, e), v = sub(w, e);
   const cos = (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (len(u) * len(v) || 1);
   const angle = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
-  return { angle, reach: dist(s, w) / (dist(s, e) + dist(e, w) || 1) };
+  const l = dist(s, e) + dist(e, w);
+  return { angle, reach: dist(s, w) / (l || 1), len: l };
 }
 export class RuleCounter {
   constructor(arm, sens) { this.arm = arm; this.th = SENS[sens]; this.state = "guard"; this.angleS = null; this.guardAt = 0; this.lastCount = -1e9; }
@@ -110,6 +111,40 @@ export class RuleCounter {
   logRow() { return [Math.round(this.angleS), +this.reach.toFixed(3)]; }
 }
 
+// ---------- גרסה 4: מכה ישרה (ג'ב / קרוס) לפי רפרנס קבוע, בלי כיול (עדן 21.12.2026) ----------
+// היד נמדדת ביחס לגוף עצמו: כמה רחוק שורש כף היד מהכתף ביחס לאורך היד, וזווית המרפק. לכן לא משנה מאיזו זווית המצלמה רואה.
+// מכה = היד מתיישרת (לפחות 85% מאורכה, עלייה של 20% לפחות) וחוזרת. נפסלת אם המרפק לא ישר, אם היד נופלת לצד הגוף, או אם רגל באוויר (בעיטה, ברך).
+// נבדק 21.12 על 5 סטים (2 אנשים, 3 מקומות) מול ספירה ידנית מהסרטון: 97-98% מהמכות נתפסו, 94-96% מהספירות נכונות. שיטה 3 תפסה 57%.
+export const STRAIGHT = { top: 0.85, rise: 0.2, fall: 0.2, ang: 140, drop: 0.9, lift: 0.2, liftWin: 330, gap: 250, reset: 500 };
+export class StraightCounter {
+  constructor(arm, opts = {}) { this.arm = arm; this.o = { ...STRAIGHT, ...opts }; this.lastCount = -1e9; this.reach = 0; this.angleS = 0; this.th = { ext: this.o.ang }; this.lt = []; this.lv = []; this.start(0); } // th, reach, angleS: לתצוגה ולקובץ הנתונים
+  start(now) { this.lo = Infinity; this.pk = null; this.lastT = now; }
+  get state() { return this.pk ? "out" : "guard"; }
+  // legs = הקרסוליים נראים. כשהרגליים מחוץ לפריים, MediaPipe מנחש אותן ואין לסמוך עליהן לבדיקת בעיטה
+  update(world, now, legs = true) {
+    const o = this.o, [s, , w] = this.arm, m = armMetrics(world, this.arm);
+    const armLen = m.len || 1, r = m.reach, drop = (world[w].y - world[s].y) / armLen;
+    const lift = legs ? Math.abs(world[27].y - world[28].y) / (dist(world[23], world[27]) || 1) : 0;
+    if (now - this.lastT > o.reset) this.start(now); // לא ראינו את היד חצי שנייה: מתחילים מחדש
+    this.lastT = now; this.reach = r; this.angleS = m.angle;
+    this.lt.push(now); this.lv.push(lift); // גובה הרגל בשנייה האחרונה (בעיטה, ברך)
+    while (now - this.lt[0] > 3 * o.liftWin) { this.lt.shift(); this.lv.shift(); }
+    const cur = { r, ang: m.angle, drop, t: now };
+    if (!this.pk) {
+      this.lo = Math.min(this.lo, r);
+      if (r >= o.top && r - this.lo >= o.rise) this.pk = cur;
+      return false;
+    }
+    if (r > this.pk.r) { this.pk = cur; return false; } // עוד מתיישרת
+    if (this.pk.r - r < o.fall) return false;
+    const pk = this.pk; this.pk = null; this.lo = r; // חזרה: מחליטים על השיא
+    let liftMax = 0; for (let i = 0; i < this.lt.length; i++) if (this.lt[i] >= pk.t - o.liftWin) liftMax = Math.max(liftMax, this.lv[i]);
+    if (pk.ang < o.ang || pk.drop >= o.drop || liftMax >= o.lift || pk.t - this.lastCount < o.gap) return false;
+    this.lastCount = pk.t; return true;
+  }
+  logRow() { return [Math.round(this.angleS), +this.reach.toFixed(3)]; } // כמו RuleCounter: [זווית, הושטה]
+}
+
 // ---------- שיטה חדשה: סיווג תנוחות לפי דוגמאות (k-NN, כמו ML Kit) ----------
 // הטבעה (embedding) של תנוחה: מרכז = אמצע המותניים, קנה מידה = גודל הגוף, ואז 23 וקטורי הפרש בין זוגות מפרקים.
 // שונה מ-ML Kit בכוונה: אין היפוך מראה, כי ג'ב (יד קדמית) וקרוס (יד אחורית) הם מכות שונות.
@@ -126,7 +161,14 @@ export const EMB_LEN = PAIRS.length * 3;
 const pt = (lm, k) => (Array.isArray(k)
   ? { x: (lm[k[0]].x + lm[k[1]].x) / 2, y: (lm[k[0]].y + lm[k[1]].y) / 2, z: (lm[k[0]].z + lm[k[1]].z) / 2 }
   : lm[k]);
+// גרסה 4: לפני ההשוואה מסובבים את הגוף כך שקו המותניים תמיד באותו כיוון. ככה סיבוב קטן מול המצלמה לא נראה כמו תנוחה אחרת.
+export const EMB_VER = 4;
+function toBody(world) {
+  const a = world[23], b = world[24], th = Math.atan2(b.z - a.z, b.x - a.x), c = Math.cos(th), sn = Math.sin(th);
+  return world.map((p) => ({ x: p.x * c + p.z * sn, y: p.y, z: -p.x * sn + p.z * c }));
+}
 export function embed(world) {
+  world = toBody(world);
   const c = pt(world, HIPS), s = pt(world, SHOULDERS);
   const torso = Math.hypot(s.x - c.x, s.y - c.y);
   let size = torso * 2.5;
@@ -186,14 +228,16 @@ export function makeProfile(guard, peak, ang = null, others = {}) {
 }
 const r2 = (list) => list.map((e) => Array.from(e, (v) => +v.toFixed(2)));
 const f32 = (list) => list.map((a) => Float32Array.from(a));
-export const profileToJSON = (pr) => ({ guard: r2(pr.guard), peak: r2(pr.peak), ang: pr.ang, others: Object.fromEntries(Object.entries(pr.others || {}).map(([k, v]) => [k, r2(v)])) });
-export const profileFromJSON = (j) => makeProfile(f32(j.guard), f32(j.peak), j.ang ?? null, Object.fromEntries(Object.entries(j.others || {}).map(([k, v]) => [k, f32(v)])));
+export const profileToJSON = (pr) => ({ v: EMB_VER, guard: r2(pr.guard), peak: r2(pr.peak), ang: pr.ang, others: Object.fromEntries(Object.entries(pr.others || {}).map(([k, v]) => [k, r2(v)])) });
+export const profileFromJSON = (j) => j?.v !== EMB_VER ? null : makeProfile(f32(j.guard), f32(j.peak), j.ang ?? null, Object.fromEntries(Object.entries(j.others || {}).map(([k, v]) => [k, f32(v)])));
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 
 // לומד מכה מהמשתמש: גארד (דוגמאות מהשלב שבו הידיים למעלה), ואז N מכות לאט.
 // כל מכה מזוהה כ"יציאה מהגארד וחזרה", והפריימים הכי רחוקים מהגארד בה הופכים לדוגמאות "שיא".
+export const BENT = { reps: 3, maxAng: 130, relaxAfter: 4, relax: 25 }; // כיול הוק/אפרקט: 3 חזרות, ומרפק ישר מ-130° נדחה
 export class Calibrator {
-  constructor(reps = 5) { this.reps = reps; this.guard = []; this.repPeaks = []; this.repAng = []; this.done = 0; this.seg = null; this.g = null; }
+  // maxAng: למכה כפופה (הוק, אפרקט). חזרה שהמרפק בה התיישר יותר מזה נראית כמו מכה ישרה, ולא נלמדת (21.12: הוק נלמד כמו ג'ב)
+  constructor(reps = 5, maxAng = null) { this.reps = reps; this.maxAng = maxAng; this.guard = []; this.repPeaks = []; this.repAng = []; this.done = 0; this.seg = null; this.g = null; this.rejected = 0; }
   addGuard(emb) { if (this.guard.length < 400) this.guard.push(emb); }
   // מתחילים לחפש מכות. משאירים רק את 60% דוגמאות הגארד הכי "שקטות" (בלי רגעים של צעד או תזוזה),
   // ומודדים את רמת הרעש שלהן: כמה התנוחה רועדת כשעומדים בגארד.
@@ -225,6 +269,8 @@ export class Calibrator {
     if (d > this.off) { this.seg.frames.push({ emb, d }); if (ang != null) this.seg.ang = Math.max(this.seg.ang ?? 0, ang); return 0; }
     const s = this.seg; this.seg = null;
     if (now - s.t0 < 100) return 0; // רעד של פריים אחד, לא מכה
+    // נראה כמו מכה ישרה. אחרי כמה דחיות הסף עולה (המצלמה לפעמים מודדת הוק כמעט ישר), כדי שהכיול לא ייתקע
+    if (this.maxAng != null && s.ang != null && s.ang > this.maxAng + (this.rejected >= BENT.relaxAfter ? BENT.relax : 0)) { this.rejected++; return -1; }
     const peakD = Math.max(...s.frames.map((f) => f.d));
     const best = s.frames.filter((f) => f.d >= 0.85 * peakD).sort((a, b) => b.d - a.d).slice(0, 6);
     this.repPeaks.push(best.map((f) => f.emb)); this.repAng.push(s.ang);
@@ -246,7 +292,7 @@ export class Calibrator {
   }
   // המכה הבאה באותו צד (הוק, אפרקט): אותו גארד ואותם ספים, דוגמאות שיא חדשות
   fork() {
-    const c = new Calibrator(this.reps);
+    const c = new Calibrator(this.reps, this.maxAng);
     Object.assign(c, { guard: this.guard, g: this.g, noise: this.noise, on: this.on0, off: (this.noise + this.on0) / 2, on0: this.on0 });
     return c;
   }
@@ -260,15 +306,17 @@ function thin(list, n) { // דוגם באופן אחיד n דוגמאות מתו
 // ומוכן למכה הבאה רק אחרי שיוצאים (מתחת ל-4). ההחלקה קצרה מזו של ML Kit, כי ג'ב נמצא בשיא רק 2 עד 4 פריימים.
 export class KnnCounter {
   // arm = [כתף, מרפק, שורש כף יד] של היד הנספרת. בלי arm או בלי זווית בפרופיל (פרופיל ישן): בלי בדיקת זווית
-  constructor(profile, { enter = 6, exit = 4, alpha = 0.5, win = 4 } = {}, arm = null) {
+  // straight: מהסוג של המכה (גרסה 4), לא מהזווית שנלמדה. זווית נלמדת יכולה לצאת גבוהה גם בהוק כשהמצלמה רואה אותו כמעט ישר
+  constructor(profile, { enter = 6, exit = 4, alpha = 0.5, win = 4, straight = null } = {}, arm = null) {
     this.p = profile; this.enter = enter; this.exit = exit; this.alpha = alpha; this.win = win; this.arm = arm;
     this.hist = []; this.state = "guard"; this.lastCount = -1e9; this.lastT = -1e9; this.conf = 0; this.dP = 0; this.ang = 0;
     this.samples = { guard: profile.guard, peak: profile.peak, ...profile.others };
-    this.useAng = !!(arm && profile.ang); this.straight = (profile.ang || 0) >= 130; // ג'ב/קרוס מול הוק/אפרקט
+    this.useAng = !!(arm && profile.ang); this.straight = straight ?? (profile.ang || 0) >= 130; // ג'ב/קרוס מול הוק/אפרקט
   }
   start() { this.state = "guard"; this.hist = []; }
   // הזווית מתאימה למכה שנלמדה? ישרה: היד התיישרה כמעט כמו בלימוד. כפופה: היד לא התיישרה הרבה מעבר ללימוד
-  angOk(a) { return !this.useAng || (this.straight ? a >= this.p.ang - 8 : a <= this.p.ang + 25); }
+  // כפופה: נפסלת גם אם היד התיישרה עד הסוף, כמו בג'ב (אין יותר דוגמאות של ג'ב/קרוס להשוואה, כי הם לא נלמדים)
+  angOk(a) { return !this.useAng || (this.straight ? a >= this.p.ang - 8 : a <= this.p.ang + 25 && !(a >= STRAIGHT.ang && this.reachMax >= STRAIGHT.top)); }
   update(world, now) {
     const emb = embed(world);
     if (now - this.lastT > 300) this.hist = []; // הפסקה בזיהוי: מתחילים החלקה מחדש
@@ -279,11 +327,12 @@ export class KnnCounter {
     for (const v of this.hist) { top += f * v; bot += f; f *= 1 - this.alpha; }
     this.conf = top / bot;
     this.dP = Math.min(...this.p.peak.map((s) => meanDist(emb, s)));
-    this.ang = this.arm ? armMetrics(world, this.arm).angle : 0;
+    const am = this.arm ? armMetrics(world, this.arm) : null;
+    this.ang = am ? am.angle : 0;
     let hit = false;
     if (this.state === "guard") {
-      if (this.conf > this.enter && this.dP < this.p.gate && now - this.lastCount > 180) { this.state = "out"; this.outAt = now; this.outMax = this.ang; this.counted = false; }
-    } else this.outMax = Math.max(this.outMax, this.ang);
+      if (this.conf > this.enter && this.dP < this.p.gate && now - this.lastCount > 180) { this.state = "out"; this.outAt = now; this.outMax = this.ang; this.reachMax = am ? am.reach : 0; this.counted = false; }
+    } else { this.outMax = Math.max(this.outMax, this.ang); this.reachMax = Math.max(this.reachMax, am ? am.reach : 0); }
     if (this.state === "out" && !this.counted) {
       // ישרה: סופרים ברגע שהיד מתיישרת. כפופה: מחכים רגע (או לסוף המכה) כדי לוודא שהיד לא המשיכה להתיישר לקרוס
       const decide = !this.useAng || this.straight || now - this.outAt > 250 || this.conf < this.exit;
