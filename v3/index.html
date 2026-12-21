@@ -182,8 +182,8 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 3.4;
-import { ARM, SENS, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
+const VER = 4.0;
+import { ARM, SENS, StraightCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
   lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
@@ -192,6 +192,9 @@ const MODELS = {
 // 6 המכות הבסיסיות. כל צד לומד את שלוש המכות שלו, וכל אחת עוזרת לזהות שהאחרות הן לא היא (21.12: אפרקטים והוקים נספרו כקרוס)
 const STRIKES = { jab: "lead", lhook: "lead", lupper: "lead", cross: "rear", rhook: "rear", rupper: "rear" };
 const SIDE = { lead: ["jab", "lhook", "lupper"], rear: ["cross", "rhook", "rupper"] };
+const STRAIGHT_K = new Set(["jab", "cross"]); // גרסה 4: נספרות לפי רפרנס קבוע, בלי כיול
+const bentSide = () => SIDE[STRIKES[S.strike]].filter((k) => !STRAIGHT_K.has(k)); // הוק ואפרקט של היד הנבחרת
+const newCal = () => new Calibrator(BENT.reps, BENT.maxAng);
 const hand = (k) => (STRIKES[k] === "lead") === (S.stance === "orth") ? "שמאל" : "ימין";
 const STRIKE_NAME = new Proxy({}, { get: (_, k) => k === "jab" ? "ג'ב" : k === "cross" ? "קרוס" : (/hook/.test(k) ? "הוק " : "אפרקט ") + hand(k) });
 const PLURAL = (k) => k === "jab" ? "ג'בים" : k === "cross" ? "קרוסים" : (/hook/.test(k) ? "הוקים " : "אפרקטים ") + hand(k);
@@ -222,18 +225,20 @@ for (const k of ["rec", "mic", "auto", "relearn", "vcmd", "chin", "upload"]) { $
 const profKey = (k = S.strike) => `bagprofile:${S.stance}:${k}`;
 function loadProfile(k = S.strike) { try { const j = JSON.parse(localStorage.getItem(profKey(k)) || "null"); return j ? profileFromJSON(j) : null; } catch { return null; } }
 const useKnn = () => S.method === "knn" || !["jab", "cross"].includes(S.strike); // הוק ואפרקט: רק לפי דוגמאות
-// מה צריך ללמוד לפני הסט: המכה שנבחרה ושתי האחרות באותו צד, מה שעוד אין לו דוגמאות שמורות (או הכל, אם "ללמוד מחדש")
+// מה צריך ללמוד לפני הסט (גרסה 4): רק הוק ואפרקט. המכה שנבחרה והמכה הכפופה השנייה באותה יד, מה שעוד אין לו דוגמאות טריות (או הכל, אם "ללמוד מחדש")
 // כיול לכל אימון, לא לכל סט (עדן 21.12): דוגמאות מ-4 השעות האחרונות תקפות לכל הסטים באימון, גם כשעוברים בין קרוס, הוק ואפרקט.
 // אימון חדש (אחרי 4 שעות), או דוגמאות ישנות בלי זווית מרפק (לפני 3.2) = לומדים שוב
 const FRESH_MS = 4 * 3600 * 1000;
-function profileAge(k) { try { const j = JSON.parse(localStorage.getItem(profKey(k)) || "null"); return j && j.ang != null && j.t ? Date.now() - j.t : Infinity; } catch { return Infinity; } }
-const learnQueue = () => [S.strike, ...SIDE[STRIKES[S.strike]].filter((k) => k !== S.strike)].filter((k) => S.relearn || profileAge(k) > FRESH_MS);
+function profileAge(k) { try { const j = JSON.parse(localStorage.getItem(profKey(k)) || "null"); return j && j.v === EMB_VER && j.ang != null && j.t ? Date.now() - j.t : Infinity; } catch { return Infinity; } }
+// ג'ב וקרוס בלי כיול. הוק ואפרקט: המכה שנבחרה והמכה הכפופה השנייה באותה יד (כדי להבדיל ביניהן)
+const learnQueue = () => STRAIGHT_K.has(S.strike) ? [] : [S.strike, ...bentSide().filter((k) => k !== S.strike)].filter((k) => S.relearn || profileAge(k) > FRESH_MS);
 function paintLearn() {
   document.querySelectorAll('.seg[data-key="strike"] button').forEach((b) => (b.textContent = STRIKE_NAME[b.dataset.v]));
   const q = learnQueue();
   $("learnInfo").textContent = !useKnn() ? ""
-    : !q.length ? `✓ כבר כיילת את שלוש המכות של היד הזו באימון הזה. אפשר לעבור ביניהן בלי ללמוד שוב (הכיול תקף עוד ${Math.max(1, Math.round((FRESH_MS - Math.max(...SIDE[STRIKES[S.strike]].map(profileAge))) / 60000))} דקות).`
-    : `לפני הסט, פעם אחת: ${q.map((k) => "5 " + PLURAL(k)).join(", ")} לאט, כדי שאלמד את המכות שלך ואדע להבדיל ביניהן.`;
+    : STRAIGHT_K.has(S.strike) ? `${STRIKE_NAME[S.strike]} נספר בלי כיול. מתחילים ישר.`
+    : !q.length ? `✓ כבר כיילת הוקים ואפרקטים של היד הזו באימון הזה. אפשר לעבור ביניהם בלי ללמוד שוב (הכיול תקף עוד ${Math.max(1, Math.round((FRESH_MS - Math.max(...bentSide().map(profileAge))) / 60000))} דקות).`
+    : `לפני הסט, פעם אחת: ${q.map((k) => BENT.reps + " " + PLURAL(k)).join(", ")}, במקום אחד מול השק, עם מרפק כפוף.`;
 }
 document.querySelectorAll('.seg[data-key="stance"],.seg[data-key="strike"],.seg[data-key="method"]').forEach((el) => el.addEventListener("click", paintLearn));
 paintLearn();
@@ -361,7 +366,7 @@ async function start() {
   R = { phase: "frame", okSince: 0, guardSince: 0, lastSeen: 0, lastNag: 0, lastWhy: "", cdStart: 0, cdSaid: -1,
         count: 0, flash: 0, t0: 0, tC: performance.now(), tEnd: 0, learnStart: 0,
         arm: ARM[trackedArm()], log: [], raw: [], lastVT: -1, lm: null, bodyOk: false, shown: false, trk: new Tracker(), same: true, lostSaid: false, rejects: 0,
-        knn, learnQ, prof: null, cal: learnQ.length ? new Calibrator(5) : null, ctr: null, learned: false, chin: new ChinWatch(), chinSaid: 0, learnedProf: {} };
+        knn, learnQ, prof: null, cal: learnQ.length ? newCal() : null, ctr: null, learned: false, chin: new ChinWatch(), chinSaid: 0, learnedProf: {} };
   show("run");
   requestAnimationFrame(loop);
 }
@@ -449,10 +454,10 @@ function step(res, now) {
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
       if (S.rec && !rec) startRecording();
-      if (R.cal && !R.learned) { // לימוד: 5 מכות לאט מכל מכה בתור
+      if (R.cal && !R.learned) { // לימוד: 3 מכות עם מרפק כפוף מכל מכה בתור
         R.phase = "learn"; R.learnStart = now; R.lastNag = now; R.cal.begin();
         const k = R.learnQ[0];
-        speak(learnClip(k), T(`לימוד. תזרוק חמישה ${PLURAL(k)} לאט, עם עצירה קטנה בסוף`, `teach me five slow ${k}s`));
+        speak(learnClip(k), T(`עכשיו שלושה ${PLURAL(k)}, עם מרפק כפוף, מאותו מקום מול השק`, `three ${k}s, elbow bent`));
       } else { R.phase = "countdown"; R.cdStart = now; }
     }
     return;
@@ -464,7 +469,8 @@ function step(res, now) {
     if (!late) {
       if (!(b.core && world) || !R.same) return; // זז הרבה (למשל צעד לכיוון השק): הנעילה החדשה נעשית למעלה, אחרי שנייה וחצי
       const k = R.cal.update(embed(world), now, armMetrics(world, R.arm).angle);
-      if (k) { R.flash = now; beep(700, 60); if (!R.cal.finished) sayNum(k); }
+      if (k > 0) { R.flash = now; beep(700, 60); if (!R.cal.finished) sayNum(k); }
+      else if (k < 0) { beep(300, 120); speak("learn_straight", T("זה נראה כמו מכה ישרה. עוד פעם, עם מרפק כפוף", "that looked straight, bend the elbow")); }
     }
     if (R.cal.finished || (late && R.cal.done >= 3)) {
       const lp = R.cal.profile(); R.learnedProf[lk] = lp;
@@ -473,7 +479,7 @@ function step(res, now) {
       if (R.learnQ.length) { // המכה הבאה באותו צד
         R.cal = R.cal.fork(); R.learnStart = now;
         const k = R.learnQ[0];
-        speak(learnClip(k), T(`עכשיו חמישה ${PLURAL(k)} לאט`, `now five slow ${k}s`));
+        speak(learnClip(k), T(`עכשיו שלושה ${PLURAL(k)}, עם מרפק כפוף`, `now three ${k}s`));
         return;
       }
       R.learned = true;
@@ -482,8 +488,8 @@ function step(res, now) {
       setStatus("✓ למדתי", "ok");
       R.phase = "countdown"; R.cdStart = now + 2600; R.cdSaid = -1; // זמן לסיים את המשפט
     } else if (late) {
-      speak("learn_fail", T("לא הצלחתי ללמוד. תנסה שוב, מכות ברורות עם עצירה", "let's try again"));
-      R.cal = new Calibrator(5); R.phase = "guard"; R.guardSince = 0;
+      speak("learn_fail", T("לא הצלחתי ללמוד. תנסה שוב, מכות ברורות עם מרפק כפוף", "let's try again"));
+      R.cal = newCal(); R.phase = "guard"; R.guardSince = 0;
     }
     return;
   }
@@ -504,7 +510,7 @@ function step(res, now) {
         R.prof = get(S.strike);
         if (R.prof) for (const k of SIDE[STRIKES[S.strike]]) { const o = k !== S.strike && get(k); if (o) R.prof.others[k] = o.peak; }
       }
-      R.ctr = R.knn && R.prof ? new KnnCounter(R.prof, {}, R.arm) : new RuleCounter(R.arm, S.sens);
+      R.ctr = R.knn && STRAIGHT_K.has(S.strike) ? new StraightCounter(R.arm) : R.knn && R.prof ? new KnnCounter(R.prof, { straight: false }, R.arm) : new RuleCounter(R.arm, S.sens);
       R.ctr.start(now);
       speak("go", T("קדימה", "go")); beep(990, 160);
     }
@@ -527,7 +533,7 @@ function step(res, now) {
   R.lastSeen = now; R.lostSaid = false; setStatus("");
   if (S.chin && R.chin.update(lm, b, cv.height, now)) { R.chinSaid++; speak("chin_up", T("שים לב, הסנטר גבוה", "chin down"), false); }
   const g = guardArm(lm, wi, b.torso);
-  const hit = R.ctr instanceof KnnCounter ? R.ctr.update(world, now) : R.ctr.update(world, g, now);
+  const hit = R.ctr instanceof RuleCounter ? R.ctr.update(world, g, now) : R.ctr.update(world, now, vis(lm, 27) > 0.5 && vis(lm, 28) > 0.5);
   R.shown = true;
   if (hit) { R.flash = now; if (R.phase === "go") onCount(now); }
   R.log.push([Math.round(now - R.t0), ...R.ctr.logRow(), R.ctr.state, R.count, g ? 1 : 0]);
@@ -631,8 +637,8 @@ async function stop() {
     sv.onclick = () => shareOrDownload(vf); files.push(vf);
   } else { pb.hidden = true; sv.hidden = true; }
   const knnM = R.ctr instanceof KnnCounter;
-  const meta = { ver: VER, ua: navigator.userAgent, settings: S, method: knnM ? "knn" : "rule", count: R.count, seconds: +sec.toFixed(1),
-    thresholds: knnM ? { enter: R.ctr.enter, exit: R.ctr.exit, gate: R.prof.gate } : SENS[S.sens], learned: R.learned,
+  const meta = { ver: VER, ua: navigator.userAgent, settings: S, method: knnM ? "knn" : R.ctr instanceof StraightCounter ? "straight" : "rule", count: R.count, seconds: +sec.toFixed(1),
+    thresholds: knnM ? { enter: R.ctr.enter, exit: R.ctr.exit, gate: R.prof.gate } : R.ctr instanceof StraightCounter ? R.ctr.o : SENS[S.sens], learned: R.learned,
     profile: R.prof ? profileToJSON(R.prof) : null, video: { w: cv.width, h: cv.height }, goAt: R.t0 ? Math.round(R.t0 - R.tC) : null,
     others: knnM ? Object.keys(R.prof.others) : [], stoppedIn: R.phase0, learnLeft: R.learnQ, learnReps: R.cal ? R.cal.done : null, chinWarnings: R.chinSaid, chinBase: R.chin.b0, voiceLog: vlog.splice(0),
     cols: knnM ? ["ms", "peakConf", "peakDist", "elbow", "state", "count", "armInGuard"] : ["ms", "elbowAngle", "reach", "state", "count", "armInGuard"],
