@@ -141,6 +141,7 @@
     <div class="row"><label for="rec">להקליט וידאו</label><input type="checkbox" id="rec"></div>
     <div class="row"><label for="mic">להקליט גם קול (השק)</label><input type="checkbox" id="mic"></div>
     <div class="row"><label for="auto">לעצור לבד כשמגיעים ליעד</label><input type="checkbox" id="auto"></div>
+    <div class="row"><label for="chain">אימון בהמשכים: בסוף כל סט לשאול אם להמשיך ולאן (תשובה בקול או בהרמת יד)</label><input type="checkbox" id="chain"></div>
     <div class="row"><label for="upload">להעלות לבד לדרייב בסוף כל סט (קלוד/מאמן מכות)</label><input type="checkbox" id="upload"></div>
     <div class="row"><label for="chin">להזהיר כשהסנטר עולה (ניסוי)</label><input type="checkbox" id="chin"></div>
     <div class="row"><label for="vcmd">פקודות קול: "עצור", "עוד סט" (ניסוי)</label><input type="checkbox" id="vcmd"></div>
@@ -182,7 +183,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 4.0;
+const VER = 4.1;
 import { ARM, SENS, StraightCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -198,12 +199,13 @@ const newCal = () => new Calibrator(BENT.reps, BENT.maxAng);
 const hand = (k) => (STRIKES[k] === "lead") === (S.stance === "orth") ? "שמאל" : "ימין";
 const STRIKE_NAME = new Proxy({}, { get: (_, k) => k === "jab" ? "ג'ב" : k === "cross" ? "קרוס" : (/hook/.test(k) ? "הוק " : "אפרקט ") + hand(k) });
 const PLURAL = (k) => k === "jab" ? "ג'בים" : k === "cross" ? "קרוסים" : (/hook/.test(k) ? "הוקים " : "אפרקטים ") + hand(k);
+const setClip = (k) => learnClip(k).replace("learn_", "set_"); // לפי היד בפועל, גם בעמידה שמאלית
 const learnClip = (k) => k === "jab" || k === "cross" ? "learn_" + k : `learn_${/hook/.test(k) ? "hook" : "upper"}_${hand(k) === "שמאל" ? "left" : "right"}`;
 // MediaPipe: 11/13/15 = כתף/מרפק/שורש כף יד שמאל (של האדם), 12/14/16 = ימין
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
 
 const $ = (id) => document.getElementById(id);
-const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "eden", chin: true, upload: true };
+const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "eden", chin: true, upload: true, chain: true };
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagcounter2") || "null") ||
   Object.assign(JSON.parse(localStorage.getItem("bagcounter") || "{}"), { cam: "user" })); // גרסה 2: ברירת מחדל מצלמת סלפי
 const save = () => localStorage.setItem("bagcounter2", JSON.stringify(S));
@@ -219,7 +221,7 @@ const paintTgt = () => ($("tgt").textContent = S.target);
 $("minus").onclick = () => { S.target = Math.max(5, S.target - 5); save(); paintTgt(); };
 $("plus").onclick = () => { S.target = Math.min(200, S.target + 5); save(); paintTgt(); };
 paintTgt();
-for (const k of ["rec", "mic", "auto", "relearn", "vcmd", "chin", "upload"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); }; }
+for (const k of ["rec", "mic", "auto", "relearn", "vcmd", "chin", "upload", "chain"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); }; }
 
 // ---------- פרופיל לימוד (דוגמאות של המכה, לכל עמידה ומכה) ----------
 const profKey = (k = S.strike) => `bagprofile:${S.stance}:${k}`;
@@ -362,13 +364,19 @@ async function start() {
 
   cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
   rec = null; chunks = [];
-  const knn = useKnn(), learnQ = knn ? learnQueue() : [];
-  R = { phase: "frame", okSince: 0, guardSince: 0, lastSeen: 0, lastNag: 0, lastWhy: "", cdStart: 0, cdSaid: -1,
-        count: 0, flash: 0, t0: 0, tC: performance.now(), tEnd: 0, learnStart: 0,
-        arm: ARM[trackedArm()], log: [], raw: [], lastVT: -1, lm: null, bodyOk: false, shown: false, trk: new Tracker(), same: true, lostSaid: false, rejects: 0,
-        knn, learnQ, prof: null, cal: learnQ.length ? newCal() : null, ctr: null, learned: false, chin: new ChinWatch(), chinSaid: 0, learnedProf: {} };
+  R = setState(null);
   show("run");
   requestAnimationFrame(loop);
+}
+
+// מצב של סט אחד. prev = הסט הקודם באותו אימון בהמשכים: המצלמה, הנעילה על המתאמן והכיולים נשארים, ומתחילים מהגארד
+function setState(prev) {
+  const knn = useKnn(), learnQ = knn ? learnQueue() : [], now = performance.now();
+  return { phase: prev ? "guard" : "frame", okSince: 0, guardSince: 0, lastSeen: 0, lastNag: prev ? now : 0, lastWhy: "", lastTurn: now, cdStart: 0, cdSaid: -1,
+    count: 0, flash: 0, t0: 0, tC: now, tEnd: 0, learnStart: 0,
+    arm: ARM[trackedArm()], log: [], raw: [], lastVT: prev ? prev.lastVT : -1, lm: prev ? prev.lm : null, bodyOk: false, shown: false, trk: prev ? prev.trk : new Tracker(), same: true, lostSaid: false, rejects: 0,
+    knn, learnQ, prof: null, cal: learnQ.length ? newCal() : null, ctr: null, learned: false, chin: new ChinWatch(), chinSaid: 0, learnedProf: prev ? prev.learnedProf : {},
+    chain: prev ? prev.chain : { sets: [], done: [] }, menu: null };
 }
 
 function startRecording() {
@@ -432,6 +440,7 @@ function step(res, now) {
   R.bodyOk = b.ok;
   if (R.trk.foreignSince !== null && now - R.trk.foreignSince > 500) npWant = 2; // פריים חשוד בודד לא מספיק: שניים מאטים את הזיהוי
 
+  if (R.phase === "menu") return menuStep(R.same ? lm : null, b, now);
   if (R.phase === "frame") {
     if (b.ok) {
       setStatus("✓ כל הגוף בפריים", "ok");
@@ -451,25 +460,26 @@ function step(res, now) {
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
     if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
     else { R.guardSince = 0; if (now - R.lastNag > 7000) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
+    if (world && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
       if (S.rec && !rec) startRecording();
       if (R.cal && !R.learned) { // לימוד: 3 מכות עם מרפק כפוף מכל מכה בתור
         R.phase = "learn"; R.learnStart = now; R.lastNag = now; R.cal.begin();
         const k = R.learnQ[0];
-        speak(learnClip(k), T(`עכשיו שלושה ${PLURAL(k)}, עם מרפק כפוף, מאותו מקום מול השק`, `three ${k}s, elbow bent`));
-      } else { R.phase = "countdown"; R.cdStart = now; }
+        speak(learnClip(k), T(`עכשיו מכיילים ${PLURAL(k)}. שלוש חזרות: זורקים, מחזיקים שנייה בסוף, וחוזרים לגארד`, `three ${k}s, elbow bent`));
+      } else { R.phase = "countdown"; R.cdStart = now + 1600; speak(setClip(S.strike), T(`עכשיו סט ${PLURAL(S.strike)}`, `now ${S.strike}s`)); } // אומרים מה עושים, ואז 3-2-1
     }
     return;
   }
   if (R.phase === "learn") {
     const lk = R.learnQ[0];
-    setStatus(`לימוד ${R.cal.done}/${R.cal.reps}: ${STRIKE_NAME[lk]} לאט, עצירה קטנה בסוף, וחזרה לגארד`);
+    setStatus(`כיול ${R.cal.done}/${R.cal.reps}: ${STRIKE_NAME[lk]}, מחזיקים שנייה בסוף וחוזרים לגארד`);
     const late = now - R.learnStart > 40000;
     if (!late) {
       if (!(b.core && world) || !R.same) return; // זז הרבה (למשל צעד לכיוון השק): הנעילה החדשה נעשית למעלה, אחרי שנייה וחצי
       const k = R.cal.update(embed(world), now, armMetrics(world, R.arm).angle);
-      if (k > 0) { R.flash = now; beep(700, 60); if (!R.cal.finished) sayNum(k); }
+      if (k > 0) { R.flash = now; beep(700, 60); if (!R.cal.finished) { sayNum(k); speak("learn_next", T("יפה. עוד אחד, ותחזיק שנייה בסוף", "good. again, hold at the end"), false); } }
       else if (k < 0) { beep(300, 120); speak("learn_straight", T("זה נראה כמו מכה ישרה. עוד פעם, עם מרפק כפוף", "that looked straight, bend the elbow")); }
     }
     if (R.cal.finished || (late && R.cal.done >= 3)) {
@@ -479,7 +489,7 @@ function step(res, now) {
       if (R.learnQ.length) { // המכה הבאה באותו צד
         R.cal = R.cal.fork(); R.learnStart = now;
         const k = R.learnQ[0];
-        speak(learnClip(k), T(`עכשיו שלושה ${PLURAL(k)}, עם מרפק כפוף`, `now three ${k}s`));
+        speak(learnClip(k), T(`עכשיו מכיילים ${PLURAL(k)}. שלוש חזרות: זורקים, מחזיקים שנייה בסוף, וחוזרים לגארד`, `now three ${k}s`));
         return;
       }
       R.learned = true;
@@ -545,6 +555,7 @@ function onCount(now) {
   if (R.count >= S.target) {
     R.phase = "finished"; R.tEnd = now; R.doneAt = now;
     sayNum(R.count); speak("done", T("סיימת", "done"), false);
+    if (S.chain && S.auto) { const r = R; setTimeout(() => R === r && endSet(), 1500); return; }
     if (S.vcmd && recog) speak("again_hint", T("כדי להתחיל עוד סט, תגיד: עוד סט", "say again for another set"), false);
     if (S.auto) { const r = R; setTimeout(() => R === r && stop(), 2200); }
   } else if (S.voice === "voice") sayNum(R.count);
@@ -572,13 +583,14 @@ function draw(now) {
   if (now - R.flash < 180) { ctx.strokeStyle = "rgba(63,185,80,.9)"; ctx.lineWidth = W / 60; ctx.strokeRect(0, 0, W, H); }
   // מונה
   const U = Math.min(W, H), pad = U / 25, boxW = U * 0.36, boxH = U * 0.4;
+  if (R.phase === "menu" || R.phase === "closing") return drawMenu(W, H, U, pad, now);
   if (R.phase === "frame" || R.phase === "guard") return;
   ctx.fillStyle = "rgba(0,0,0,.55)"; roundRect(W - boxW - pad, pad, boxW, boxH, W / 80); ctx.fill();
   ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const cx = W - pad - boxW / 2;
   if (R.phase === "learn") {
     ctx.font = `900 ${boxH * 0.45}px system-ui`; ctx.fillText(`${R.cal.done}/${R.cal.reps}`, cx, pad + boxH * 0.42);
-    ctx.font = `600 ${boxH * 0.13}px system-ui`; ctx.fillStyle = "#cfd8e3"; ctx.fillText("לימוד", cx, pad + boxH * 0.82);
+    ctx.font = `600 ${boxH * 0.13}px system-ui`; ctx.fillStyle = "#cfd8e3"; ctx.fillText("כיול", cx, pad + boxH * 0.82);
   } else if (R.phase === "countdown") {
     const k = Math.max(0, Math.floor((now - R.cdStart) / 1000));
     ctx.font = `900 ${boxH * 0.6}px system-ui`; ctx.fillText(String(3 - Math.min(k, 2)), cx, pad + boxH * 0.5);
@@ -606,36 +618,60 @@ function draw(now) {
     ctx.fillText(knnM ? `דמיון לשיא ${R.ctr.conf.toFixed(1)}/10` : `מרפק ${Math.round(R.ctr.angleS)}° · הושטה ${Math.round(R.ctr.reach * 100)}%`, bx, by - U2 * 0.025);
   }
 }
+const MENU_Q = { more: "להמשיך?", where: "לאן ממשיכים?", sideEnd: "סיימת את היד", repeat: "על מה לחזור?" };
+function drawMenu(W, H, U, pad, now) { // גדול, כדי שאפשר לקרוא מ-3 מטר
+  const m = R.menu, rows = m ? m.opts.length : 0, rh = U * 0.13, ph = rh * (rows + 1.3), y0 = (H - ph) / 2; // באמצע: למטה המסך חותך בחלק מהטלפונים
+  ctx.fillStyle = "rgba(0,0,0,.72)"; roundRect(pad, y0, W - 2 * pad, ph, W / 60); ctx.fill();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
+  ctx.font = `800 ${rh * 0.55}px system-ui`; ctx.fillText(m ? MENU_Q[m.kind] : "שומר את הסט…", W / 2, y0 + rh * 0.65);
+  if (!m) return;
+  m.opts.forEach((o, i) => {
+    const y = y0 + rh * (1.4 + i), on = m.g === o.g;
+    if (on) { ctx.fillStyle = "rgba(74,170,225,.45)"; roundRect(pad * 2, y - rh * 0.1, (W - 4 * pad) * Math.min(1, (now - m.gSince) / 900), rh * 0.8, W / 80); ctx.fill(); }
+    ctx.fillStyle = "#fff"; ctx.font = `700 ${rh * 0.42}px system-ui`;
+    ctx.fillText(`✋ ${GEST[o.g]}: ${o.label}`, W / 2, y + rh * 0.3);
+  });
+}
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
 function stopTracks() { stream?.getTracks().forEach((t) => t.stop()); stream = null; }
 
 async function stop() {
-  if (!R || R.phase === "stopped") return;
-  const now = performance.now();
-  if (!R.tEnd) R.tEnd = now;
+  if (!R || R.phase === "stopped" || R.phase === "closing") return;
+  if (R.phase === "menu") return endTraining(); // הסט האחרון כבר נסגר ועלה
+  if (R.chain.sets.length) { // באמצע אימון בהמשכים: הסט הנוכחי נכנס לסיכום אם התחיל, ומסכמים את כל האימון
+    R.phase0 = R.phase; R.phase = "closing"; stopSpeech();
+    await keepSet(R.t0);
+    return endTraining();
+  }
   R.phase0 = R.phase; R.phase = "stopped";
   if (R.count < S.target) stopSpeech(); // בסיום מלא נותנים ל"סיימת" להישמע
-  let blob = null;
-  if (rec && rec.state !== "inactive") {
-    await new Promise((ok) => { rec.onstop = ok; rec.stop(); });
-    blob = new Blob(chunks, { type: recMime || "video/webm" });
-  }
+  const { files, blob, sec } = await closeSet();
   stopTracks();
   try { await wake?.release(); } catch {}
-  const sec = R.t0 ? (R.tEnd - R.t0) / 1000 : 0;
   $("doneCount").textContent = R.count;
   $("doneTime").textContent = `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   $("donePace").textContent = sec > 3 ? Math.round((R.count / sec) * 60) : "–";
   $("doneStrike").textContent = STRIKE_NAME[S.strike];
   $("doneTitle").textContent = !R.t0 ? (R.phase0 === "learn" ? "עצרת באמצע הלימוד" : "עצרת לפני שהתחלנו") : R.count >= S.target ? "סיימת 💪" : "עצרת באמצע";
-  const pb = $("playback"), sv = $("save"), files = [], st = stamp();
-  if (blob && blob.size) {
-    const ext = /mp4/.test(blob.type) ? "mp4" : "webm";
-    const vf = new File([blob], `${S.strike}_${st}.${ext}`, { type: blob.type });
-    pb.src = URL.createObjectURL(blob); pb.hidden = false; sv.hidden = false;
-    sv.onclick = () => shareOrDownload(vf); files.push(vf);
-  } else { pb.hidden = true; sv.hidden = true; }
+  const pb = $("playback"), sv = $("save"), [jf, vf] = files;
+  if (vf) { pb.src = URL.createObjectURL(blob); pb.hidden = false; sv.hidden = false; sv.onclick = () => shareOrDownload(vf); }
+  else { pb.hidden = true; sv.hidden = true; }
+  $("saveLog").onclick = () => shareOrDownload(jf);
+  show("done");
+  if (R.t0 || R.raw.length) upload(files); // קודם הנתונים (קטן), אחר כך הסרטון. גם עצירה באמצע הלימוד עולה: משם מבינים למה הכיול נתקע
+}
+// סוגר סט: עוצר את ההקלטה ובונה את קובץ הנתונים והסרטון. המצלמה ממשיכה לרוץ
+async function closeSet() {
+  const now = performance.now();
+  if (!R.tEnd) R.tEnd = now;
+  let blob = null;
+  if (rec && rec.state !== "inactive") {
+    await new Promise((ok) => { rec.onstop = ok; rec.stop(); });
+    blob = new Blob(chunks, { type: recMime || "video/webm" });
+  }
+  rec = null;
+  const sec = R.t0 ? (R.tEnd - R.t0) / 1000 : 0, st = stamp(), files = [];
   const knnM = R.ctr instanceof KnnCounter;
   const meta = { ver: VER, ua: navigator.userAgent, settings: S, method: knnM ? "knn" : R.ctr instanceof StraightCounter ? "straight" : "rule", count: R.count, seconds: +sec.toFixed(1),
     thresholds: knnM ? { enter: R.ctr.enter, exit: R.ctr.exit, gate: R.prof.gate } : R.ctr instanceof StraightCounter ? R.ctr.o : SENS[S.sens], learned: R.learned,
@@ -644,10 +680,111 @@ async function stop() {
     cols: knnM ? ["ms", "peakConf", "peakDist", "elbow", "state", "count", "armInGuard"] : ["ms", "elbowAngle", "reach", "state", "count", "armInGuard"],
     rejects: R.rejects, frames: R.log, rawCols: ["ms", "phase F/G/L/C/O/E", "lm[x,y,vis]", "world[x,y,z]"], raw: R.raw };
   window.__bag.lastMeta = meta;
-  const jf = new File([JSON.stringify(meta)], `${S.strike}_data_${st}.json`, { type: "application/json" });
-  $("saveLog").onclick = () => shareOrDownload(jf);
+  files.push(new File([JSON.stringify(meta)], `${S.strike}_data_${st}.json`, { type: "application/json" }));
+  if (blob && blob.size) files.push(new File([blob], `${S.strike}_${st}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type }));
+  return { files, blob, sec };
+}
+let upQ = Promise.resolve(); // סטים בהמשכים עולים אחד אחרי השני, לא במקביל
+const upload = (files, quiet = false) => (upQ = upQ.then(() => autoUpload(files, quiet)));
+
+// ---------- אימון בהמשכים (עדן 21.12.2026): בסוף כל סט שואלים אם להמשיך ולאן, בקול או בהרמת יד ----------
+// אחרי מכה: המכות שנשארו באותה יד. אחרי שלוש המכות של היד: להחליף יד, לחזור על מכה, או לסיים
+async function endSet() {
+  if (R.phase !== "finished") return;
+  R.phase = "closing";
+  await keepSet(true);
+  openMenu("more");
+}
+let unsent = []; // סטים בהמשכים שלא עלו לדרייב: בסוף האימון יש כפתור לשמור אותם
+async function keepSet(counted) { // סוגר את הסט, מעלה אותו ברקע, ומכניס לסיכום האימון
+  const { files } = await closeSet();
+  upload(files, true).then((ok) => {
+    if (ok) return;
+    unsent.push(...files);
+    while (unsent.reduce((n, f) => n + f.size, 0) > 300e6) { const i = unsent.findIndex((f) => !/json/.test(f.type)); if (i < 0) break; unsent.splice(i, 1); } // זיכרון הטלפון: סרטונים ישנים יוצאים, קבצי הנתונים נשארים
+  });
+  if (!counted) return;
+  R.chain.sets.push({ strike: S.strike, count: R.count, sec: R.t0 ? Math.round((R.tEnd - R.t0) / 1000) : 0 });
+  if (!R.chain.done.includes(S.strike)) R.chain.done.push(S.strike);
+}
+const SHORT = (k) => k === "jab" ? "ג'בים" : k === "cross" ? "קרוסים" : /hook/.test(k) ? "הוקים" : "אפרקטים";
+const SAYS = { jab: /ג.?א?ב|jab/i, cross: /קרוס|cross/i, lhook: /הוק|hook/i, rhook: /הוק|hook/i, lupper: /אפר|upper/i, rupper: /אפר|upper/i };
+const YES = /כן|ממשיכ|נמשיך|יאללה|בטח|\byes\b/i, NO = /לא|מספיק|לסיים|סיים|עצור|\bno\b|stop/i;
+const GEST = { L: "יד שמאל", R: "יד ימין", B: "שתי ידיים" };
+function openMenu(kind) {
+  const side = STRIKES[S.strike], left = SIDE[side].filter((k) => !R.chain.done.includes(k));
+  let opts, key, text;
+  if (kind === "more") {
+    if (!left.length) return openMenu("sideEnd");
+    opts = [{ g: "L", act: "where", label: "ממשיכים", words: YES }, { g: "B", act: "finish", label: "מסיימים", words: NO }];
+    key = "menu_more"; text = T("רוצה להמשיך? תגיד כן או לא. או תרים יד שמאל להמשיך, ושתי ידיים לסיים", "continue? left hand yes, both hands stop");
+  } else if (kind === "where") {
+    if (left.length === 1) return pick({ act: "strike", k: left[0] });
+    opts = left.map((k, i) => ({ g: i ? "R" : "L", act: "strike", k, label: SHORT(k), words: SAYS[k] }));
+    key = "where_" + left.join("_"); text = T(`לאן ממשיכים? ${SHORT(left[0])}: יד שמאל. ${SHORT(left[1])}: יד ימין`, `${left[0]}: left hand. ${left[1]}: right hand`);
+  } else if (kind === "sideEnd") {
+    opts = [{ g: "L", act: "switch", label: "להחליף יד", words: /להחליף|תחליף|יד שני|צד/ }, { g: "R", act: "repeat", label: "לחזור על מכה", words: /שוב|לחזור|חוזר|עוד פעם/ }, { g: "B", act: "finish", label: "מסיימים", words: /לסיים|סיים|מספיק|עצור|stop/i }];
+    key = "side_end"; text = T("סיימת את כל המכות של היד הזו. להחליף יד: יד שמאל. לחזור על מכה: יד ימין. לסיים: שתי ידיים", "switch: left hand. repeat: right hand. stop: both hands");
+  } else { // repeat
+    opts = SIDE[side].map((k, i) => ({ g: ["L", "R", "B"][i], act: "strike", k, label: SHORT(k), words: SAYS[k] }));
+    key = "repeat_" + side; text = `על מה לחזור? ${opts.map((o) => `${o.label}: ${GEST[o.g]}`).join(". ")}`;
+  }
+  R.phase = "menu"; R.menu = { kind, opts, key, text, at: performance.now(), g: null, gSince: 0, said: performance.now(), armed: false };
+  setStatus(MENU_Q[kind]);
+  speak(key, text);
+}
+function pick(o) {
+  if (!o || !R || (R.phase !== "menu" && o.act !== "strike")) return;
+  vl("pick", o.act + (o.k ? ":" + o.k : ""));
+  if (o.act === "where") return openMenu("where");
+  if (o.act === "repeat") return openMenu("repeat");
+  if (o.act === "finish") { speak("session_end", T("סיימנו. אימון טוב", "done. good session")); return endTraining(); }
+  if (o.act === "switch") { S.strike = STRIKES[S.strike] === "lead" ? "cross" : "jab"; R.chain.done = []; speak("switch_side", T("מחליפים יד", "switching hands")); }
+  else S.strike = o.k;
+  save();
+  R = setState(R); // ההכרזה על הסט נשמעת מהגארד, לפני 3-2-1
+}
+// הרמת יד מעל הראש, מחזיקים קרוב לשנייה. בתפריט בלבד
+function menuStep(lm, b, now) {
+  const m = R.menu;
+  if (now - m.said > 20000) { m.said = now; speak(m.key, m.text); } // אין תשובה: שואלים שוב
+  if (!lm || !R.same || now - m.at < 1500) { m.g = null; return; }
+  const top = lm[0].y - 0.35 * (b.torso / cv.height), up = (i) => (lm[i].visibility ?? 1) > 0.5 && lm[i].y < top;
+  const L = up(15), Rt = up(16), g = L && Rt ? "B" : L ? "L" : Rt ? "R" : null;
+  if (!g) m.armed = true; // יד שנשארה למעלה מהתפריט הקודם לא בוחרת: קודם מורידים
+  if (!m.armed) return;
+  if (g !== m.g) { m.g = g; m.gSince = now; return; }
+  const o = g && m.opts.find((x) => x.g === g);
+  if (o && now - m.gSince > 900) { beep(990, 120); m.g = null; pick(o); }
+}
+function endTraining() {
+  const sets = R.chain.sets;
+  R.phase = "stopped";
+  stopTracks();
+  try { wake?.release(); } catch {}
+  const total = sets.reduce((n, x) => n + x.count, 0), sec = sets.reduce((n, x) => n + x.sec, 0);
+  $("doneTitle").textContent = "סיימת אימון 💪";
+  $("doneCount").textContent = total;
+  $("doneTime").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  $("donePace").textContent = sec > 3 ? Math.round((total / sec) * 60) : "–";
+  $("doneStrike").textContent = sets.map((x) => `${STRIKE_NAME[x.strike]} ${x.count}`).join(" · ");
+  $("playback").hidden = true; $("save").hidden = true; $("saveLog").hidden = true;
   show("done");
-  if (R.t0 || R.raw.length) autoUpload([jf, ...files]); // קודם הנתונים (קטן), אחר כך הסרטון. גם עצירה באמצע הלימוד עולה: משם מבינים למה הכיול נתקע
+  upQ.then(() => { // אחרי שכל ההעלאות נגמרו: מה שלא עלה אפשר לשמור ידנית
+    if (!unsent.length) return;
+    const fs = unsent.splice(0), b = $("saveLog");
+    b.hidden = false; b.textContent = `💾 לשמור ${fs.length} קבצים שלא עלו לדרייב`;
+    b.onclick = async () => { for (const f of fs) await shareOrDownload(f); };
+  });
+}
+// כמה הגוף מסובב מול המצלמה: 0° = פנים למצלמה, 90° = צד, כשהיד הקדמית קרובה למצלמה. נמדד 21.12: הג'ב נספר טוב עד ~77°
+function turnHint(world) {
+  const [l, r] = S.stance === "orth" ? [23, 24] : [24, 23], a = world[l], c = world[r];
+  const yaw = (Math.atan2(c.z - a.z, Math.abs(a.x - c.x)) * 180) / Math.PI;
+  const rear = S.stance === "orth" ? "right" : "left", lead = rear === "right" ? "left" : "right", heb = { right: "ימינה", left: "שמאלה" };
+  if (yaw < 20) return ["turn_" + rear, T(`תסתובב טיפה ${heb[rear]}`, "turn a bit " + rear)]; // פנים מול המצלמה: לא רואים את היד יוצאת קדימה
+  if (yaw > 75) return ["turn_" + lead, T(`תסתובב טיפה ${heb[lead]}`, "turn a bit " + lead)]; // ממש בצד: היד האחורית מוסתרת
+  return null;
 }
 
 // ---------- העלאה אוטומטית לדרייב, לתיקייה "קלוד/מאמן מכות" (עדן 21.12.2026, לשלב הבדיקות) ----------
@@ -689,24 +826,26 @@ async function uploadFile(file, onProg) {
   if (s.done) return s.id;
   throw new Error("הקובץ לא עלה במלואו");
 }
-async function autoUpload(files) {
+async function autoUpload(files, quiet = false) {
   const el = $("upStatus");
   if (!S.upload || !files.length) { el.hidden = true; return; }
   if (!UP_URL) { el.hidden = false; el.textContent = "ההעלאה לדרייב עוד לא מחוברת. אפשר לשמור עם הכפתורים למטה."; return; }
   el.hidden = false;
   let lock = null; try { lock = await navigator.wakeLock?.request("screen"); } catch {} // מסך כבוי באמצע = ההעלאה נעצרת
-  const total = files.reduce((n, f) => n + f.size, 0); let done = 0;
+  const total = files.reduce((n, f) => n + f.size, 0); let done = 0, ok = false;
   try {
     for (const f of files) {
       await uploadFile(f, (p) => (el.textContent = `☁️ מעלה לדרייב… ${Math.round(((done + p * f.size) / total) * 100)}% (לא לסגור את המסך)`));
       done += f.size;
     }
-    el.textContent = "✓ הסרטון וקובץ הנתונים עלו לדרייב (מאמן מכות). לא צריך לשלוח כלום."; $("save").hidden = true; $("saveLog").hidden = true;
-    speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false);
-  } catch (e) { el.textContent = "ההעלאה לדרייב נכשלה (" + (e.message || e) + "). אפשר לשמור עם הכפתורים למטה."; }
+    if (quiet) el.textContent = `✓ ${files[0].name.replace(/_data.*/, "")} עלה לדרייב`; // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
+    else { el.textContent = "✓ הסרטון וקובץ הנתונים עלו לדרייב (מאמן מכות). לא צריך לשלוח כלום."; $("save").hidden = true; $("saveLog").hidden = true; speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false); }
+    ok = true;
+  } catch (e) { el.textContent = "ההעלאה לדרייב נכשלה (" + (e.message || e) + ")" + (quiet ? ". בסוף האימון יהיה כפתור לשמור" : ". אפשר לשמור עם הכפתורים למטה."); }
   try { await lock?.release(); } catch {}
+  return ok;
 }
-function stamp() { const d = new Date(); return `${d.getMonth() + 1}-${d.getDate()}_${d.getHours()}${String(d.getMinutes()).padStart(2, "0")}`; }
+function stamp() { const d = new Date(), p2 = (n) => String(n).padStart(2, "0"); return `${d.getMonth() + 1}-${d.getDate()}_${d.getHours()}${p2(d.getMinutes())}${p2(d.getSeconds())}`; } // עם שניות: בהמשכים יש כמה סטים בדקה
 async function shareOrDownload(file) {
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
@@ -745,6 +884,13 @@ function startVoiceCmds() {
     vl("heard", t.trim());
     if (Date.now() - lastCmd < 2500) return;
     if ((actx && actx.currentTime < curEnd + 0.4) || speechSynthesis?.speaking) return; // לא להגיב לקול של האפליקציה עצמה (למשל "תגיד: עוד סט" מהרמקול)
+    if (R?.phase === "closing") return;
+    if (R?.phase === "menu") {
+      if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return pick({ act: "finish" }); }
+      // התשובה קצרה. משפט ארוך, או משהו שנשמע מיד אחרי שהאפליקציה דיברה, הוא כנראה השאלה עצמה מהרמקול (בה יש "כן", "הוקים")
+      if (t.trim().split(/\s+/).length > 4 || (actx && actx.currentTime < curEnd + 1.5)) return;
+      const o = R.menu.opts.find((x) => x.words.test(t)); if (o) { lastCmd = Date.now(); pick(o); } return;
+    }
     if (/עצור|סטופ|\bstop\b/i.test(t) && R && R.phase !== "stopped") { lastCmd = Date.now(); stop(); speak("stopped", T("עצרתי", "stopped")); }
     else if (/עוד סט|\bagain\b/i.test(t) && !$("done").hidden) { lastCmd = Date.now(); again(); start(); }
   };
@@ -754,7 +900,7 @@ function startVoiceCmds() {
   try { r.start(); } catch (e) { vl("startFail", e.message); recog = null; }
 }
 function stopVoiceCmds() { const r = recog; recog = null; if (r) { r.onend = null; try { r.stop(); } catch {} } }
-window.__bag = { get R() { return R; }, S, start, stop, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
+window.__bag = { get R() { return R; }, S, start, stop, pick, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
 </script>
 </body>
 </html>
