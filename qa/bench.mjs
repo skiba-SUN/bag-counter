@@ -11,9 +11,9 @@ for (const [key, t] of Object.entries(truth)) {
   const m = JSON.parse(fs.readFileSync(`${dir}/${file}`, "utf8")), W = m.video.w, H = m.video.h;
   const arm = ARM[(m.settings.stance === "orth") === (t.arm === "lead") ? "L" : "R"];
   const fr = loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E");
-  const c = kind === "straight" ? new StraightCounter(arm) : new CycleCounter(arm, kind), det = [];
+  const c = kind === "straight" ? new StraightCounter(arm) : new CycleCounter(arm, kind, JSON.parse(process.env.CYC || "{}")), det = [];
   c.start(fr[0]?.t ?? 0);
-  for (const { f } of gated(fr, arm, W, H)) if (c.update(f.w, f.t, f.lm[27].visibility > 0.5 && f.lm[28].visibility > 0.5)) det.push(c.lastCount / 1000);
+  for (const { f } of gated(fr, arm, W, H)) if (c.update(f.w, f.t, f.lm[27].visibility > 0.5 && f.lm[28].visibility > 0.5)) det.push((c.hitT ?? c.lastCount) / 1000);
   const ci = m.cols.indexOf("count"); let last = 0; const app = []; // מה שהאפליקציה עצמה ספרה בסט, לאותה השוואה
   if (!t.file) for (const r of m.frames) if (r[ci] > last) { last = r[ci]; app.push((r[0] + m.goAt) / 1000); }
   const ign = (x) => (t.ignore || []).some(([a, b]) => x >= a && x <= b);
