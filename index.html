@@ -126,7 +126,7 @@
       <button data-v="knn">לפי דוגמאות<small>לומד את המכה שלך</small></button>
       <button data-v="rule">לפי זווית<small>גרסה 2</small></button>
     </div>
-    <div class="row"><label for="relearn">ללמוד מחדש לפני הסט</label><input type="checkbox" id="relearn"></div>
+    <div class="row"><label for="relearn">הוק ואפרקט לפי כיול (השיטה הקודמת, לניסוי)</label><input type="checkbox" id="relearn"></div>
     <div class="q" style="margin-top:12px">רגישות (לפי זווית)</div>
     <div class="seg" data-key="sens">
       <button data-v="low">נמוכה<small>רק ג'ב מלא</small></button>
@@ -183,8 +183,8 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 4.1;
-import { ARM, SENS, StraightCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
+const VER = 4.2;
+import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
   lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
@@ -233,12 +233,13 @@ const useKnn = () => S.method === "knn" || !["jab", "cross"].includes(S.strike);
 const FRESH_MS = 4 * 3600 * 1000;
 function profileAge(k) { try { const j = JSON.parse(localStorage.getItem(profKey(k)) || "null"); return j && j.v === EMB_VER && j.ang != null && j.t ? Date.now() - j.t : Infinity; } catch { return Infinity; } }
 // ג'ב וקרוס בלי כיול. הוק ואפרקט: המכה שנבחרה והמכה הכפופה השנייה באותה יד (כדי להבדיל ביניהן)
-const learnQueue = () => STRAIGHT_K.has(S.strike) ? [] : [S.strike, ...bentSide().filter((k) => k !== S.strike)].filter((k) => S.relearn || profileAge(k) > FRESH_MS);
+// 4.2: גם הוק ואפרקט נספרים בלי כיול (מחזור מלא, CycleCounter). הלימוד נשאר רק אם מסמנים "ללמוד מחדש" בהגדרות (ניסוי)
+const learnQueue = () => !S.relearn || STRAIGHT_K.has(S.strike) ? [] : [S.strike, ...bentSide().filter((k) => k !== S.strike)].filter((k) => profileAge(k) > FRESH_MS);
 function paintLearn() {
   document.querySelectorAll('.seg[data-key="strike"] button').forEach((b) => (b.textContent = STRIKE_NAME[b.dataset.v]));
   const q = learnQueue();
   $("learnInfo").textContent = !useKnn() ? ""
-    : STRAIGHT_K.has(S.strike) ? `${STRIKE_NAME[S.strike]} נספר בלי כיול. מתחילים ישר.`
+    : !S.relearn || STRAIGHT_K.has(S.strike) ? `${STRIKE_NAME[S.strike]} נספר בלי כיול. מתחילים ישר.`
     : !q.length ? `✓ כבר כיילת הוקים ואפרקטים של היד הזו באימון הזה. אפשר לעבור ביניהם בלי ללמוד שוב (הכיול תקף עוד ${Math.max(1, Math.round((FRESH_MS - Math.max(...bentSide().map(profileAge))) / 60000))} דקות).`
     : `לפני הסט, פעם אחת: ${q.map((k) => BENT.reps + " " + PLURAL(k)).join(", ")}, במקום אחד מול השק, עם מרפק כפוף.`;
 }
@@ -493,7 +494,6 @@ function step(res, now) {
         return;
       }
       R.learned = true;
-      if (S.relearn) { S.relearn = false; save(); $("relearn").checked = false; }
       speak("learned", T("למדתי. עכשיו בקצב שלך", "got it. now at your pace"));
       setStatus("✓ למדתי", "ok");
       R.phase = "countdown"; R.cdStart = now + 2600; R.cdSaid = -1; // זמן לסיים את המשפט
@@ -517,10 +517,10 @@ function step(res, now) {
       R.phase = "go"; R.t0 = now; R.lastSeen = now;
       if (R.knn) { // המכה שנבחרה, והשתיים האחרות באותו צד כדי להבדיל
         const get = (k) => R.learnedProf[k] || loadProfile(k);
-        R.prof = get(S.strike);
+        R.prof = S.relearn ? get(S.strike) : null; // 4.2: בלי הסימון, הוק ואפרקט נספרים במחזור מלא גם אם נשמר כיול ישן
         if (R.prof) for (const k of SIDE[STRIKES[S.strike]]) { const o = k !== S.strike && get(k); if (o) R.prof.others[k] = o.peak; }
       }
-      R.ctr = R.knn && STRAIGHT_K.has(S.strike) ? new StraightCounter(R.arm) : R.knn && R.prof ? new KnnCounter(R.prof, { straight: false }, R.arm) : new RuleCounter(R.arm, S.sens);
+      R.ctr = R.knn && STRAIGHT_K.has(S.strike) ? new StraightCounter(R.arm) : R.knn && R.prof ? new KnnCounter(R.prof, { straight: false }, R.arm) : R.knn ? new CycleCounter(R.arm, /hook/.test(S.strike) ? "hook" : "upper") : new RuleCounter(R.arm, S.sens);
       R.ctr.start(now);
       speak("go", T("קדימה", "go")); beep(990, 160);
     }
@@ -543,7 +543,7 @@ function step(res, now) {
   R.lastSeen = now; R.lostSaid = false; setStatus("");
   if (S.chin && R.chin.update(lm, b, cv.height, now)) { R.chinSaid++; speak("chin_up", T("שים לב, הסנטר גבוה", "chin down"), false); }
   const g = guardArm(lm, wi, b.torso);
-  const hit = R.ctr instanceof RuleCounter ? R.ctr.update(world, g, now) : R.ctr.update(world, now, vis(lm, 27) > 0.5 && vis(lm, 28) > 0.5);
+  const hit = R.ctr instanceof RuleCounter ? R.ctr.update(world, g, now) : R.ctr.update(world, now, vis(lm, 27) > 0.5 && vis(lm, 28) > 0.5, g);
   R.shown = true;
   if (hit) { R.flash = now; if (R.phase === "go") onCount(now); }
   R.log.push([Math.round(now - R.t0), ...R.ctr.logRow(), R.ctr.state, R.count, g ? 1 : 0]);
@@ -608,14 +608,15 @@ function draw(now) {
   // מד לכיול: זווית מרפק (שיטה ישנה) או דמיון לשיא המכה (שיטת הדוגמאות)
   if (R.shown && R.ctr) {
     const knnM = R.ctr instanceof KnnCounter, U2 = U, bw = U2 * 0.6, bh = U2 * 0.03, bx = pad, by = H - pad - bh - U2 * 0.16;
-    const val = knnM ? R.ctr.conf / 10 : Math.max(0, Math.min(1, (R.ctr.angleS - 40) / 140));
-    const mark = knnM ? R.ctr.enter / 10 : (R.ctr.th.ext - 40) / 140;
+    const cyc = R.ctr instanceof CycleCounter; // מחזור: כמה היד יצאה לכיוון של המכה, הסימון = הסף
+    const val = knnM ? R.ctr.conf / 10 : cyc ? Math.min(1, R.ctr.prog / 2) : Math.max(0, Math.min(1, (R.ctr.angleS - 40) / 140));
+    const mark = knnM ? R.ctr.enter / 10 : cyc ? 0.5 : (R.ctr.th.ext - 40) / 140;
     ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(bx - 6, by - U2 * 0.07, bw + 12, bh + U2 * 0.09);
     ctx.fillStyle = "#333"; ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = R.ctr.state === "out" ? "#3fb950" : "#4AAAE1"; ctx.fillRect(bx, by, bw * val, bh);
     ctx.fillStyle = "#f0b429"; ctx.fillRect(bx + bw * mark - 2, by - 4, 4, bh + 8);
     ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.font = `600 ${U2 * 0.04}px system-ui`;
-    ctx.fillText(knnM ? `דמיון לשיא ${R.ctr.conf.toFixed(1)}/10` : `מרפק ${Math.round(R.ctr.angleS)}° · הושטה ${Math.round(R.ctr.reach * 100)}%`, bx, by - U2 * 0.025);
+    ctx.fillText(knnM ? `דמיון לשיא ${R.ctr.conf.toFixed(1)}/10` : cyc ? `${/hook/.test(S.strike) ? "רוחב" : "ירידה"} ${Math.round(R.ctr.prog * 100)}% מהסף` : `מרפק ${Math.round(R.ctr.angleS)}° · הושטה ${Math.round(R.ctr.reach * 100)}%`, bx, by - U2 * 0.025);
   }
 }
 const MENU_Q = { more: "להמשיך?", where: "לאן ממשיכים?", sideEnd: "סיימת את היד", repeat: "על מה לחזור?" };
@@ -673,8 +674,8 @@ async function closeSet() {
   rec = null;
   const sec = R.t0 ? (R.tEnd - R.t0) / 1000 : 0, st = stamp(), files = [];
   const knnM = R.ctr instanceof KnnCounter;
-  const meta = { ver: VER, ua: navigator.userAgent, settings: S, method: knnM ? "knn" : R.ctr instanceof StraightCounter ? "straight" : "rule", count: R.count, seconds: +sec.toFixed(1),
-    thresholds: knnM ? { enter: R.ctr.enter, exit: R.ctr.exit, gate: R.prof.gate } : R.ctr instanceof StraightCounter ? R.ctr.o : SENS[S.sens], learned: R.learned,
+  const meta = { ver: VER, ua: navigator.userAgent, settings: S, method: knnM ? "knn" : R.ctr instanceof StraightCounter ? "straight" : R.ctr instanceof CycleCounter ? "cycle" : "rule", count: R.count, seconds: +sec.toFixed(1),
+    thresholds: knnM ? { enter: R.ctr.enter, exit: R.ctr.exit, gate: R.prof.gate } : R.ctr?.o || SENS[S.sens], learned: R.learned,
     profile: R.prof ? profileToJSON(R.prof) : null, video: { w: cv.width, h: cv.height }, goAt: R.t0 ? Math.round(R.t0 - R.tC) : null,
     others: knnM ? Object.keys(R.prof.others) : [], stoppedIn: R.phase0, learnLeft: R.learnQ, learnReps: R.cal ? R.cal.done : null, chinWarnings: R.chinSaid, chinBase: R.chin.b0, voiceLog: vlog.splice(0),
     cols: knnM ? ["ms", "peakConf", "peakDist", "elbow", "state", "count", "armInGuard"] : ["ms", "elbowAngle", "reach", "state", "count", "armInGuard"],
@@ -708,7 +709,8 @@ async function keepSet(counted) { // סוגר את הסט, מעלה אותו ב�
   if (!R.chain.done.includes(S.strike)) R.chain.done.push(S.strike);
 }
 const SHORT = (k) => k === "jab" ? "ג'בים" : k === "cross" ? "קרוסים" : /hook/.test(k) ? "הוקים" : "אפרקטים";
-const SAYS = { jab: /ג.?א?ב|jab/i, cross: /קרוס|cross/i, lhook: /הוק|hook/i, rhook: /הוק|hook/i, lupper: /אפר|upper/i, rupper: /אפר|upper/i };
+const HOOK = /הוק|האוק|האופי($|\s)|hook/i, UPPER = /אפר|upper/i; // 21.12: "הוקים" נשמע "האופי"
+const SAYS = { jab: /ג.?א?ב|jab/i, cross: /קרוס|cross/i, lhook: HOOK, rhook: HOOK, lupper: UPPER, rupper: UPPER };
 const YES = /כן|ממשיכ|נמשיך|יאללה|בטח|\byes\b/i, NO = /לא|מספיק|לסיים|סיים|עצור|\bno\b|stop/i;
 const GEST = { L: "יד שמאל", R: "יד ימין", B: "שתי ידיים" };
 function openMenu(kind) {
@@ -887,9 +889,13 @@ function startVoiceCmds() {
     if (R?.phase === "closing") return;
     if (R?.phase === "menu") {
       if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return pick({ act: "finish" }); }
-      // התשובה קצרה. משפט ארוך, או משהו שנשמע מיד אחרי שהאפליקציה דיברה, הוא כנראה השאלה עצמה מהרמקול (בה יש "כן", "הוקים")
-      if (t.trim().split(/\s+/).length > 4 || (actx && actx.currentTime < curEnd + 1.5)) return;
-      const o = R.menu.opts.find((x) => x.words.test(t)); if (o) { lastCmd = Date.now(); pick(o); } return;
+      // מה שנשמע מיד אחרי שהאפליקציה דיברה הוא כנראה השאלה עצמה מהרמקול (בה יש "כן", "הוקים"). בודקים רק את 4 המילים האחרונות
+      // (21.12: "כן כן אני רוצה להמשיך" נפסל כי היה ארוך, ולא קרה כלום)
+      if (actx && actx.currentTime < curEnd + 1.5) return;
+      const ws = t.trim().split(/\s+/), pw = R.menu.text.replace(/[?.,:]/g, " ").split(/\s+/).filter(Boolean).join(" ");
+      for (let i = 0; i + 2 < ws.length; i++) if (pw.includes(ws.slice(i, i + 3).join(" "))) return; // שלוש מילים ברצף מהשאלה = הד מהרמקול
+      const tail = ws.slice(-4).join(" ");
+      const o = R.menu.opts.find((x) => x.words.test(tail)); if (o) { lastCmd = Date.now(); pick(o); } return;
     }
     if (/עצור|סטופ|\bstop\b/i.test(t) && R && R.phase !== "stopped") { lastCmd = Date.now(); stop(); speak("stopped", T("עצרתי", "stopped")); }
     else if (/עוד סט|\bagain\b/i.test(t) && !$("done").hidden) { lastCmd = Date.now(); again(); start(); }
