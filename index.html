@@ -53,6 +53,19 @@
   .note{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.5}
   .err{color:#ff7b72;font-size:15px;margin-top:10px;line-height:1.5}
   .ver{color:var(--mute);font-size:12px;text-align:center;margin-top:16px}
+  .tot{display:flex;justify-content:space-around;text-align:center}
+  .tot b{display:block;font-size:30px;font-weight:900}
+  .tot span{color:var(--mute);font-size:13px}
+  .bar{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;margin:7px 0;font-size:15px}
+  .bar i{display:block;height:14px;border-radius:7px;background:var(--acc);min-width:2px}
+  .bar.low i{background:var(--warn)}
+  .bar em{font-style:normal;text-align:left;font-weight:700}
+  .days{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:8px}
+  .days div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute)}
+  .days div i{display:block;width:100%;border-radius:6px 6px 0 0;background:var(--acc);min-height:2px}
+  .days div b{color:var(--txt);font-size:12px}
+  .tip{border-color:var(--warn)}
+  .card h2{margin:0 0 10px;font-size:18px}
 </style>
 </head>
 <body>
@@ -151,7 +164,8 @@
   <p class="note" id="learnInfo"></p>
   <button class="go" id="start">התחל</button>
   <div class="err" id="homeErr" hidden></div>
-  <div class="ver">גרסה 3.3 · 6 מכות בסיס · ניסוי (לומד דוגמאות, הנחיות בקול, העלאה לדרייב)</div>
+  <button class="ghost" id="statsBtn">📊 הנתונים שלי: היום והשבוע</button>
+  <div class="ver" id="ver"></div>
 </section>
 
 <!-- אימון -->
@@ -163,6 +177,12 @@
 </section>
 
 <!-- סיכום -->
+<section id="stats" hidden>
+  <h1>📊 הנתונים שלי</h1>
+  <div id="statsBody"></div>
+  <button class="ghost" id="statsBack">חזרה</button>
+  <p class="note">נספר לפי מה שהאפליקציה ספרה בכל סט, בטלפון הזה בלבד (מ-22.12.2026). סט שנעצר באמצע נכנס עם מה שנספר עד שם.</p>
+</section>
 <section id="done" hidden>
   <h1 id="doneTitle">סיימת 💪</h1>
   <div class="big" id="doneCount">0</div>
@@ -183,7 +203,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 4.2;
+const VER = 4.3;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -683,8 +703,41 @@ async function closeSet() {
   window.__bag.lastMeta = meta;
   files.push(new File([JSON.stringify(meta)], `${S.strike}_data_${st}.json`, { type: "application/json" }));
   if (blob && blob.size) files.push(new File([blob], `${S.strike}_${st}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type }));
+  if (R.t0 && R.count) addHistory({ t: Date.now(), strike: S.strike, stance: S.stance, count: R.count, sec: Math.round(sec) });
   return { files, blob, sec };
 }
+// ---------- הנתונים שלי (עדן 22.12.2026): כמה מכות מכל סוג, היום ובשבוע האחרון, ומה לתרגל ----------
+const HIST = "baghistory";
+const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HIST) || "[]"); } catch { return []; } };
+function addHistory(x) { const h = loadHistory(); h.push(x); try { localStorage.setItem(HIST, JSON.stringify(h.slice(-2000))); } catch (e) { console.warn("history", e); } }
+const ALL = ["jab", "cross", "lhook", "rhook", "lupper", "rupper"];
+function renderStats() {
+  const h = loadHistory(), day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const days = [...Array(7)].map((_, i) => new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() - (6 - i))); // לפי לוח שנה (שעון קיץ)
+  const next = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  const week = h.filter((x) => x.t >= days[0].getTime()), today = h.filter((x) => x.t >= day0.getTime());
+  const sum = (xs, k) => xs.filter((x) => !k || x.strike === k).reduce((n, x) => n + x.count, 0);
+  const mins = (xs) => Math.round(xs.reduce((n, x) => n + x.sec, 0) / 60);
+  const bars = (xs) => { const mx = Math.max(1, ...ALL.map((k) => sum(xs, k))), lowK = lowest(xs);
+    return ALL.map((k) => `<div class="bar${lowK.includes(k) ? " low" : ""}"><span>${STRIKE_NAME[k]}</span><i style="width:${(sum(xs, k) / mx) * 100}%"></i><em>${sum(xs, k)}</em></div>`).join(""); };
+  const lowest = (xs) => { if (!xs.length) return []; const c = ALL.map((k) => [k, sum(xs, k)]).sort((a, b) => a[1] - b[1]); return c.filter((x) => x[1] <= c[0][1] + 0).map((x) => x[0]).slice(0, 3); };
+  const mxDay = Math.max(1, ...days.map((d) => sum(h.filter((x) => x.t >= d.getTime() && x.t < next(d)))));
+  const dayCols = days.map((d) => { const n = sum(h.filter((x) => x.t >= d.getTime() && x.t < next(d)));
+    return `<div><b>${n || ""}</b><i style="height:${(n / mxDay) * 80}%"></i>${"אבגדהוש"[d.getDay()]}'</div>`; }).join("");
+  const lowW = lowest(week);
+  $("statsBody").innerHTML = !h.length ? `<div class="card">עוד אין נתונים. אחרי הסט הראשון הם יופיעו כאן.</div>` : `
+    <div class="card"><h2>היום</h2>
+      <div class="tot"><div><b>${sum(today)}</b><span>מכות</span></div><div><b>${today.length}</b><span>סטים</span></div><div><b>${mins(today)}</b><span>דקות</span></div></div>
+      ${today.length ? bars(today) : '<p class="note">היום עוד לא היה סט.</p>'}</div>
+    <div class="card"><h2>7 הימים האחרונים</h2>
+      <div class="tot"><div><b>${sum(week)}</b><span>מכות</span></div><div><b>${week.length}</b><span>סטים</span></div><div><b>${new Set(week.map((x) => new Date(x.t).toDateString())).size}</b><span>ימי אימון</span></div></div>
+      <div class="days">${dayCols}</div>${bars(week)}</div>
+    ${lowW.length ? `<div class="card tip"><h2>💡 מה לתרגל</h2><p>השבוע הכי מעט: <b>${lowW.map((k) => STRIKE_NAME[k]).join(", ")}</b> (${sum(week, lowW[0])} מכות). כדאי להתחיל מזה באימון הבא.</p></div>` : ""}`;
+}
+$("statsBtn").onclick = () => { renderStats(); show("stats"); };
+$("statsBack").onclick = () => show("home");
+$("ver").textContent = `גרסה ${VER} · ספירה בלי כיול · אימון בהמשכים · העלאה לדרייב`;
+
 let upQ = Promise.resolve(); // סטים בהמשכים עולים אחד אחרי השני, לא במקביל
 const upload = (files, quiet = false) => (upQ = upQ.then(() => autoUpload(files, quiet)));
 
@@ -852,7 +905,7 @@ async function shareOrDownload(file) {
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
 }
-function show(id) { for (const s of ["home", "run", "done"]) $(s).hidden = s !== id; }
+function show(id) { for (const s of ["home", "run", "done", "stats"]) $(s).hidden = s !== id; }
 
 $("start").onclick = start;
 $("stop").onclick = stop;
