@@ -167,7 +167,12 @@
   <div class="err" id="homeErr" hidden></div>
   <div class="card coach">
     <div class="q">🗣️ מאמן קורא מכות</div>
-    <p class="note" style="margin:0 0 8px">אני קורא מכה באוזניות ("ג'ב", "הוק שמאל", "אחת-שתיים"), אתה זורק. בסוף: כמה תפסת וכמה מהר הגבת. מספר הקריאות = "כמה חזרות".</p>
+    <p class="note" style="margin:0 0 8px">אני קורא מכה באוזניות ("ג'ב", "הוק שמאל"), אתה זורק. בסוף: כמה תפסת וכמה מהר הגבת. מספר הקריאות = "כמה חזרות".</p>
+    <div class="seg" data-key="coachHand" style="margin-bottom:8px">
+      <button data-v="שמאל">רק שמאל</button>
+      <button data-v="ימין">רק ימין</button>
+      <button data-v="both">שתי הידיים<small>כולל אחת-שתיים</small></button>
+    </div>
     <div class="seg" data-key="pace">
       <button data-v="easy">קל<small>כל 3–4 שנ׳</small></button>
       <button data-v="mid">בינוני<small>כל 2–3 שנ׳</small></button>
@@ -216,7 +221,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 4.6;
+const VER = 4.7;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
 import { analyzeSet, rawFrames, feedbackLines, fbMeta } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -239,7 +244,7 @@ const learnClip = (k) => k === "jab" || k === "cross" ? "learn_" + k : `learn_${
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
 
 const $ = (id) => document.getElementById(id);
-const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "eden", chin: true, upload: true, chain: true, pace: "mid" };
+const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "eden", chin: true, upload: true, chain: true, pace: "mid", coachHand: "both" }; // coachHand: יד אחת כשהשנייה בגבס או מול שק
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagcounter2") || "null") ||
   Object.assign(JSON.parse(localStorage.getItem("bagcounter") || "{}"), { cam: "user" })); // גרסה 2: ברירת מחדל מצלמת סלפי
 const save = () => localStorage.setItem("bagcounter2", JSON.stringify(S));
@@ -760,6 +765,7 @@ async function closeSet() {
 // לא שופטים "מכה לא נכונה": הוק ואפרקט באותה יד עוד מתבלבלים לפעמים, אז רק "נתפס" או "לא נתפס".
 const PACE = { easy: [2000, 3000], mid: [1200, 2000], fast: [600, 1100] }; // ההפסקה אחרי שקריאה נסגרה
 const CALLS = [["jab"], ["cross"], ["lhook"], ["rhook"], ["lupper"], ["rupper"], ["jab", "cross"], ["jab", "cross", "lhook"]];
+const coachCalls = () => S.coachHand === "both" ? CALLS : CALLS.filter((c) => c.every((k) => hand(k) === S.coachHand)); // 4.7: רק המכות של היד שנבחרה, לפי היד בפועל גם בעמידה שמאלית
 const RIVAL = { jab: "cross", cross: "jab", lhook: "lupper", lupper: "lhook", rhook: "rupper", rupper: "rhook" }; // מכות שהזיהוי מבלבל ביניהן (נמדד 23.12)
 const callKey = (k) => k.length === 2 ? "12" : k.length === 3 ? "123" : k[0];
 const callName = (k) => k.length === 2 ? "אחת-שתיים" : k.length === 3 ? "אחת-שתיים-שלוש" : STRIKE_NAME[k[0]];
@@ -767,9 +773,11 @@ const callClip = (k) => k.length > 1 ? "call_" + callKey(k) : "call_" + learnCli
 function newCoach() { return { calls: [], cur: null, nextAt: 0, ctrs: null, hits: [] }; }
 function coachBegin(now) {
   const C = R.coach, lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
-  C.ctrs = Object.fromEntries(ALL.map((k) => { const arm = ARM[STRIKES[k] === "lead" ? lead : rear];
+  C.pool = coachCalls();
+  C.ctrs = Object.fromEntries([...new Set(C.pool.flat())].map((k) => { const arm = ARM[STRIKES[k] === "lead" ? lead : rear];
     const c = STRAIGHT_K.has(k) ? new StraightCounter(arm) : new CycleCounter(arm, /hook/.test(k) ? "hook" : "upper"); c.start(now); return [k, c]; }));
-  R.ctr = C.ctrs[S.strike] || C.ctrs.jab; // בשביל הציור והלוג
+  R.ctr = C.ctrs[S.strike] || Object.values(C.ctrs)[0]; // בשביל הציור והלוג
+  R.arm = R.ctr.arm; // היד שחייבת להיראות בפריים היא יד שהמאמן קורא לה, לא היד של המכה שנבחרה למעלה
   C.nextAt = now + 1500;
 }
 function coachStep(lm, world, b, now) {
@@ -805,7 +813,7 @@ function coachStep(lm, world, b, now) {
     const r = R; setTimeout(() => R === r && stop(), 4500);
     return;
   }
-  const prev = C.calls.at(-1)?.k, pool = CALLS.filter((k) => k !== prev); // לא אותה קריאה פעמיים ברצף
+  const prev = C.calls.at(-1)?.k, pool = C.pool.filter((k) => k !== prev); // לא אותה קריאה פעמיים ברצף
   const k = pool[Math.floor(Math.random() * pool.length)];
   C.cur = { k, t: now, ok: null, rt: null }; C.calls.push(C.cur);
   speak(callClip(k), callName(k));
@@ -814,7 +822,7 @@ const rnd = ([a, b]) => a + Math.random() * (b - a);
 const avg = (xs) => (xs.length ? xs.reduce((n, x) => n + x, 0) / xs.length : 0);
 function coachMeta() {
   const C = R.coach;
-  return { pace: S.pace, calls: C.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.tC), ok: c.ok, rt: c.rt })), detected: C.hits.length };
+  return { pace: S.pace, hand: S.coachHand, calls: C.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.tC), ok: c.ok, rt: c.rt })), detected: C.hits.length };
 }
 function coachRows() { // לכל קריאה: כמה נקראו, כמה נתפסו, זמן תגובה ממוצע
   const by = {};
