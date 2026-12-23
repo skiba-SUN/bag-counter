@@ -414,5 +414,180 @@
    ]
   ],
   "file": "lhook_data_12-22_230348.json"
+ },
+ "uppercheck:jab_data_12-21_1024.json": {
+  "file": "jab_data_12-21_1024.json",
+  "arm": "lead",
+  "kind": "upper",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "hookcheck:jab_data_12-21_1026.json": {
+  "file": "jab_data_12-21_1026.json",
+  "arm": "lead",
+  "kind": "hook",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "uppercheck:jab_data_12-21_1026.json": {
+  "file": "jab_data_12-21_1026.json",
+  "arm": "lead",
+  "kind": "upper",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "hookcheck:jab_data_12-21_1014.json": {
+  "file": "jab_data_12-21_1014.json",
+  "arm": "lead",
+  "kind": "hook",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "uppercheck:jab_data_12-21_1014.json": {
+  "file": "jab_data_12-21_1014.json",
+  "arm": "lead",
+  "kind": "upper",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "hookcheck:jab_data_12-20_2322.json": {
+  "file": "jab_data_12-20_2322.json",
+  "arm": "lead",
+  "kind": "hook",
+  "hits": [],
+  "ignore": [
+   [
+    63.25,
+    9999
+   ]
+  ],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "uppercheck:jab_data_12-20_2322.json": {
+  "file": "jab_data_12-20_2322.json",
+  "arm": "lead",
+  "kind": "upper",
+  "hits": [],
+  "ignore": [
+   [
+    63.25,
+    9999
+   ]
+  ],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "hookcheck:jab_data_12-21_120.json": {
+  "file": "jab_data_12-21_120.json",
+  "arm": "lead",
+  "kind": "hook",
+  "hits": [],
+  "ignore": [
+   [
+    30.43,
+    31.130000000000003
+   ],
+   [
+    33.53,
+    34.230000000000004
+   ],
+   [
+    34.83,
+    35.53
+   ],
+   [
+    36.08,
+    36.78
+   ]
+  ],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "uppercheck:jab_data_12-21_120.json": {
+  "file": "jab_data_12-21_120.json",
+  "arm": "lead",
+  "kind": "upper",
+  "hits": [],
+  "ignore": [
+   [
+    30.43,
+    31.130000000000003
+   ],
+   [
+    33.53,
+    34.230000000000004
+   ],
+   [
+    34.83,
+    35.53
+   ],
+   [
+    36.08,
+    36.78
+   ]
+  ],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "uppercheck:rhook_data_12-21_234703.json": {
+  "file": "rhook_data_12-21_234703.json",
+  "arm": "rear",
+  "kind": "upper",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "uppercheck:lhook_data_12-21_234231.json": {
+  "file": "lhook_data_12-21_234231.json",
+  "arm": "lead",
+  "kind": "upper",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "hookcheck:rupper_data_12-21_234532.json": {
+  "file": "rupper_data_12-21_234532.json",
+  "arm": "rear",
+  "kind": "hook",
+  "hits": [],
+  "ignore": [
+   [
+    73.0,
+    78.5
+   ]
+  ],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "uppercheck:jab_data_12-21_233915.json": {
+  "file": "jab_data_12-21_233915.json",
+  "arm": "lead",
+  "kind": "upper",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
+ },
+ "hookcheck:cross_data_12-21_234815.json": {
+  "file": "cross_data_12-21_234815.json",
+  "arm": "rear",
+  "kind": "hook",
+  "hits": [],
+  "ignore": [],
+  "tol": 0.8,
+  "note": "בדיקת הפוך, צריך ~0"
  }
 }

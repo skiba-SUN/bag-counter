@@ -221,7 +221,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 4.7;
+const VER = 4.8;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
 import { analyzeSet, rawFrames, feedbackLines, fbMeta } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -888,8 +888,21 @@ function fbWeek(week) { // משוב סוף סט, השבוע: אחוז המכות
   if (!go && !sp.length) return "";
   return `<div class="card"><h2>🛡️⚡ השבוע</h2>${go ? `<p>יד שנייה בגארד: <b>${Math.round((100 * gk) / go)}%</b> (${gk} מתוך ${go} מכות שנבדקו)</p>` : ""}${sp.length ? `<p>מהירות: יציאה <b>${avg("out")}</b> שנ׳ · חזרה <b>${avg("ret")}</b> שנ׳</p>` : ""}</div>`;
 }
+// קישור חד-פעמי שמכניס סטים ישנים לטלפון הזה: #import=<base64 של [[שניות, מכה, עמידה, כמות, משך]]>. רק ערכים מוכרים נכנסים, וסט שכבר קיים לא נכנס שוב
+function importHistory() {
+  const q = /^#import=(.*)$/.exec(location.hash); if (!q || $("home").hidden && $("stats").hidden) return; // באמצע סט לא מחליפים מסך
+  const note = (t) => { renderStats(); show("stats"); $("statsBody").insertAdjacentHTML("afterbegin", `<div class="card tip">${t}</div>`); };
+  history.replaceState(null, "", location.pathname + location.search);
+  try {
+    const h = loadHistory(), rows = JSON.parse(atob(q[1].replace(/-/g, "+").replace(/_/g, "/"))).map(([t, strike, stance, count, sec]) => ({ t: +t * 1000, strike, stance, count: +count, sec: +sec }));
+    const add = rows.filter((x, i) => !rows.slice(0, i).some((y) => y.strike === x.strike && Math.abs(y.t - x.t) < 60000) && ALL.includes(x.strike) && ["orth", "south"].includes(x.stance) && x.t > 0 && x.t < Date.now() && x.count > 0 && x.count <= 1000 && x.sec >= 0 && !h.some((y) => y.strike === x.strike && Math.abs(y.t - x.t) < 60000));
+    if (add.length) localStorage.setItem(HIST, JSON.stringify([...h, ...add].sort((a, b) => a.t - b.t).slice(-2000)));
+    note(add.length ? `✓ נכנסו ${add.length} סטים ישנים` : "הסטים הישנים כבר כאן");
+  } catch (e) { console.warn("import", e); note("הסטים הישנים לא נכנסו. הקישור כנראה נחתך, צריך לפתוח אותו שוב"); }
+}
 $("statsBtn").onclick = () => { renderStats(); show("stats"); };
 $("statsBack").onclick = () => show("home");
+importHistory(); addEventListener("hashchange", importHistory);
 $("ver").textContent = `גרסה ${VER} · ספירה בלי כיול · אימון בהמשכים · העלאה לדרייב`;
 
 let upQ = Promise.resolve(); // סטים בהמשכים עולים אחד אחרי השני, לא במקביל
