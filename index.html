@@ -202,6 +202,7 @@
     <div><b id="doneStrike">ג'ב</b><span>מכה</span></div>
   </div>
   <div id="coachSum" class="card" hidden></div>
+  <div id="doneFb" class="note" style="font-size:16px;line-height:1.7" hidden></div>
   <video id="playback" controls playsinline hidden></video>
   <div id="upStatus" hidden></div>
   <button class="go" id="save" hidden>💾 לשמור את הסרטון</button>
@@ -216,6 +217,7 @@
 <script type="module">
 const VER = 4.6;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
+import { analyzeSet, rawFrames, feedbackLines, fbMeta } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
   lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
@@ -610,6 +612,7 @@ function step(res, now) {
 
 function onCount(now) {
   R.count++;
+  (R.fbHits ||= []).push(Math.round((R.ctr.hitT ?? R.ctr.lastCount ?? now) - R.tC)); // רגע השיא, לבסיס הזמן של R.raw (משוב סוף סט)
   beep(S.voice === "beep" ? 1000 : 1200, 50);
   if (R.count >= S.target) {
     R.phase = "finished"; R.tEnd = now; R.doneAt = now;
@@ -714,6 +717,7 @@ async function stop() {
   $("donePace").textContent = sec > 3 ? Math.round((R.count / sec) * 60) : "–";
   $("doneStrike").textContent = R.coach ? "מאמן" : STRIKE_NAME[S.strike];
   coachSummary();
+  paintFb([{ strike: S.strike, fb: R.fb }]);
   $("doneTitle").textContent = !R.t0 ? (R.phase0 === "learn" ? "עצרת באמצע הלימוד" : "עצרת לפני שהתחלנו") : R.phase0 === "finished" ? "סיימת 💪" : "עצרת באמצע";
   const pb = $("playback"), sv = $("save"), [jf, vf] = files;
   if (vf) { pb.src = URL.createObjectURL(blob); pb.hidden = false; sv.hidden = false; sv.onclick = () => shareOrDownload(vf); }
@@ -740,12 +744,14 @@ async function closeSet() {
     others: knnM ? Object.keys(R.prof.others) : [], stoppedIn: R.phase0, learnLeft: R.learnQ, learnReps: R.cal ? R.cal.done : null, chinWarnings: R.chinSaid, chinBase: R.chin.b0, voiceLog: vlog.splice(0),
     cols: knnM ? ["ms", "peakConf", "peakDist", "elbow", "state", "count", "armInGuard"] : ["ms", "elbowAngle", "reach", "state", "count", "armInGuard"],
     rejects: R.rejects, frames: R.log, rawCols: ["ms", "phase F/G/L/C/O/E", "lm[x,y,vis]", "world[x,y,z]"], raw: R.raw };
+  try { R.fb = R.t0 && R.fbHits?.length ? analyzeSet(rawFrames(R.raw), R.fbHits, R.arm, cv.width, cv.height) : null; } catch (e) { console.warn("feedback", e); R.fb = null; } // משוב סוף סט (feedback.js). תקלה בו לא עוצרת את שמירת הסט
+  meta.feedback = fbMeta(R.fb);
   if (R.coach) meta.coach = coachMeta(); // כל קריאה עם הזמן שלה: ספירת אמת לבדיקת הזיהוי
   window.__bag.lastMeta = meta;
   files.push(new File([JSON.stringify(meta)], `${R.coach ? "coach" : S.strike}_data_${st}.json`, { type: "application/json" }));
   if (blob && blob.size) files.push(new File([blob], `${R.coach ? "coach" : S.strike}_${st}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type }));
   if (R.coach) { if (R.t0) coachHistory(sec); }
-  else if (R.t0 && R.count) addHistory({ t: Date.now(), strike: S.strike, stance: S.stance, count: R.count, sec: Math.round(sec) });
+  else if (R.t0 && R.count) addHistory({ t: Date.now(), strike: S.strike, stance: S.stance, count: R.count, sec: Math.round(sec), ...(R.fb && { gk: R.fb.guard.kept, go: R.fb.guard.of, out: R.fb.speed.out, ret: R.fb.speed.ret }) });
   return { files, blob, sec };
 }
 // ---------- מאמן קורא מכות (עדן 23.12.2026) ----------
@@ -831,6 +837,12 @@ function coachHistory(sec) { // נכנס ל"הנתונים שלי" כמו סטי
   const ks = Object.keys(n);
   ks.forEach((k, i) => addHistory({ t: Date.now(), strike: k, stance: S.stance, count: n[k], sec: i ? 0 : Math.round(sec), coach: true }));
 }
+// משוב סוף סט (עדן 23.12.2026): 2-3 שורות לכל סט. באימון בהמשכים: שם המכה לפני כל סט
+function paintFb(sets) {
+  const el = $("doneFb"), multi = sets.length > 1;
+  const rows = sets.flatMap((x) => { const L = feedbackLines(x.fb, { straight: STRAIGHT_K.has(x.strike) }); return L.length ? [multi ? `<b>${STRIKE_NAME[x.strike]}</b>` : "", ...L].filter(Boolean) : []; });
+  el.innerHTML = rows.map((r) => `<div>${r}</div>`).join(""); el.hidden = !rows.length;
+}
 // ---------- הנתונים שלי (עדן 22.12.2026): כמה מכות מכל סוג, היום ובשבוע האחרון, ומה לתרגל ----------
 const HIST = "baghistory";
 const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HIST) || "[]"); } catch { return []; } };
@@ -858,7 +870,14 @@ function renderStats() {
     <div class="card"><h2>7 הימים האחרונים</h2>
       <div class="tot"><div><b>${sum(week)}</b><span>מכות</span></div><div><b>${sets(week)}</b><span>סטים</span></div><div><b>${new Set(week.map((x) => new Date(x.t).toDateString())).size}</b><span>ימי אימון</span></div></div>
       <div class="days">${dayCols}</div>${bars(week)}</div>
+    ${fbWeek(week)}
     ${lowW.length ? `<div class="card tip"><h2>💡 מה לתרגל</h2><p>השבוע הכי מעט: <b>${lowW.map((k) => STRIKE_NAME[k]).join(", ")}</b> (${sum(week, lowW[0])} מכות). כדאי להתחיל מזה באימון הבא.</p></div>` : ""}`;
+}
+function fbWeek(week) { // משוב סוף סט, השבוע: אחוז המכות שהיד השנייה נשארה בגארד, וזמן יציאה/חזרה ממוצע
+  const g = week.filter((x) => x.go), go = g.reduce((n, x) => n + x.go, 0), gk = g.reduce((n, x) => n + x.gk, 0), sp = week.filter((x) => x.out);
+  const avg = (k) => (sp.reduce((n, x) => n + x[k] * x.count, 0) / sp.reduce((n, x) => n + x.count, 0) / 1000).toFixed(2);
+  if (!go && !sp.length) return "";
+  return `<div class="card"><h2>🛡️⚡ השבוע</h2>${go ? `<p>יד שנייה בגארד: <b>${Math.round((100 * gk) / go)}%</b> (${gk} מתוך ${go} מכות שנבדקו)</p>` : ""}${sp.length ? `<p>מהירות: יציאה <b>${avg("out")}</b> שנ׳ · חזרה <b>${avg("ret")}</b> שנ׳</p>` : ""}</div>`;
 }
 $("statsBtn").onclick = () => { renderStats(); show("stats"); };
 $("statsBack").onclick = () => show("home");
@@ -884,7 +903,7 @@ async function keepSet(counted) { // סוגר את הסט, מעלה אותו ב�
     while (unsent.reduce((n, f) => n + f.size, 0) > 300e6) { const i = unsent.findIndex((f) => !/json/.test(f.type)); if (i < 0) break; unsent.splice(i, 1); } // זיכרון הטלפון: סרטונים ישנים יוצאים, קבצי הנתונים נשארים
   });
   if (!counted) return;
-  R.chain.sets.push({ strike: S.strike, count: R.count, sec: R.t0 ? Math.round((R.tEnd - R.t0) / 1000) : 0 });
+  R.chain.sets.push({ strike: S.strike, count: R.count, sec: R.t0 ? Math.round((R.tEnd - R.t0) / 1000) : 0, fb: R.fb });
   if (!R.chain.done.includes(S.strike)) R.chain.done.push(S.strike);
 }
 const SHORT = (k) => k === "jab" ? "ג'בים" : k === "cross" ? "קרוסים" : /hook/.test(k) ? "הוקים" : "אפרקטים";
@@ -949,6 +968,7 @@ function endTraining() {
   $("doneTime").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
   $("donePace").textContent = sec > 3 ? Math.round((total / sec) * 60) : "–";
   $("doneStrike").textContent = sets.map((x) => `${STRIKE_NAME[x.strike]} ${x.count}`).join(" · ");
+  paintFb(sets);
   $("playback").hidden = true; $("save").hidden = true; $("saveLog").hidden = true;
   show("done");
   upQ.then(() => { // אחרי שכל ההעלאות נגמרו: מה שלא עלה אפשר לשמור ידנית
