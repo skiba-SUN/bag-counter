@@ -140,7 +140,7 @@ export class StraightCounter {
     const pk = this.pk; this.pk = null; this.lo = r; // חזרה: מחליטים על השיא
     let liftMax = 0; for (let i = 0; i < this.lt.length; i++) if (this.lt[i] >= pk.t - o.liftWin) liftMax = Math.max(liftMax, this.lv[i]);
     if (pk.ang < o.ang || pk.drop >= o.drop || liftMax >= o.lift || pk.t - this.lastCount < o.gap) return false;
-    this.lastCount = pk.t; return true;
+    this.lastCount = pk.t; this.hitT = pk.t; this.hitScore = pk.r; return true; // hitScore: למאמן, כשג'ב וקרוס זוהו יחד מכריעים לפי היד שנשלחה רחוק יותר
   }
   logRow() { return [Math.round(this.angleS), +this.reach.toFixed(3)]; } // כמו RuleCounter: [זווית, הושטה]
 }
@@ -191,7 +191,7 @@ export class CycleCounter {
     const ok = this.kind === "hook" ? sg.across >= o.across
       : (sg.down >= o.down && sg.downSide < o.side && sg.downAng < o.upAng && sg.across < o.across)
         || (sg.up >= o.rise && sg.upAng < o.riseAng);
-    if (ok) { this.lastCount = now; this.hitT = sg.tMax; }
+    if (ok) { this.lastCount = now; this.hitT = sg.tMax; this.hitScore = this.kind === "hook" ? sg.across / o.across : Math.max(sg.down / o.down, sg.up / o.rise); } // hitScore: למאמן, כשהוק ואפרקט זוהו יחד
     return ok;
   }
   logRow() { return [Math.round(this.angleS), +this.reach.toFixed(3)]; }
