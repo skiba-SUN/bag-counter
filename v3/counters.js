@@ -153,7 +153,8 @@ export class StraightCounter {
 //   או: היד עולה מעל הגארד עם מרפק כפוף (rise. בסט של 22.12 העלייה הייתה ~0.6 והירידה קטנה)
 // 4.4 (22.12): gap 500 = ההוק לא נספר שוב בחזרה · rel = מקטע נסגר כשהיד חזרה 70% מהדרך, גם אם הגארד זז · minDur = קפיצה של פריים אחד אינה מכה
 // נמדד 21.12 על סטים של עדן (צל בבית): ההוק בשיטה הקודמת נספר פעמיים (בכניסה וביציאה) או פוספס כשהכיול נלמד ישר.
-export const CYCLE = { on: 0.35, off: 0.22, across: 0.35, down: 0.35, side: 0.3, upAng: 135, maxDur: 2500, guardA: 0.03, lift: 0.35, gap: 500, rise: 0.45, riseAng: 125, minDur: 80, rel: 0.3 }; // lift 0.35: בהוק כף הרגל מסתובבת · maxDur 2.5 שנ': עדן מחזיק את ההוק בשיא
+// 4.8 (23.12): הבדלה בין הוק לאפרקט. out = לפני הוק היד מתנופפת החוצה (0.3-0.4), לפני אפרקט לא, והאפרקט זז לגובה יותר מאשר לרוחב · high = יד שמסיימת מעל הכתף אחרי עלייה של יותר מחצי מהתנועה לרוחב אינה הוק (הוק לגובה הראש, שכמעט לא עולה, כן נספר)
+export const CYCLE = { on: 0.35, off: 0.22, across: 0.35, down: 0.35, side: 0.3, upAng: 135, maxDur: 2500, guardA: 0.03, lift: 0.35, gap: 500, rise: 0.45, riseAng: 125, minDur: 80, rel: 0.3, out: 0.25, high: 0.5 }; // lift 0.35: בהוק כף הרגל מסתובבת · maxDur 2.5 שנ': עדן מחזיק את ההוק בשיא
 export class CycleCounter {
   // arm = [כתף, מרפק, שורש כף יד]. kind = "hook" | "upper"
   constructor(arm, kind, opts = {}) {
@@ -176,21 +177,21 @@ export class CycleCounter {
     if (this.blocked) { if (d < o.off) this.blocked = false; return false; } // אחרי החזקה ארוכה: מחכים לחזרה לגארד
     if (!this.seg) {
       if (d < o.on) { if (d < o.off) this.g = this.g.map((x, i) => x + o.guardA * (v[i] - x)); return false; } // הגארד זז לאט עם המתאמן
-      this.seg = { t0: now, across: 0, down: 0, downSide: 0, downAng: 180, lift: 0, dMax: 0, tMax: now, up: 0, upAng: 180 };
+      this.seg = { t0: now, across: 0, down: 0, downSide: 0, downAng: 180, lift: 0, dMax: 0, tMax: now, up: 0, upAng: 180, out: 0, high: 0 };
     }
     const sg = this.seg, across = dv[0] * this.sign, down = dv[1];
     this.prog = Math.max(across / o.across, this.kind === "upper" ? Math.max(down / o.down, -down / o.rise) : 0, 0); // למד על המסך
-    sg.across = Math.max(sg.across, across); sg.lift = Math.max(sg.lift, lift);
-    if (d > sg.dMax) { sg.dMax = d; sg.tMax = now; } // רגע השיא של המכה (לבדיקה מול ספירה ידנית)
+    sg.across = Math.max(sg.across, across); sg.out = Math.max(sg.out, -across); sg.lift = Math.max(sg.lift, lift);
+    if (d > sg.dMax) { sg.dMax = d; sg.tMax = now; sg.high = -v[1]; } // רגע השיא של המכה (לבדיקה מול ספירה ידנית)
     if (-down > sg.up) { sg.up = -down; sg.upAng = m.angle; }
     if (down > sg.down) { sg.down = down; sg.downSide = Math.abs(dv[0]); sg.downAng = m.angle; }
     if (now - sg.t0 > o.maxDur) { this.seg = null; this.blocked = true; return false; } // מחזיק יותר מ-2.5 שנ': לא מכה (סידור כפפה, מנוחה)
     if (d >= Math.max(o.off, Math.min(o.rel * sg.dMax, o.on - 0.05))) return false; // חזר לגארד, או רוב הדרך חזרה (גם כשהגארד זז)
     this.seg = null; // חזר לגארד: מחליטים על כל המחזור
     if (sg.lift >= o.lift || now - this.lastCount < o.gap || now - sg.t0 < o.minDur) return false;
-    const ok = this.kind === "hook" ? sg.across >= o.across
-      : (sg.down >= o.down && sg.downSide < o.side && sg.downAng < o.upAng && sg.across < o.across)
-        || (sg.up >= o.rise && sg.upAng < o.riseAng);
+    const ok = this.kind === "hook" ? sg.across >= o.across && !(sg.high > 0 && sg.up > o.high * sg.across)
+      : sg.out <= o.out && Math.max(sg.up, sg.down) >= sg.across && ((sg.down >= o.down && sg.downSide < o.side && sg.downAng < o.upAng && sg.across < o.across)
+        || (sg.up >= o.rise && sg.upAng < o.riseAng));
     if (ok) { this.lastCount = now; this.hitT = sg.tMax; this.hitScore = this.kind === "hook" ? sg.across / o.across : Math.max(sg.down / o.down, sg.up / o.rise); } // hitScore: למאמן, כשהוק ואפרקט זוהו יחד
     return ok;
   }
