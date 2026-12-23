@@ -164,6 +164,16 @@
   <p class="note" id="learnInfo"></p>
   <button class="go" id="start">התחל</button>
   <div class="err" id="homeErr" hidden></div>
+  <div class="card coach">
+    <div class="q">🗣️ מאמן קורא מכות</div>
+    <p class="note" style="margin:0 0 8px">אני קורא מכה באוזניות ("ג'ב", "הוק שמאל", "אחת-שתיים"), אתה זורק. בסוף: כמה תפסת וכמה מהר הגבת. מספר הקריאות = "כמה חזרות".</p>
+    <div class="seg" data-key="pace">
+      <button data-v="easy">קל<small>כל 3–4 שנ׳</small></button>
+      <button data-v="mid">בינוני<small>כל 2–3 שנ׳</small></button>
+      <button data-v="fast">מהיר<small>כל 1.5–2 שנ׳</small></button>
+    </div>
+    <button class="go" id="coachBtn" style="margin-top:10px">התחל מאמן</button>
+  </div>
   <button class="ghost" id="statsBtn">📊 הנתונים שלי: היום והשבוע</button>
   <div class="ver" id="ver"></div>
 </section>
@@ -191,6 +201,7 @@
     <div><b id="donePace">0</b><span>מכות לדקה</span></div>
     <div><b id="doneStrike">ג'ב</b><span>מכה</span></div>
   </div>
+  <div id="coachSum" class="card" hidden></div>
   <video id="playback" controls playsinline hidden></video>
   <div id="upStatus" hidden></div>
   <button class="go" id="save" hidden>💾 לשמור את הסרטון</button>
@@ -203,7 +214,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 4.51;
+const VER = 4.6;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, armMetrics } from "./counters.js";
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -225,7 +236,7 @@ const learnClip = (k) => k === "jab" || k === "cross" ? "learn_" + k : `learn_${
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
 
 const $ = (id) => document.getElementById(id);
-const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "eden", chin: true, upload: true, chain: true };
+const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "eden", chin: true, upload: true, chain: true, pace: "mid" };
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagcounter2") || "null") ||
   Object.assign(JSON.parse(localStorage.getItem("bagcounter") || "{}"), { cam: "user" })); // גרסה 2: ברירת מחדל מצלמת סלפי
 const save = () => localStorage.setItem("bagcounter2", JSON.stringify(S));
@@ -348,7 +359,7 @@ function trackedArm() {
   return STRIKES[S.strike] === "lead" ? lead : rear;
 }
 
-async function start() {
+async function start(coach = false) {
   if ($("start").disabled || !$("run").hidden) return; // כבר נפתח (למשל פקודת קול שנאמרה פעמיים)
   $("homeErr").hidden = true;
   const btn = $("start"); btn.disabled = true; btn.textContent = "פותח מצלמה…";
@@ -386,6 +397,7 @@ async function start() {
   cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
   rec = null; chunks = [];
   R = setState(null);
+  if (coach === true) R.coach = newCoach(); // 4.6: מאמן קורא מכות
   show("run");
   requestAnimationFrame(loop);
 }
@@ -513,7 +525,8 @@ function step(res, now) {
         R.phase = "learn"; R.learnStart = now; R.lastNag = now; R.cal.begin();
         const k = R.learnQ[0];
         speak(learnClip(k), T(`עכשיו מכיילים ${PLURAL(k)}. שלוש חזרות: זורקים, מחזיקים שנייה בסוף, וחוזרים לגארד`, `three ${k}s, elbow bent`));
-      } else { R.phase = "countdown"; R.cdStart = now + 1600; speak(setClip(S.strike), T(`עכשיו סט ${PLURAL(S.strike)}`, `now ${S.strike}s`)); } // אומרים מה עושים, ואז 3-2-1
+      } else if (R.coach) { R.phase = "countdown"; R.cdStart = now + 3600; speak("coach_intro", T("אני קורא מכה, אתה זורק. מתחילים", "I call, you throw")); }
+      else { R.phase = "countdown"; R.cdStart = now + 1600; speak(setClip(S.strike), T(`עכשיו סט ${PLURAL(S.strike)}`, `now ${S.strike}s`)); } // אומרים מה עושים, ואז 3-2-1
     }
     return;
   }
@@ -565,6 +578,7 @@ function step(res, now) {
         if (R.prof) for (const k of SIDE[STRIKES[S.strike]]) { const o = k !== S.strike && get(k); if (o) R.prof.others[k] = o.peak; }
       }
       R.ctr = R.knn && STRAIGHT_K.has(S.strike) ? new StraightCounter(R.arm) : R.knn && R.prof ? new KnnCounter(R.prof, { straight: false }, R.arm) : R.knn ? new CycleCounter(R.arm, /hook/.test(S.strike) ? "hook" : "upper") : new RuleCounter(R.arm, S.sens);
+      if (R.coach) coachBegin(now); // כל המונים של שתי הידיים במקביל
       R.ctr.start(now);
       speak("go", T("קדימה", "go")); beep(990, 160);
     }
@@ -586,6 +600,7 @@ function step(res, now) {
   }
   R.lastSeen = now; R.lostSaid = false; setStatus("");
   if (S.chin && R.chin.update(lm, b, cv.height, now)) { R.chinSaid++; speak("chin_up", T("שים לב, הסנטר גבוה", "chin down"), false); }
+  if (R.coach) return coachStep(lm, world, b, now);
   const g = guardArm(lm, wi, b.torso);
   const hit = R.ctr instanceof RuleCounter ? R.ctr.update(world, g, now) : R.ctr.update(world, now, vis(lm, 27) > 0.5 && vis(lm, 28) > 0.5, g);
   R.shown = true;
@@ -641,7 +656,7 @@ function draw(now) {
   } else {
     ctx.font = `900 ${boxH * 0.55}px system-ui`; ctx.fillText(String(R.count), cx, pad + boxH * 0.45);
     ctx.font = `600 ${boxH * 0.13}px system-ui`; ctx.fillStyle = "#cfd8e3";
-    ctx.fillText(`${STRIKE_NAME[S.strike]} · ${R.count}/${S.target}`, cx, pad + boxH * 0.85);
+    ctx.fillText(R.coach ? `${R.coach.cur ? callName(R.coach.cur.k) : "…"} · ${R.coach.calls.length}/${S.target}` : `${STRIKE_NAME[S.strike]} · ${R.count}/${S.target}`, cx, pad + boxH * 0.85);
   }
   // שעון
   if (R.t0) {
@@ -690,15 +705,16 @@ async function stop() {
     return endTraining();
   }
   R.phase0 = R.phase; R.phase = "stopped";
-  if (R.count < S.target) stopSpeech(); // בסיום מלא נותנים ל"סיימת" להישמע
+  if (R.phase0 !== "finished") stopSpeech(); // בסיום מלא נותנים ל"סיימת" (ולסיכום של המאמן) להישמע
   const { files, blob, sec } = await closeSet();
   stopTracks();
   try { await wake?.release(); } catch {}
   $("doneCount").textContent = R.count;
   $("doneTime").textContent = `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   $("donePace").textContent = sec > 3 ? Math.round((R.count / sec) * 60) : "–";
-  $("doneStrike").textContent = STRIKE_NAME[S.strike];
-  $("doneTitle").textContent = !R.t0 ? (R.phase0 === "learn" ? "עצרת באמצע הלימוד" : "עצרת לפני שהתחלנו") : R.count >= S.target ? "סיימת 💪" : "עצרת באמצע";
+  $("doneStrike").textContent = R.coach ? "מאמן" : STRIKE_NAME[S.strike];
+  coachSummary();
+  $("doneTitle").textContent = !R.t0 ? (R.phase0 === "learn" ? "עצרת באמצע הלימוד" : "עצרת לפני שהתחלנו") : R.phase0 === "finished" ? "סיימת 💪" : "עצרת באמצע";
   const pb = $("playback"), sv = $("save"), [jf, vf] = files;
   if (vf) { pb.src = URL.createObjectURL(blob); pb.hidden = false; sv.hidden = false; sv.onclick = () => shareOrDownload(vf); }
   else { pb.hidden = true; sv.hidden = true; }
@@ -724,11 +740,96 @@ async function closeSet() {
     others: knnM ? Object.keys(R.prof.others) : [], stoppedIn: R.phase0, learnLeft: R.learnQ, learnReps: R.cal ? R.cal.done : null, chinWarnings: R.chinSaid, chinBase: R.chin.b0, voiceLog: vlog.splice(0),
     cols: knnM ? ["ms", "peakConf", "peakDist", "elbow", "state", "count", "armInGuard"] : ["ms", "elbowAngle", "reach", "state", "count", "armInGuard"],
     rejects: R.rejects, frames: R.log, rawCols: ["ms", "phase F/G/L/C/O/E", "lm[x,y,vis]", "world[x,y,z]"], raw: R.raw };
+  if (R.coach) meta.coach = coachMeta(); // כל קריאה עם הזמן שלה: ספירת אמת לבדיקת הזיהוי
   window.__bag.lastMeta = meta;
-  files.push(new File([JSON.stringify(meta)], `${S.strike}_data_${st}.json`, { type: "application/json" }));
-  if (blob && blob.size) files.push(new File([blob], `${S.strike}_${st}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type }));
-  if (R.t0 && R.count) addHistory({ t: Date.now(), strike: S.strike, stance: S.stance, count: R.count, sec: Math.round(sec) });
+  files.push(new File([JSON.stringify(meta)], `${R.coach ? "coach" : S.strike}_data_${st}.json`, { type: "application/json" }));
+  if (blob && blob.size) files.push(new File([blob], `${R.coach ? "coach" : S.strike}_${st}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type }));
+  if (R.coach) { if (R.t0) coachHistory(sec); }
+  else if (R.t0 && R.count) addHistory({ t: Date.now(), strike: S.strike, stance: S.stance, count: R.count, sec: Math.round(sec) });
   return { files, blob, sec };
+}
+// ---------- מאמן קורא מכות (עדן 23.12.2026) ----------
+// האפליקציה קוראת מכה באוזניות, ובודקת אם המונה של אותה מכה זיהה אותה בחלון הזמן. כל ששת המונים רצים במקביל (שתי הידיים).
+// לא שופטים "מכה לא נכונה": הוק ואפרקט באותה יד עוד מתבלבלים לפעמים, אז רק "נתפס" או "לא נתפס".
+const PACE = { easy: [2000, 3000], mid: [1200, 2000], fast: [600, 1100] }; // ההפסקה אחרי שקריאה נסגרה
+const CALLS = [["jab"], ["cross"], ["lhook"], ["rhook"], ["lupper"], ["rupper"], ["jab", "cross"], ["jab", "cross", "lhook"]];
+const RIVAL = { jab: "cross", cross: "jab", lhook: "lupper", lupper: "lhook", rhook: "rupper", rupper: "rhook" }; // מכות שהזיהוי מבלבל ביניהן (נמדד 23.12)
+const callKey = (k) => k.length === 2 ? "12" : k.length === 3 ? "123" : k[0];
+const callName = (k) => k.length === 2 ? "אחת-שתיים" : k.length === 3 ? "אחת-שתיים-שלוש" : STRIKE_NAME[k[0]];
+const callClip = (k) => k.length > 1 ? "call_" + callKey(k) : "call_" + learnClip(k[0]).replace("learn_", "");
+function newCoach() { return { calls: [], cur: null, nextAt: 0, ctrs: null, hits: [] }; }
+function coachBegin(now) {
+  const C = R.coach, lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
+  C.ctrs = Object.fromEntries(ALL.map((k) => { const arm = ARM[STRIKES[k] === "lead" ? lead : rear];
+    const c = STRAIGHT_K.has(k) ? new StraightCounter(arm) : new CycleCounter(arm, /hook/.test(k) ? "hook" : "upper"); c.start(now); return [k, c]; }));
+  R.ctr = C.ctrs[S.strike] || C.ctrs.jab; // בשביל הציור והלוג
+  C.nextAt = now + 1500;
+}
+function coachStep(lm, world, b, now) {
+  const C = R.coach, legs = vis(lm, 27) > 0.5 && vis(lm, 28) > 0.5;
+  for (const [k, c] of Object.entries(C.ctrs)) {
+    const g = guardArm(lm, c.arm[2], b.torso);
+    if (vis(lm, c.arm[2]) > 0.4 && c.update(world, now, legs, g)) {
+      const h = { k, t: c.hitT ?? now, sc: c.hitScore ?? 0 }, o = C.hits.find((x) => RIVAL[k] === x.k && !x.drop && Math.abs(x.t - h.t) < 300);
+      if (o) (o.sc >= h.sc ? h : o).drop = true; // אותה תנועה זוהתה כשתי מכות: נשארת החזקה (ג'ב מול קרוס: היד שנשלחה רחוק יותר)
+      C.hits.push(h);
+    }
+  }
+  C.hits = C.hits.filter((h) => now - h.t < 5000);
+  R.shown = true;
+  R.log.push([Math.round(now - R.t0), ...R.ctr.logRow(), R.ctr.state, R.count, 0]);
+  if (R.phase !== "go") return;
+  const cur = C.cur;
+  if (cur) {
+    const need = [...cur.k], got = [];
+    // 300ms אחרי הזיהוי: מחכים שיתברר אם יש זיהוי מתחרה של אותה תנועה
+    for (const h of C.hits) if (h.t >= cur.t && !h.drop && now - h.t > 300 && need.includes(h.k)) { need.splice(need.indexOf(h.k), 1); got.push(h.t); }
+    if (!need.length) { // נתפס
+      cur.ok = true; cur.rt = Math.round(Math.min(...got) - cur.t); R.count++; R.flash = now; beep(1200, 50);
+      C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid);
+    } else if (now - cur.t > (cur.k.length > 1 ? 3000 : 2000)) { cur.ok = false; C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid); beep(300, 90); }
+    return;
+  }
+  if (now < C.nextAt) return;
+  if (C.calls.length >= S.target) { // סוף הסט
+    R.phase = "finished"; R.tEnd = now; R.doneAt = now;
+    const ok = C.calls.filter((c) => c.ok), rt = avg(ok.map((c) => c.rt));
+    say(T(`סיימנו. תפסתי ${ok.length} מתוך ${C.calls.length}${ok.length ? `. זמן תגובה ממוצע ${(rt / 1000).toFixed(1)} שניות` : ""}`, `done. ${ok.length} of ${C.calls.length}`));
+    const r = R; setTimeout(() => R === r && stop(), 4500);
+    return;
+  }
+  const prev = C.calls.at(-1)?.k, pool = CALLS.filter((k) => k !== prev); // לא אותה קריאה פעמיים ברצף
+  const k = pool[Math.floor(Math.random() * pool.length)];
+  C.cur = { k, t: now, ok: null, rt: null }; C.calls.push(C.cur);
+  speak(callClip(k), callName(k));
+}
+const rnd = ([a, b]) => a + Math.random() * (b - a);
+const avg = (xs) => (xs.length ? xs.reduce((n, x) => n + x, 0) / xs.length : 0);
+function coachMeta() {
+  const C = R.coach;
+  return { pace: S.pace, calls: C.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.tC), ok: c.ok, rt: c.rt })), detected: C.hits.length };
+}
+function coachRows() { // לכל קריאה: כמה נקראו, כמה נתפסו, זמן תגובה ממוצע
+  const by = {};
+  for (const c of R.coach.calls) { if (c.ok === null) continue; const n = callName(c.k), x = (by[n] ||= { n, calls: 0, ok: 0, rts: [] }); x.calls++; if (c.ok) { x.ok++; x.rts.push(c.rt); } }
+  return Object.values(by);
+}
+function coachSummary() {
+  const el = $("coachSum"); el.hidden = !R.coach;
+  if (!R.coach) return;
+  const rows = coachRows(), done = R.coach.calls.filter((c) => c.ok !== null), ok = done.filter((c) => c.ok);
+  const slow = rows.filter((r) => r.rts.length).sort((a, b) => avg(b.rts) - avg(a.rts))[0], miss = rows.filter((r) => r.ok < r.calls).sort((a, b) => (a.ok / a.calls) - (b.ok / b.calls))[0];
+  $("doneCount").textContent = `${ok.length}/${done.length}`;
+  el.innerHTML = `<h2>🗣️ מאמן קורא מכות</h2>
+    <p>זמן תגובה ממוצע: <b>${ok.length ? (avg(ok.map((c) => c.rt)) / 1000).toFixed(2) + " שנ׳" : "–"}</b> (מהרגע שהתחלתי לקרוא)</p>
+    ${rows.map((r) => `<div class="bar"><span>${r.n}</span><i style="width:${(r.ok / r.calls) * 100}%"></i><em>${r.ok}/${r.calls}${r.rts.length ? ` · ${(avg(r.rts) / 1000).toFixed(2)}` : ""}</em></div>`).join("")}
+    ${slow ? `<p class="note">הכי איטי: ${slow.n}.${miss ? ` הכי הרבה פספוסים: ${miss.n}.` : ""} פספוס יכול להיות גם זיהוי שלי שלא תפס, במיוחד בהוק ובאפרקט.</p>` : ""}`;
+}
+function coachHistory(sec) { // נכנס ל"הנתונים שלי" כמו סטים רגילים, לפי המכות שנתפסו
+  const n = {};
+  for (const c of R.coach.calls) if (c.ok) for (const k of c.k) n[k] = (n[k] || 0) + 1;
+  const ks = Object.keys(n);
+  ks.forEach((k, i) => addHistory({ t: Date.now(), strike: k, stance: S.stance, count: n[k], sec: i ? 0 : Math.round(sec), coach: true }));
 }
 // ---------- הנתונים שלי (עדן 22.12.2026): כמה מכות מכל סוג, היום ובשבוע האחרון, ומה לתרגל ----------
 const HIST = "baghistory";
@@ -741,6 +842,7 @@ function renderStats() {
   const next = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
   const week = h.filter((x) => x.t >= days[0].getTime()), today = h.filter((x) => x.t >= day0.getTime());
   const sum = (xs, k) => xs.filter((x) => !k || x.strike === k).reduce((n, x) => n + x.count, 0);
+  const sets = (xs) => xs.filter((x) => !(x.coach && !x.sec)).length; // סט של מאמן נשמר כשורה לכל מכה, נספר פעם אחת
   const mins = (xs) => Math.round(xs.reduce((n, x) => n + x.sec, 0) / 60);
   const bars = (xs) => { const mx = Math.max(1, ...ALL.map((k) => sum(xs, k))), lowK = lowest(xs);
     return ALL.map((k) => `<div class="bar${lowK.includes(k) ? " low" : ""}"><span>${STRIKE_NAME[k]}</span><i style="width:${(sum(xs, k) / mx) * 100}%"></i><em>${sum(xs, k)}</em></div>`).join(""); };
@@ -751,10 +853,10 @@ function renderStats() {
   const lowW = lowest(week);
   $("statsBody").innerHTML = !h.length ? `<div class="card">עוד אין נתונים. אחרי הסט הראשון הם יופיעו כאן.</div>` : `
     <div class="card"><h2>היום</h2>
-      <div class="tot"><div><b>${sum(today)}</b><span>מכות</span></div><div><b>${today.length}</b><span>סטים</span></div><div><b>${mins(today)}</b><span>דקות</span></div></div>
+      <div class="tot"><div><b>${sum(today)}</b><span>מכות</span></div><div><b>${sets(today)}</b><span>סטים</span></div><div><b>${mins(today)}</b><span>דקות</span></div></div>
       ${today.length ? bars(today) : '<p class="note">היום עוד לא היה סט.</p>'}</div>
     <div class="card"><h2>7 הימים האחרונים</h2>
-      <div class="tot"><div><b>${sum(week)}</b><span>מכות</span></div><div><b>${week.length}</b><span>סטים</span></div><div><b>${new Set(week.map((x) => new Date(x.t).toDateString())).size}</b><span>ימי אימון</span></div></div>
+      <div class="tot"><div><b>${sum(week)}</b><span>מכות</span></div><div><b>${sets(week)}</b><span>סטים</span></div><div><b>${new Set(week.map((x) => new Date(x.t).toDateString())).size}</b><span>ימי אימון</span></div></div>
       <div class="days">${dayCols}</div>${bars(week)}</div>
     ${lowW.length ? `<div class="card tip"><h2>💡 מה לתרגל</h2><p>השבוע הכי מעט: <b>${lowW.map((k) => STRIKE_NAME[k]).join(", ")}</b> (${sum(week, lowW[0])} מכות). כדאי להתחיל מזה באימון הבא.</p></div>` : ""}`;
 }
@@ -931,7 +1033,8 @@ async function shareOrDownload(file) {
 }
 function show(id) { for (const s of ["home", "run", "done", "stats"]) $(s).hidden = s !== id; }
 
-$("start").onclick = start;
+$("start").onclick = () => start();
+$("coachBtn").onclick = () => start(true);
 $("stop").onclick = stop;
 function again() { $("playback").removeAttribute("src"); $("saveLog").hidden = false; paintLearn(); show("home"); }
 $("again").onclick = () => { stopVoiceCmds(); again(); }; // במסך הבית לא מקשיבים
