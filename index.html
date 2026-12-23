@@ -17,6 +17,7 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
   .q{font-weight:700;margin-bottom:10px;font-size:16px}
   .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .ctab{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px} .ctab th{color:var(--mute);font-weight:600;text-align:right;padding:4px 6px} .ctab td{padding:6px;border-top:1px solid var(--line);white-space:nowrap} .ctab td:first-child{white-space:normal}
   .seg button{flex:1 1 0;min-width:90px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:#0f141a;color:var(--txt);font-size:16px;font-weight:600;padding:8px}
   .seg button small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:2px}
   .seg button.on{border-color:var(--acc);background:rgba(74,170,225,.16);color:#fff}
@@ -172,7 +173,7 @@
       <button data-v="mid">בינוני<small>כל 2–3 שנ׳</small></button>
       <button data-v="fast">מהיר<small>כל 1.5–2 שנ׳</small></button>
     </div>
-    <button class="go" id="coachBtn" style="margin-top:10px">התחל מאמן</button>
+    <button class="ghost" id="coachBtn" style="margin-top:10px;border-color:var(--acc);font-weight:700">🗣️ התחל מאמן</button>
   </div>
   <button class="ghost" id="statsBtn">📊 הנתונים שלי: היום והשבוע</button>
   <div class="ver" id="ver"></div>
@@ -788,8 +789,8 @@ function coachStep(lm, world, b, now) {
   const cur = C.cur;
   if (cur) {
     const need = [...cur.k], got = [];
-    // 300ms אחרי הזיהוי: מחכים שיתברר אם יש זיהוי מתחרה של אותה תנועה
-    for (const h of C.hits) if (h.t >= cur.t && !h.drop && now - h.t > 300 && need.includes(h.k)) { need.splice(need.indexOf(h.k), 1); got.push(h.t); }
+    // 300ms אחרי הזיהוי: מחכים שיתברר אם יש זיהוי מתחרה. ופחות מ-100ms אחרי הקריאה זו לא תגובה, אלא מכה שכבר הייתה באוויר
+    for (const h of C.hits) if (h.t > cur.t + 100 && !h.drop && now - h.t > 300 && need.includes(h.k)) { need.splice(need.indexOf(h.k), 1); got.push(h.t); }
     if (!need.length) { // נתפס
       cur.ok = true; cur.rt = Math.round(Math.min(...got) - cur.t); R.count++; R.flash = now; beep(1200, 50);
       C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid);
@@ -828,7 +829,7 @@ function coachSummary() {
   $("doneCount").textContent = `${ok.length}/${done.length}`;
   el.innerHTML = `<h2>🗣️ מאמן קורא מכות</h2>
     <p>זמן תגובה ממוצע: <b>${ok.length ? (avg(ok.map((c) => c.rt)) / 1000).toFixed(2) + " שנ׳" : "–"}</b> (מהרגע שהתחלתי לקרוא)</p>
-    ${rows.map((r) => `<div class="bar"><span>${r.n}</span><i style="width:${(r.ok / r.calls) * 100}%"></i><em>${r.ok}/${r.calls}${r.rts.length ? ` · ${(avg(r.rts) / 1000).toFixed(2)}` : ""}</em></div>`).join("")}
+    <table class="ctab"><tr><th>קריאה</th><th>נתפסו</th><th>תגובה</th></tr>${rows.map((r) => `<tr><td>${r.n}</td><td>${r.ok}/${r.calls}</td><td>${r.rts.length ? (avg(r.rts) / 1000).toFixed(2) + " שנ׳" : "–"}</td></tr>`).join("")}</table>
     ${slow ? `<p class="note">הכי איטי: ${slow.n}.${miss ? ` הכי הרבה פספוסים: ${miss.n}.` : ""} פספוס יכול להיות גם זיהוי שלי שלא תפס, במיוחד בהוק ובאפרקט.</p>` : ""}`;
 }
 function coachHistory(sec) { // נכנס ל"הנתונים שלי" כמו סטים רגילים, לפי המכות שנתפסו
