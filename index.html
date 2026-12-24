@@ -239,7 +239,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 5.2;
+const VER = 5.3;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, PHASE, kindOf, level } from "./chin.js"; // מד סנטר במעלות
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
@@ -451,7 +451,7 @@ function startRecording() {
   const cands = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   recMime = cands.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   try {
-    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 4_000_000 } : {});
+    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 2_500_000 } : {});
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.start(1000);
   } catch (e) { console.warn("no recorder", e); rec = null; }
@@ -1044,8 +1044,13 @@ $("statsBack").onclick = () => show("home");
 importHistory(); addEventListener("hashchange", importHistory);
 $("ver").textContent = `גרסה ${VER} · ספירה בלי כיול · אימון בהמשכים · העלאה לדרייב`;
 
-let upQ = Promise.resolve(); // סטים בהמשכים עולים אחד אחרי השני, לא במקביל
-const upload = (files, quiet = false) => (upQ = upQ.then(() => autoUpload(files, quiet)));
+// סטים בהמשכים עולים אחד אחרי השני. קובצי הנתונים בתור נפרד, כך שהם לא מחכים לסרטונים (24.12: ברשת איטית המסך נסגר, ו-3 קבצים לא הגיעו)
+let upQ = Promise.resolve(), dataQ = Promise.resolve(), upLeft = 0, upBad = 0;
+function upload(files, quiet = false) { // מחזיר את הקבצים שלא עלו
+  if (!quiet) return (upQ = upQ.then(() => autoUpload(files))).then((ok) => (ok ? [] : files));
+  const isData = (f) => /json/.test(f.type), one = (f) => { if (!upLeft) upBad = 0; upLeft++; return () => autoUpload([f], true).then((ok) => { upLeft--; if (!ok) upBad++; if (!upLeft && S.upload) $("upStatus").textContent = upBad ? `⚠️ ${upBad} קבצים לא עלו. אפשר לשמור אותם בכפתור למטה` : "✓ הכל עלה לדרייב. אפשר לסגור"; return ok ? [] : [f]; }); };
+  return Promise.all(files.map((f) => { const run = one(f); return isData(f) ? (dataQ = dataQ.then(run)) : (upQ = upQ.then(run)); })).then((r) => r.flat());
+}
 
 // ---------- אימון בהמשכים (עדן 21.12.2026): בסוף כל סט שואלים אם להמשיך ולאן, בקול או בהרמת יד ----------
 // אחרי מכה: המכות שנשארו באותה יד. אחרי שלוש המכות של היד: להחליף יד, לחזור על מכה, או לסיים
@@ -1058,9 +1063,9 @@ async function endSet() {
 let unsent = []; // סטים בהמשכים שלא עלו לדרייב: בסוף האימון יש כפתור לשמור אותם
 async function keepSet(counted) { // סוגר את הסט, מעלה אותו ברקע, ומכניס לסיכום האימון
   const { files } = await closeSet();
-  if (R.t0 || R.raw.length) upload(files, true).then((ok) => { // סט שלא התחיל (עצירה במנוחה): אין מה להעלות
-    if (ok) return;
-    unsent.push(...files);
+  if (R.t0 || R.raw.length) upload(files, true).then((bad) => { // סט שלא התחיל (עצירה במנוחה): אין מה להעלות
+    if (!bad.length) return;
+    unsent.push(...bad);
     while (unsent.reduce((n, f) => n + f.size, 0) > 300e6) { const i = unsent.findIndex((f) => !/json/.test(f.type)); if (i < 0) break; unsent.splice(i, 1); } // זיכרון הטלפון: סרטונים ישנים יוצאים, קבצי הנתונים נשארים
   });
   if (!counted) return;
@@ -1133,7 +1138,7 @@ function endTraining() {
   guideOver(); $("coachSum").hidden = true;
   $("playback").hidden = true; $("save").hidden = true; $("saveLog").hidden = true;
   show("done");
-  upQ.then(() => { // אחרי שכל ההעלאות נגמרו: מה שלא עלה אפשר לשמור ידנית
+  Promise.all([upQ, dataQ]).then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => { // אחרי שכל ההעלאות נגמרו: מה שלא עלה אפשר לשמור ידנית
     if (!unsent.length) return;
     const fs = unsent.splice(0), b = $("saveLog");
     b.hidden = false; b.textContent = `💾 לשמור ${fs.length} קבצים שלא עלו לדרייב`;
@@ -1198,10 +1203,10 @@ async function autoUpload(files, quiet = false) {
   const total = files.reduce((n, f) => n + f.size, 0); let done = 0, ok = false;
   try {
     for (const f of files) {
-      await uploadFile(f, (p) => (el.textContent = `☁️ מעלה לדרייב… ${Math.round(((done + p * f.size) / total) * 100)}% (לא לסגור את המסך)`));
+      await uploadFile(f, (p) => (el.textContent = `☁️ מעלה לדרייב… ${Math.round(((done + p * f.size) / total) * 100)}%${quiet && upLeft > 1 ? ` · נשארו ${upLeft} קבצים` : ""} (לא לסגור את המסך)`));
       done += f.size;
     }
-    if (quiet) el.textContent = `✓ ${files[0].name.replace(/_data.*/, "")} עלה לדרייב`; // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
+    if (quiet) el.textContent = `✓ ${files[0].name.replace(/_data.*/, "")} עלה לדרייב${upLeft > 1 ? ` · נשארו ${upLeft - 1} קבצים, לא לסגור את המסך` : ""}`; // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
     else { el.textContent = "✓ הסרטון וקובץ הנתונים עלו לדרייב (מאמן מכות). לא צריך לשלוח כלום."; $("save").hidden = true; $("saveLog").hidden = true; speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false); }
     ok = true;
   } catch (e) { el.textContent = "ההעלאה לדרייב נכשלה (" + (e.message || e) + ")" + (quiet ? ". בסוף האימון יהיה כפתור לשמור" : ". אפשר לשמור עם הכפתורים למטה."); }

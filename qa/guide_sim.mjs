@@ -19,7 +19,7 @@ function run(part, { react = () => 600, guard = () => true } = {}) {
   }
   return { g, said, sec: now / 1000, m: g.meta(0) };
 }
-for (const test of ["angles", "fast", "none"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
+for (const test of ["angles", "fast", "none"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
 for (const sides of [["rear", "lead"], ["rear"], ["lead"]]) {
   const P = program(sides); ok(P.length === sides.length * 3, "מספר חלקים"); ok(P.flatMap((p) => p.steps).filter((s) => s.chin).length === 1, "סנטר פעם אחת");
   P.forEach((p) => { const r = run(p); ok(r.g.done && r.g.ok === 12 && r.m.calls.filter((c) => c.k).length === 12, `${p.name}: ${r.g.ok}/12`); console.log(p.name.padEnd(10), `${r.g.ok}/12`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });

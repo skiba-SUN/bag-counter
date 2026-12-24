@@ -97,7 +97,7 @@ export class GuideRun {
       this.nagged = false; this.waitSince = 0;
     }
     this.i++;
-    if (nx.say) { const d = this.say(nx.say, true); this.log.push({ say: nx.say, t: now }); this.at = now + d + (nx.hold || 500); return; }
+    if (nx.say && nx.face == null) { const d = this.say(nx.say, true); this.log.push({ say: nx.say, t: now }); this.at = now + d + (nx.hold || 500); return; }
     if (nx.do) { const d = this.say(nx.do, true); this.cur = { do: nx.do, key: nx.k, n: nx.n, t: now, from: now + d, until: now + d + nx.hold }; this.log.push(this.cur); return; }
     if (nx.face != null) { const d = this.say(nx.say, true); this.cur = { face: nx.face, t: now, from: now + d }; this.log.push(this.cur); return; }
     if (nx.chin) { const d = this.say("g_chin", true); this.cur = { chin: true, t: now, until: now + d + nx.chin }; this.log.push(this.cur); return; }
