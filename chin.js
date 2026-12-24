@@ -7,11 +7,19 @@ export const CHIN = {
   back: 110,      // הראש מסובב יותר מזה: לא רואים פנים, לא מודדים
   cover: 0.3,     // אמה או אגרוף קרובים לאף יותר מזה (באורכי גו, בתמונה): הפנים מוסתרות והזיהוי ממציא. נבדק בפריימים 24.12: כל הקריאות מעל 28° היו כאלה
   base: 0.3,      // המקום הרגיל = אחוזון 30 של הסט, ולא הגארד הראשון: אז מסתכלים על המסך
-  // [עד כאן תקין, מכאן גבוה]. בהוק ובאפרקט הגוף עולה עם המכה, אז נותנים יותר. לפי הפיזור במכות של עדן, לא לפי ספר: לשינוי חופשי
-  lim: { straight: [10, 15], hook: [12, 18], upper: [14, 20] },
+  // 24.12, לפי מה שעדן ראה ב-26 תמונות: "סנטר למעלה" = האף פונה לתקרה ולא ליריב, לא רק "עלה מהרגיל"
+  up: 17,         // כמה מעלות מעל הרגיל (תמונה 22: "קצת למעלה", 21°. 3 ו-4 עלו 17°-20° אבל האף עדיין לא פנה למעלה)
+  high: 25,       // בוודאות (תמונה 18: 28°)
+  nose: -9,       // קו אוזן-אף, במעלות. ראש ישר ≈ -20, הרמה מכוונת ≈ -8. מתחת לזה האף לא פונה למעלה, גם אם עלה מהרגיל
+  shoulder: 0.23, // הכתף קרובה לסנטר מזה (באורכי גו, בתמונה) = מכסה אותו, וזה בסדר (תמונה 21)
 };
 export const kindOf = (k) => (/hook/.test(k) ? "hook" : /upper/.test(k) ? "upper" : "straight");
-export const level = (deg, kind) => { const [a, b] = CHIN.lim[kind]; return deg < a ? 0 : deg < b ? 1 : 2; }; // 0 תקין, 1 עולה קצת, 2 גבוה
+export const level = (up, nose, sh = 1) => nose < CHIN.nose || up < CHIN.up ? 0 : up >= CHIN.high ? 2 : sh < CHIN.shoulder ? 0 : 1; // 0 תקין, 1 מתחיל לעלות, 2 למעלה
+export function shoulderGap(lm, W, H) { // מרחק הכתף הקרובה מקצה הסנטר, בתמונה, באורכי גו
+  const P = (i) => [lm[i].x * W, lm[i].y * H], n = P(0), a = P(9), b = P(10), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], c = [m[0] + 0.8 * (m[0] - n[0]), m[1] + 0.8 * (m[1] - n[1])], s = [P(11), P(12)], h = [P(23), P(24)];
+  const t = Math.hypot((s[0][0] + s[1][0] - h[0][0] - h[1][0]) / 2, (s[0][1] + s[1][1] - h[0][1] - h[1][1]) / 2) || 1;
+  return Math.min(...s.map((x) => Math.hypot(x[0] - c[0], x[1] - c[1]))) / t;
+}
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(p * (s.length - 1))] : null; };
 const toSeg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
 export function covered(lm, W = 9, H = 16) { // האמה, מהמרפק ועד קצה האגרוף (35% אחרי שורש כף היד), מול מרכז הפנים
@@ -35,24 +43,25 @@ export class ChinGauge { // חי: up = כמה מעלות מעל הרגיל ב-20
     while (now - this.buf[0][0] > 20000) this.buf.shift();
     if (this.buf.length < 15) return (this.up = null);
     if (this.b == null || now - this.at > 500) { this.at = now; this.b = pct(this.buf.map((x) => x[1]), CHIN.base); this.bs = pct(this.all, CHIN.base); }
-    const m = pct(this.last, 0.5); this.setUp = m - this.bs; // מול כל הסט, כמו בסיכום
+    const m = pct(this.last, 0.5); this.lv = level(m - this.b, m, shoulderGap(lm, W, H)); this.setUp = m - this.bs; // מול כל הסט, כמו בסיכום
     return (this.up = m - this.b);
   }
 }
 export const PHASE = ["ביציאה למכה", "באמצע המכה, סביב השיא", "בחזרה מהמכה"];
 // frames = [{t, lm, w}], hits = [{ t: שיא, kind, t0, t1 }] (t0/t1 = תחילת היציאה וסוף החזרה, אם נמדדו)
 export function analyzeChin(frames, hits, W, H) {
-  const P = []; for (const f of frames) { const p = headPitch(f.w, f.lm, W, H); if (p != null) P.push({ t: f.t, p }); }
+  const P = []; for (const f of frames) { const p = headPitch(f.w, f.lm, W, H); if (p != null) P.push({ t: f.t, p, sh: shoulderGap(f.lm, W, H) }); }
   P.forEach((x, i) => { x.s = pct(P.slice(Math.max(0, i - 8), i + 9).filter((y) => Math.abs(y.t - x.t) < 85).map((y) => y.p), 0.5); });
   if (P.length < 30) return null;
   const base = pct(P.map((x) => x.s), CHIN.base), per = [];
   for (const h of hits) {
     const t0 = h.t0 ?? h.t - 250, t1 = h.t1 ?? h.t + 250, a = t0 + 0.4 * (h.t - t0), F = P.filter((x) => x.t >= t0 - 100 && x.t <= t1 + 100);
     if (F.length < 5) { per.push({ t: h.t, k: h.k, kind: h.kind, up: null }); continue; }
-    const mx = F.reduce((m, x) => (x.s > m.s ? x : m)), raw = mx.s - base, up = Math.round(raw), lim = CHIN.lim[h.kind][0], ph = (t) => (t < a ? 0 : t <= h.t + 60 ? 1 : 2);
-    const first = F.find((x) => x.s - base >= lim); // הרגע שבו עבר את הסף הראשון = השלב שבו הסנטר התחיל לעלות
+    F.forEach((x) => (x.lv = level(x.s - base, x.s, x.sh)));
+    const mx = F.reduce((m, x) => (x.lv > m.lv || (x.lv === m.lv && x.s > m.s) ? x : m)), raw = mx.s - base, up = Math.round(raw), ph = (t) => (t < a ? 0 : t <= h.t + 60 ? 1 : 2);
+    const first = F.find((x) => x.lv > 0); // הרגע שבו עבר את הסף הראשון = השלב שבו הסנטר התחיל לעלות
     const by = [0, 1, 2].map((k) => { const q = F.filter((x) => ph(x.t) === k); return q.length ? Math.round(Math.max(...q.map((x) => x.s)) - base) : null; });
-    per.push({ t: h.t, k: h.k, kind: h.kind, up, phAt: ph(mx.t), lv: level(raw, h.kind), phase: first ? ph(first.t) : null, by, at: mx.t });
+    per.push({ t: h.t, k: h.k, kind: h.kind, up, phAt: ph(mx.t), lv: mx.lv, nose: Math.round(mx.s), sh: +mx.sh.toFixed(2), phase: first ? ph(first.t) : null, by, at: mx.t });
   }
   const M = per.filter((x) => x.up != null), bad = M.filter((x) => x.lv > 0), n = [0, 1, 2].map((k) => bad.filter((x) => x.phase === k).length);
   return { base: Math.round(base), of: M.length, ok: M.length - bad.length, high: M.filter((x) => x.lv === 2).length, avg: M.length ? Math.round(M.reduce((s, x) => s + x.up, 0) / M.length) : null, max: M.length ? Math.max(...M.map((x) => x.up)) : null, phases: n, per };
@@ -72,4 +81,4 @@ export function worstShots(c, shots) {
     return [];
   });
 }
-export const chinMeta = (c) => c && { ...c, per: c.per.map((x) => [x.t, x.up, x.lv ?? null, x.phase ?? null, x.by ?? null]) };
+export const chinMeta = (c) => c && { ...c, per: c.per.map((x) => [x.t, x.up, x.lv ?? null, x.phase ?? null, x.by ?? null, x.nose ?? null, x.sh ?? null]) };
