@@ -3,6 +3,7 @@
 // אילו השתמשנו במוני ההוק והאפרקט, הטעויות שלהם היו נכנסות לאמת שלפיה מכוונים אותם.
 import { toBody, armMetrics } from "./counters.js";
 
+export const yawOf = (w) => (Math.atan2(w[24].z - w[23].z, w[23].x - w[24].x) * 180) / Math.PI; // 0 = פנים למצלמה
 export class MoveWatch {
   constructor(arm, o = {}) { this.arm = arm; this.o = { on: 0.35, off: 0.22, rel: 0.4, minDur: 80, maxDur: 4000, follow: 0.12, ...o }; this.g = null; this.seg = null; this.d = 0; this.stillSince = 0; this.slow = null; }
   // מחזיר { start, peak, end } כשהיד יצאה מהגארד וחזרה (או הוחזקה בחוץ יותר מ-maxDur: אז הגארד נלמד מחדש ולא נספר)
@@ -37,7 +38,20 @@ const mix = (ks, extra = []) => ({ k: ks[0], name: "mix_" + ks[0], mix: true, st
 const HOOKS = [{ say: "g_low", tag: "low" }, { say: "g_high", tag: "high" }], UPS = [{ say: "g_slow", tag: "slow" }, { say: "g_fast", tag: "fast" }];
 const PARTS = { rear: [single("rhook", ...HOOKS), single("rupper", ...UPS), mix(["cross", "rhook", "rupper"])], lead: [single("lhook", ...HOOKS), single("lupper", ...UPS), mix(["jab", "lhook", "lupper"])] };
 // sides = ["rear","lead"] לפי הסדר. בדיקת הסנטר בסוף החלק האחרון
-export function program(sides) {
+// 24.12: ריצות מבחן נוספות. angles = כל מכה בכמה זוויות (מחכה שהגוף באמת הסתובב) · fast = 5 מכות ברצף, לספירה · none = תנועות שאינן מכות, צריך 0
+const SIDE = { rear: ["cross", "rhook", "rupper"], lead: ["jab", "lhook", "lupper"] };
+const FACE = [["g_f_front", 0], ["g_f_left", 45], ["g_f_right", -45], ["g_f_side", 75]]; // מעלות: חיובי = כתף שמאל קרובה למצלמה
+function angles(sides) {
+  const ks = sides.flatMap((s) => SIDE[s]);
+  return FACE.map(([say, yaw], i) => ({ k: ks[0], name: "angle" + yaw, title: "זווית " + (i + 1), intro: "g_in_angle", steps: [{ face: yaw, say }, ...[0, 1].flatMap(() => ks.map((k) => ({ rep: k, tag: "" })))] }));
+}
+const doing = (key, hold, x = {}) => ({ do: key, hold, ...x });
+const fast = (sides) => sides.map((s) => ({ k: SIDE[s][0], name: "fast_" + s, title: "רצף מהיר", intro: "g_in_fast", steps: SIDE[s].flatMap((k) => [0, 1].map(() => doing("fast:" + k, 5500, { k, n: 5 }))) }));
+const none = () => [{ k: "jab", name: "none", title: "בלי מכות", intro: "g_in_none", steps: [doing("g_n_move", 12000), doing("g_n_feint", 10000), doing("g_n_face", 8000), doing("g_n_slip", 10000), doing("g_n_kick", 12000), doing("g_n_walk", 12000)] }];
+export function program(sides, test = "punches") {
+  if (test === "angles") return angles(sides);
+  if (test === "fast") return fast(sides);
+  if (test === "none") return none();
   const parts = sides.flatMap((s) => PARTS[s]).map((p) => ({ ...p, steps: [...p.steps] }));
   if (parts.length) parts.at(-1).steps.push({ chin: 3500 });
   return parts;
@@ -49,12 +63,19 @@ export class GuideRun {
   begin(now) { this.at = now + 1200; }
   get step() { return this.p.steps[this.i]; }
   // guard = שתי הידיים ליד הפנים · chin = האפליקציה התריעה עכשיו על סנטר גבוה
-  update(world, now, guard, chin) {
+  update(world, now, guard, chin, seen = () => true) {
     const s = this.step, moves = {};
-    for (const k of new Set(this.p.steps.filter((x) => x.rep).map((x) => x.rep))) { const a = this.armOf(k), id = a[2]; if (!(id in moves)) moves[id] = (this.w[id] ||= new MoveWatch(a)).update(world, now); }
+    for (const k of new Set(this.p.steps.filter((x) => x.rep).map((x) => x.rep))) { const a = this.armOf(k), id = a[2]; if (!(id in moves)) { const w = (this.w[id] ||= new MoveWatch(a)); moves[id] = seen(id) ? w.update(world, now) : null; } } // יד מוסתרת: לא מנחשים
     for (const [id, m] of Object.entries(moves)) if (m) this.moves.push([+id, m.start, m.peak, m.end]); // כל תנועה נרשמת, גם מכה שיצאה לפני הקריאה: אחרת היא תיראה כספירת שווא
     if (this.cur) {
       const c = this.cur;
+      if (c.do) { if (now >= c.until) { this.cur = null; this.seen(null); this.at = now + 900; } return; }
+      if (c.face != null) { // ממשיכים כשהגוף עומד בזווית שנייה שלמה. אחרי 15 שניות ממשיכים בכל מקרה, והזווית בפועל נשמרת
+        const yaw = this.yaw = yawOf(world), near = Math.abs(yaw - c.face) < 22; c.since = near ? c.since || now : 0;
+        if ((c.since && now - c.since > 1000 && now > c.from) || now - c.t > 15000) { c.yaw = Math.round(yaw); c.ok = !!c.since; c.end = now; this.cur = null; this.at = now + this.say("g_f_ok", true) + 300; }
+        else if (now > c.from + 5000 && !c.nag) { c.nag = true; this.say(yaw < c.face ? "g_f_more_left" : "g_f_more_right", true); }
+        return;
+      }
       if (c.chin) { if (chin) c.warned = now; if (now < c.until) return; this.at = now + this.say("g_chin_ok", true) + 300; this.cur = null; return; }
       const m = moves[this.armOf(c.k)[2]];
       if (m && m.start > c.t + 100) { // פחות מ-100 מ"ש אחרי הקריאה: תנועה שהתחילה לפניה
@@ -77,11 +98,13 @@ export class GuideRun {
     }
     this.i++;
     if (nx.say) { const d = this.say(nx.say, true); this.log.push({ say: nx.say, t: now }); this.at = now + d + (nx.hold || 500); return; }
+    if (nx.do) { const d = this.say(nx.do, true); this.cur = { do: nx.do, key: nx.k, n: nx.n, t: now, from: now + d, until: now + d + nx.hold }; this.log.push(this.cur); return; }
+    if (nx.face != null) { const d = this.say(nx.say, true); this.cur = { face: nx.face, t: now, from: now + d }; this.log.push(this.cur); return; }
     if (nx.chin) { const d = this.say("g_chin", true); this.cur = { chin: true, t: now, until: now + d + nx.chin }; this.log.push(this.cur); return; }
     this.cur = { k: nx.rep, tag: nx.tag, try: this.retry ? 2 : 1, t: now, ok: null }; this.retry = false;
     this.log.push(this.cur); this.cue(nx.rep, nx.tag);
   }
-  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), calls: this.log.map((c) => c.say ? { say: c.say, t: r(c.t) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, start: r(c.start), peak: r(c.peak), end: r(c.end) }) }; }
+  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), calls: this.log.map((c) => c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, start: r(c.start), peak: r(c.peak), end: r(c.end) }) }; }
 }
 // הטקסטים. אותם מפתחות ב-audio/clips.json (הקול), וכאן לגיבוי בקול המערכת
 export const TEXT = {
@@ -94,6 +117,12 @@ export const TEXT = {
   g_hold: "יפה. תישאר בגארד, הפסקה קצרה", g_again: "לא ראיתי. עוד פעם",
   g_rest: "סיימנו את החלק הזה. תוריד ידיים ותנוח. כשאתה מוכן, תרים גארד",
   g_chin: "עכשיו לא זורקים. תרים את הסנטר למעלה, ותחזיק", g_chin_ok: "מצוין. תוריד את הסנטר",
+  g_in_angle: "בכל זווית זורקים כל מכה פעמיים", g_f_front: "תעמוד עם הפנים והחזה ישר אל המצלמה", g_f_left: "תסתובב, כך שהכתף השמאלית קצת יותר קרובה למצלמה", g_f_right: "תסתובב, כך שהכתף הימנית קצת יותר קרובה למצלמה", g_f_side: "עכשיו תעמוד כמעט בצד, עם הכתף השמאלית למצלמה",
+  g_f_more_left: "עוד קצת. תקרב את הכתף השמאלית למצלמה", g_f_more_right: "עוד קצת. תקרב את הכתף הימנית למצלמה", g_f_ok: "מצוין, ככה. להישאר בזווית הזאת",
+  g_in_fast: "רצף מהיר. אני אומר מכה, ואתה זורק אותה חמש פעמים ברצף, בלי לעצור",
+  g_d_jab: "חמישה ג'בים, מהר", g_d_cross: "חמישה קרוסים, מהר", g_d_hook_right: "חמישה הוקים ימין, מהר", g_d_hook_left: "חמישה הוקים שמאל, מהר", g_d_upper_right: "חמישה אפרקטים ימין, מהר", g_d_upper_left: "חמישה אפרקטים שמאל, מהר",
+  g_in_none: "עכשיו לא זורקים אף מכה. אני אומר מה לעשות, ובודק שאני לא סופר סתם",
+  g_n_move: "תזוז בגארד, קדימה, אחורה ולצדדים", g_n_feint: "תעשה הטעיות קטנות עם הכתפיים והידיים, בלי לזרוק", g_n_face: "תיגע בפנים, תסדר את הכפפות, ותחזור לגארד", g_n_slip: "תתחמק עם הראש, מצד לצד, ותרד למטה", g_n_kick: "שלוש או ארבע בעיטות נמוכות, באוויר", g_n_walk: "תלך לכיוון הטלפון, ותחזור למקום",
   g_end: "זהו, סיימנו הכל. עבודה טובה. אל תסגור את המסך עד שהקבצים עולים",
   g_c_hook_right_low: "הוק ימין, לסנטר", g_c_hook_right_high: "הוק ימין, גבוה", g_c_hook_left_low: "הוק שמאל, לסנטר", g_c_hook_left_high: "הוק שמאל, גבוה",
   g_c_upper_right_slow: "אפרקט ימין, לאט", g_c_upper_right_fast: "אפרקט ימין, מהר", g_c_upper_left_slow: "אפרקט שמאל, לאט", g_c_upper_left_fast: "אפרקט שמאל, מהר",

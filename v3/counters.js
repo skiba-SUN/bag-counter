@@ -399,9 +399,9 @@ export class KnnCounter {
 
 // ---------- סנטר גבוה ----------
 // כשהסנטר עולה, האף עולה ביחס לאוזניים. נמדד ביחס לגו, מול הממוצע בגארד של אותו סט.
-// 21.12: בארבעה סטים רגילים של עדן (164 שנ') הסטייה לא עברה 0.07, ובסף 0.06 לשנייה רצופה לא הייתה אף התראת שווא.
+// 21.12: בארבעה סטים רגילים של עדן (164 שנ') הסטייה לא עברה 0.07, ובסף 0.06 לשנייה רצופה לא הייתה אף התראת שווא. · 24.12: סנטר שהורם בכוונה נתן 0.06 בלבד ולא התריע, לכן הסף ירד ל-0.05 (על 22 סטים: 5 התראות שווא במקום 3)
 export class ChinWatch {
-  constructor(th = 0.06) { this.th = th; this.base = []; this.b0 = null; this.since = 0; this.last = -1e9; this.v = null; }
+  constructor(th = 0.05) { /* 24.12: סנטר שהורם בכוונה נתן 0.06, על הסף */ this.th = th; this.base = []; this.b0 = null; this.since = 0; this.last = -1e9; this.v = null; }
   static metric(lm, torso, H) {
     const ears = [7, 8].filter((i) => vis(lm, i) > 0.5);
     if (!ears.length || vis(lm, 0) < 0.5 || !torso) return null;
