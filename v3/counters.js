@@ -115,7 +115,8 @@ export class RuleCounter {
 // היד נמדדת ביחס לגוף עצמו: כמה רחוק שורש כף היד מהכתף ביחס לאורך היד, וזווית המרפק. לכן לא משנה מאיזו זווית המצלמה רואה.
 // מכה = היד מתיישרת (לפחות 85% מאורכה, עלייה של 20% לפחות) וחוזרת. נפסלת אם המרפק לא ישר, אם היד נופלת לצד הגוף, או אם רגל באוויר (בעיטה, ברך).
 // נבדק 21.12 על 5 סטים (2 אנשים, 3 מקומות) מול ספירה ידנית מהסרטון: 97-98% מהמכות נתפסו, 94-96% מהספירות נכונות. שיטה 3 תפסה 57%.
-export const STRAIGHT = { top: 0.85, rise: 0.2, fall: 0.2, ang: 140, drop: 0.9, lift: 0.2, liftWin: 330, gap: 250, reset: 500 };
+// 24.12: lift 0.2 → 0.4. מ-45° ומהצד צעד קטן או עקב מורם נראו כמו בעיטה, וג׳בים מלאים נפסלו (4/14 → 10/14 בריצת הזוויות השנייה, בסטים הקודמים 134 → 136 מתוך 141)
+export const STRAIGHT = { top: 0.85, rise: 0.2, fall: 0.2, ang: 140, drop: 0.9, lift: 0.4, liftWin: 330, gap: 250, reset: 500 };
 export class StraightCounter {
   constructor(arm, opts = {}) { this.arm = arm; this.o = { ...STRAIGHT, ...opts }; this.lastCount = -1e9; this.reach = 0; this.angleS = 0; this.th = { ext: this.o.ang }; this.lt = []; this.lv = []; this.start(0); } // th, reach, angleS: לתצוגה ולקובץ הנתונים
   start(now) { this.lo = Infinity; this.pk = null; this.lastT = now; }
