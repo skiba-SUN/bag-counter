@@ -9,15 +9,17 @@ const base = Array(33).fill(0).map(() => ({ x: 0, y: 0, z: 0 }));
 Object.assign(base, { 11: { x: .18, y: -.5, z: 0 }, 12: { x: -.18, y: -.5, z: 0 }, 13: { x: .2, y: -.25, z: -.05 }, 14: { x: -.2, y: -.25, z: -.05 }, 15: { x: .1, y: -.5, z: -.15 }, 16: { x: -.1, y: -.5, z: -.15 }, 23: { x: .1, y: 0, z: 0 }, 24: { x: -.1, y: 0, z: 0 } });
 const armOf = (k) => ARM[["jab", "lhook", "lupper"].includes(k) ? "L" : "R"];
 function run(part, { react = () => 600, guard = () => true } = {}) {
-  let now = 0, hit = null, n = 0; const said = [], g = new GuideRun(part, armOf, { say: (k) => { said.push(k); return 1500; }, cue: (k) => { const d = react(n++); hit = d == null ? null : { t: now + d, w: armOf(k)[2] }; }, seen: () => {} });
+  let face = 0, now = 0, hit = null, n = 0; const said = [], g = new GuideRun(part, armOf, { say: (k) => { said.push(k); return 1500; }, cue: (k) => { const d = react(n++); hit = d == null ? null : { t: now + d, w: armOf(k)[2] }; }, seen: () => {} });
   g.begin(0);
   for (; !g.done && now < 400000; now += 33) {
     const w = base.map((p) => ({ ...p })); for (const p of [w[15], w[16]]) { p.x += (Math.random() - .5) * .02; p.y += (Math.random() - .5) * .02; }
     if (hit && now >= hit.t && now < hit.t + 400) { const f = Math.sin(Math.PI * (now - hit.t) / 400); w[hit.w].y += .3 * f; w[hit.w].z -= .25 * f; }
-    g.update(w, now, guard(now), false);
+    const F = g.cur?.face ?? face; face = F; const q = ((F || 0) * Math.PI) / 180, turned = w.map((p) => ({ x: p.x * Math.cos(q) - p.z * Math.sin(q), y: p.y, z: p.z * Math.cos(q) + p.x * -Math.sin(q) })); // המתאמן מסתובב לזווית שביקשו
+    g.update(turned, now, guard(now), false);
   }
   return { g, said, sec: now / 1000, m: g.meta(0) };
 }
+for (const test of ["angles", "fast", "none"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
 for (const sides of [["rear", "lead"], ["rear"], ["lead"]]) {
   const P = program(sides); ok(P.length === sides.length * 3, "מספר חלקים"); ok(P.flatMap((p) => p.steps).filter((s) => s.chin).length === 1, "סנטר פעם אחת");
   P.forEach((p) => { const r = run(p); ok(r.g.done && r.g.ok === 12 && r.m.calls.filter((c) => c.k).length === 12, `${p.name}: ${r.g.ok}/12`); console.log(p.name.padEnd(10), `${r.g.ok}/12`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
