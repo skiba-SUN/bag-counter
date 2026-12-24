@@ -174,6 +174,7 @@
       <button data-v="none">בלי מכות<small>שלא אספור סתם</small></button>
       <button data-v="fast">רצף מהיר<small>5 מכות ברצף</small></button>
       <button data-v="punches">מכה-מכה<small>הסט הרגיל</small></button>
+      <button data-v="chin">סנטר<small>ללמד אותי מה גבוה</small></button>
     </div>
     <div class="seg" data-key="guideHand">
       <button data-v="ימין">רק ימין</button>
@@ -239,8 +240,8 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 5.5;
-import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
+const VER = 5.6;
+import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
 import { GuideRun, program, TEXT } from "./guide.js"; // סט מודרך
@@ -270,7 +271,7 @@ const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagcounter2") 
   Object.assign(JSON.parse(localStorage.getItem("bagcounter") || "{}"), { cam: "user" })); // גרסה 2: ברירת מחדל מצלמת סלפי
 const save = () => localStorage.setItem("bagcounter2", JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
-if (["none", "fast", "angles", "punches"].includes(ASK)) { S.guideTest = ASK; save(); }
+if (["none", "fast", "angles", "punches", "chin"].includes(ASK)) { S.guideTest = ASK; save(); }
 
 // ---------- מסך הבית ----------
 document.querySelectorAll(".seg").forEach((seg) => {
@@ -556,10 +557,10 @@ function step(res, now) {
     if (R.restUntil && (now < R.restUntil || (!b.core && now < R.restUntil + 120000))) { setStatus("מנוחה. כשמוכן: ידיים לגארד", "ok"); R.lastNag = now + 6000; return; } // סט מודרך, בין חלקים: אפשר ללכת לשתות, בלי הנחיות
     if (!b.core) { R.phase = "frame"; R.okSince = 0; return; }
     if (!R.same) { R.guardSince = 0; return; } // מישהו אחר בפריים: מחכים למי שננעל, לא נועלים עליו
-    const g = inGuard(lm, b.torso);
+    const g = guardSeen(lm, b.torso, cv.width, cv.height);
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
-    if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
-    else { R.guardSince = 0; if (now - R.lastNag > 7000) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
+    if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world && inGuard(lm, b.torso) && Math.min(vis(lm, 15), vis(lm, 16)) > 0.4) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
+    else { R.guardSince = 0; if (now - R.lastNag > 7000 && (handLow(lm, b.torso, cv.height) || (now - R.lastNag > 15000 && [15, 16].some((i) => vis(lm, i) > 0.6 && !guardArm(lm, i, b.torso))))) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
     if (world && !(R.guide && S.guideTest === "angles") && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
@@ -955,7 +956,7 @@ function guideStep(lm, world, b, now) {
   const G = R.guide, chin = R.chin.update(lm, b, cv.height, now);
   if (chin) { R.chinSaid++; G.chinAt.push(Math.round(now - R.tC)); if (G.run.cur?.chin) speak("chin_up", T("שים לב, הסנטר גבוה", "chin down")); } // באמצע מכות רק נרשם, כדי לא לדבר על ההוראות
   if (R.phase !== "go") return;
-  G.run.update(world, now, inGuard(lm, b.torso), chin, (i) => vis(lm, i) > 0.4);
+  G.run.update(world, now, guardSeen(lm, b.torso, cv.width, cv.height), chin, (i) => vis(lm, i) > 0.4, handLow(lm, b.torso, cv.height));
   if (G.run.done) { R.phase = "finished"; R.tEnd = now; guideNext(); }
 }
 async function guideNext() { // החלק נגמר: שומרים, ועוברים לחלק הבא בלי לגעת בטלפון

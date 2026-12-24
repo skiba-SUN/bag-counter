@@ -48,24 +48,28 @@ function angles(sides) {
 const doing = (key, hold, x = {}) => ({ do: key, hold, ...x });
 const fast = (sides) => sides.map((s) => ({ k: SIDE[s][0], name: "fast_" + s, title: "רצף מהיר", intro: "g_in_fast", steps: SIDE[s].flatMap((k) => [0, 1].map(() => doing("fast:" + k, 5500, { k, n: 5 }))) }));
 const none = () => [{ k: "jab", name: "none", title: "בלי מכות", intro: "g_in_none", steps: [doing("g_n_move", 12000), doing("g_n_feint", 10000), doing("g_n_face", 8000), doing("g_n_slip", 10000), doing("g_n_kick", 12000), doing("g_n_walk", 12000)] }];
+// מדריך לסנטר (עדן 24.12): אותו ראש ישר, למעלה ולמטה בכל זווית. מזה לומדים מה באמת "סנטר למעלה" ואם מהצד המדידה זזה
+const chinTest = () => [{ k: "jab", name: "chin", title: "סנטר", intro: "g_in_chin", steps: [["g_f_front", 0], ["g_f_left", 45], ["g_f_right", -45]].flatMap(([say, yaw]) => [{ face: yaw, say }, doing("g_ch_ok", 4000), doing("g_ch_bit", 4000), doing("g_ch_up", 4000), doing("g_ch_down", 4000), doing("g_ch_side", 5000)]) }];
 export function program(sides, test = "punches") {
   if (test === "angles") return angles(sides);
   if (test === "fast") return fast(sides);
   if (test === "none") return none();
+  if (test === "chin") return chinTest();
   const parts = sides.flatMap((s) => PARTS[s]).map((p) => ({ ...p, steps: [...p.steps] }));
   if (parts.length) parts.at(-1).steps.push({ chin: 3500 });
   return parts;
 }
 
 // מריץ חלק אחד. say(clip, interrupt) מחזיר כמה מ"ש הקליפ נמשך
+const REACT = 800; // מ"ש מתחילת הקריאה. 24.12: תנועות שהתחילו מוקדם יותר היו תזוזות, לא תגובה (הקריאה עצמה נמשכת כשנייה)
 export class GuideRun {
   constructor(part, armOf, { say, cue, seen }) { this.p = part; this.armOf = armOf; this.say = say; this.cue = cue; this.seen = seen; this.i = -1; this.log = []; this.moves = []; this.w = {}; this.cur = null; this.at = 0; this.waitSince = 0; this.done = false; this.total = part.steps.filter((s) => s.rep).length; this.ok = 0; this.n = 0; }
   begin(now) { this.at = now + 1200; }
   get step() { return this.p.steps[this.i]; }
   // guard = שתי הידיים ליד הפנים · chin = האפליקציה התריעה עכשיו על סנטר גבוה
-  update(world, now, guard, chin, seen = () => true) {
+  update(world, now, guard, chin, seen = () => true, low = false) { // low = יד גלויה למטה. רק אז מבקשים להרים ידיים
     const s = this.step, moves = {};
-    for (const k of new Set(this.p.steps.filter((x) => x.rep).map((x) => x.rep))) { const a = this.armOf(k), id = a[2]; if (!(id in moves)) { const w = (this.w[id] ||= new MoveWatch(a)); moves[id] = seen(id) ? w.update(world, now) : null; } } // יד מוסתרת: לא מנחשים
+    for (const k of new Set(this.p.steps.filter((x) => x.rep).map((x) => x.rep))) { const a = this.armOf(k), id = a[2]; if (!(id in moves)) { const w = (this.w[id] ||= new MoveWatch(a)); if (seen(id)) { if (w.lost && now - w.lost > 300) w.seg = null; w.lost = 0; moves[id] = w.update(world, now); } else { w.lost ||= now; moves[id] = null; } } } // יד מוסתרת: לא מנחשים
     for (const [id, m] of Object.entries(moves)) if (m) this.moves.push([+id, m.start, m.peak, m.end]); // כל תנועה נרשמת, גם מכה שיצאה לפני הקריאה: אחרת היא תיראה כספירת שווא
     if (this.cur) {
       const c = this.cur;
@@ -78,8 +82,10 @@ export class GuideRun {
       }
       if (c.chin) { if (chin) c.warned = now; if (now < c.until) return; this.at = now + this.say("g_chin_ok", true) + 300; this.cur = null; return; }
       const m = moves[this.armOf(c.k)[2]];
-      if (m && m.start > c.t + 100) { // פחות מ-100 מ"ש אחרי הקריאה: תנועה שהתחילה לפניה
+      if (m && m.start > c.t + REACT) {
         Object.assign(c, m, { ok: true }); this.cur = null; this.ok++; this.n++; this.seen(true); this.at = now + (c.tag === "slow" ? 1100 : 700); this.waitSince = 0;
+      } else if (now - c.t > 4000 && this.w[this.armOf(c.k)[2]].lost && now - this.w[this.armOf(c.k)[2]].lost > 1500) { // היד מוסתרת מהמצלמה: לא יודעים אם נזרקה, ולא מעירים
+        c.ok = null; c.hidden = true; this.cur = null; this.n++; this.seen(null); this.at = now + 900; this.waitSince = 0;
       } else if (now - c.t > 6000 && !this.w[this.armOf(c.k)[2]].seg) {
         c.ok = false; this.cur = null; this.seen(false);
         if (c.try < 2) { const d = this.say("g_again", true); this.at = now + d + 200; this.i--; this.retry = true; } else { this.n++; this.at = now + 700; }
@@ -93,7 +99,7 @@ export class GuideRun {
     if (nx.rep) { // לפני כל קריאה: הידיים בגארד והיד עומדת. אחרי 10 שניות ממשיכים בכל מקרה
       this.waitSince ||= now;
       const w = this.w[this.armOf(nx.rep)[2]], waited = now - this.waitSince;
-      if (!(guard && w.still(now) > 350) && waited < 10000) { if (waited > 3500 && !this.nagged) { this.nagged = true; this.say("hands_up", true); } return; }
+      if (!(guard && (w.lost || w.still(now) > 350)) && waited < 10000) { if (low && waited > 3500 && !this.nagged) { this.nagged = true; this.say("hands_up", true); } return; }
       this.nagged = false; this.waitSince = 0;
     }
     this.i++;
@@ -104,7 +110,7 @@ export class GuideRun {
     this.cur = { k: nx.rep, tag: nx.tag, try: this.retry ? 2 : 1, t: now, ok: null }; this.retry = false;
     this.log.push(this.cur); this.cue(nx.rep, nx.tag);
   }
-  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), calls: this.log.map((c) => c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, start: r(c.start), peak: r(c.peak), end: r(c.end) }) }; }
+  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), calls: this.log.map((c) => c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, start: r(c.start), peak: r(c.peak), end: r(c.end) }) }; }
 }
 // הטקסטים. אותם מפתחות ב-audio/clips.json (הקול), וכאן לגיבוי בקול המערכת
 export const TEXT = {
@@ -121,6 +127,8 @@ export const TEXT = {
   g_f_more_left: "עוד קצת. תקרב את הכתף השמאלית למצלמה", g_f_more_right: "עוד קצת. תקרב את הכתף הימנית למצלמה", g_f_ok: "מצוין, ככה. להישאר בזווית הזאת",
   g_in_fast: "רצף מהיר. אני אומר מכה, ואתה זורק אותה חמש פעמים ברצף, בלי לעצור",
   g_d_jab: "חמישה ג'בים, מהר", g_d_cross: "חמישה קרוסים, מהר", g_d_hook_right: "חמישה הוקים ימין, מהר", g_d_hook_left: "חמישה הוקים שמאל, מהר", g_d_upper_right: "חמישה אפרקטים ימין, מהר", g_d_upper_left: "חמישה אפרקטים שמאל, מהר",
+  g_in_chin: "עכשיו לומדים את הסנטר שלך. לא זורקים, רק מזיזים את הראש ומחזיקים",
+  g_ch_ok: "גארד רגיל. תסתכל עליי כמו על יריב", g_ch_bit: "תרים את הסנטר קצת", g_ch_up: "תרים את הסנטר גבוה, האף לתקרה", g_ch_down: "תצמיד את הסנטר לחזה", g_ch_side: "תסתכל על היריב, ותזיז את הראש מצד לצד",
   g_in_none: "עכשיו לא זורקים אף מכה. אני אומר מה לעשות, ובודק שאני לא סופר סתם",
   g_n_move: "תזוז בגארד, קדימה, אחורה ולצדדים", g_n_feint: "תעשה הטעיות קטנות עם הכתפיים והידיים, בלי לזרוק", g_n_face: "תיגע בפנים, תסדר את הכפפות, ותחזור לגארד", g_n_slip: "תתחמק עם הראש, מצד לצד, ותרד למטה", g_n_kick: "שלוש או ארבע בעיטות נמוכות, באוויר", g_n_walk: "תלך לכיוון הטלפון, ותחזור למקום",
   g_end: "זהו, סיימנו הכל. עבודה טובה. אל תסגור את המסך עד שהקבצים עולים",

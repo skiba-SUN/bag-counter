@@ -73,6 +73,10 @@ export class Tracker {
   }
 }
 export const guardArm = (lm, wi, torso, W, H) => d2(P(lm, wi, W, H), P(lm, 0, W, H)) < 0.9 * torso; // יד ליד הפנים
+// 24.12 (עדן, עמידה ב-90°): יד שלא רואים אינה "יד למטה". true רק כשיד גלויה באמת נמוכה: יותר מ-0.35 גו מתחת לכתף שלה
+export const handLow = (lm, torso, H) => [[11, 15], [12, 16]].some(([s, w]) => vis(lm, w) > 0.6 && (lm[w].y - lm[s].y) * H > 0.35 * torso);
+// גארד כשיד אחת מוסתרת: הגלויה ליד הפנים, והשנייה לא נראית
+export const guardSeen = (lm, torso, W, H) => { const L = vis(lm, 15) > 0.4, R = vis(lm, 16) > 0.4; return (L || R) && (!L || guardArm(lm, 15, torso, W, H)) && (!R || guardArm(lm, 16, torso, W, H)); };
 export const inGuard = (lm, torso, W, H) => guardArm(lm, 15, torso, W, H) && guardArm(lm, 16, torso, W, H);
 
 // ---------- שיטה ישנה: חוק ידני (גרסה 2) ----------

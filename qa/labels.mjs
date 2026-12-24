@@ -9,10 +9,11 @@ export function* labelled(dir) {
     yield { set, m, arm, ignore: t.ignore || [], end: Infinity, hits: [...t.hits.map(mk(t.kind || "straight", tol)), ...["hook", "upper"].flatMap((k) => (T[`${k}check:${set}`]?.hits || []).map(mk(k, 800)))] };
   }
   for (const set of fs.readdirSync(dir).filter((f) => /^guided.*_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)).sort()) {
-    const m = read(set), C = m.guide.calls, calls = C.filter((c) => c.k && c.ok); const base = { set, m, ignore: [], end: Infinity };
-    if (m.guide.part === "none") { yield { ...base, arm: "L", hits: [] }; yield { ...base, arm: "R", hits: [] }; continue; } // כל זיהוי כאן הוא טעות. רצף מהיר נבדק לפי כמות ב-qa/guided.mjs
+    // תנועה מוקדמת מדי או ארוכה מדי = תזוזה או יד מוסתרת, לא תגובה לקריאה
+    const m = read(set), C = m.guide.calls, good = (c) => c.start - c.t >= 800 && c.end - c.start <= 1500, all = C.filter((c) => c.k && c.ok), calls = all.filter(good); const base = { set, m, ignore: [], end: Infinity };
+    if (["none", "chin"].includes(m.guide.part)) { yield { ...base, arm: "L", hits: [] }; yield { ...base, arm: "R", hits: [] }; continue; } // כל זיהוי כאן הוא טעות. רצף מהיר נבדק לפי כמות ב-qa/guided.mjs
     if (!calls.length) continue;
     const isLead = (k) => ["jab", "lhook", "lupper"].includes(k);
-    yield { set, m, arm: side(m, isLead(calls[0].k)), ignore: [], end: C.find((c) => c.chin)?.t ?? Infinity, hits: calls.map((c) => ({ arm: side(m, isLead(c.k)), kind: KIND[c.k], call: true, t: c.peak, a: c.t + 100, b: (C.find((x) => x.t > c.t)?.t ?? 1e12) + 100 })) };
+    yield { set, m, arm: side(m, isLead(calls[0].k)), ignore: C.filter((c) => c.k && !calls.includes(c)).map((c) => [c.t / 1000, (C.find((x) => x.t > c.t)?.t ?? c.t + 8000) / 1000]), end: C.find((c) => c.chin)?.t ?? Infinity, hits: calls.map((c) => ({ arm: side(m, isLead(c.k)), kind: KIND[c.k], call: true, t: c.peak, a: c.t + 100, b: (C.find((x) => x.t > c.t)?.t ?? 1e12) + 100 })) };
   }
 }
