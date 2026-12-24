@@ -26,19 +26,20 @@ export function headPitch(w, lm, W, H) { // מעלות, או null כשאי אפ�
   return Math.atan2(y - n.y, Math.hypot(n.x - x, n.z - z)) * D + CHIN.bias * Math.sin(yaw) ** 2;
 }
 export class ChinGauge { // חי: up = כמה מעלות מעל הרגיל ב-20 השניות האחרונות
-  constructor() { this.buf = []; this.last = []; this.up = null; this.b = null; this.at = 0; }
+  constructor() { this.buf = []; this.all = []; this.last = []; this.up = null; this.b = null; this.at = 0; }
   update(w, lm, now, W, H) {
     const p = headPitch(w, lm, W, H);
     if (p == null) { this.up = null; this.last = []; return null; }
     this.last.push(p); if (this.last.length > 5) this.last.shift();
-    if (!this.buf.length || now - this.buf.at(-1)[0] >= 100) this.buf.push([now, p]);
+    if (!this.buf.length || now - this.buf.at(-1)[0] >= 100) { this.buf.push([now, p]); this.all.push(p); }
     while (now - this.buf[0][0] > 20000) this.buf.shift();
     if (this.buf.length < 15) return (this.up = null);
-    if (this.b == null || now - this.at > 500) { this.at = now; this.b = pct(this.buf.map((x) => x[1]), CHIN.base); }
-    return (this.up = pct(this.last, 0.5) - this.b);
+    if (this.b == null || now - this.at > 500) { this.at = now; this.b = pct(this.buf.map((x) => x[1]), CHIN.base); this.bs = pct(this.all, CHIN.base); }
+    const m = pct(this.last, 0.5); this.setUp = m - this.bs; // מול כל הסט, כמו בסיכום
+    return (this.up = m - this.b);
   }
 }
-export const PHASE = ["בתחילת המכה", "בדרך ובשיא", "בחזרה לגארד"];
+export const PHASE = ["ביציאה למכה", "באמצע המכה, סביב השיא", "בחזרה מהמכה"];
 // frames = [{t, lm, w}], hits = [{ t: שיא, kind, t0, t1 }] (t0/t1 = תחילת היציאה וסוף החזרה, אם נמדדו)
 export function analyzeChin(frames, hits, W, H) {
   const P = []; for (const f of frames) { const p = headPitch(f.w, f.lm, W, H); if (p != null) P.push({ t: f.t, p }); }
@@ -47,11 +48,11 @@ export function analyzeChin(frames, hits, W, H) {
   const base = pct(P.map((x) => x.s), CHIN.base), per = [];
   for (const h of hits) {
     const t0 = h.t0 ?? h.t - 250, t1 = h.t1 ?? h.t + 250, a = t0 + 0.4 * (h.t - t0), F = P.filter((x) => x.t >= t0 - 100 && x.t <= t1 + 100);
-    if (F.length < 5) { per.push({ t: h.t, kind: h.kind, up: null }); continue; }
+    if (F.length < 5) { per.push({ t: h.t, k: h.k, kind: h.kind, up: null }); continue; }
     const mx = F.reduce((m, x) => (x.s > m.s ? x : m)), raw = mx.s - base, up = Math.round(raw), lim = CHIN.lim[h.kind][0], ph = (t) => (t < a ? 0 : t <= h.t + 60 ? 1 : 2);
     const first = F.find((x) => x.s - base >= lim); // הרגע שבו עבר את הסף הראשון = השלב שבו הסנטר התחיל לעלות
     const by = [0, 1, 2].map((k) => { const q = F.filter((x) => ph(x.t) === k); return q.length ? Math.round(Math.max(...q.map((x) => x.s)) - base) : null; });
-    per.push({ t: h.t, kind: h.kind, up, lv: level(raw, h.kind), phase: first ? ph(first.t) : null, by, at: mx.t });
+    per.push({ t: h.t, k: h.k, kind: h.kind, up, phAt: ph(mx.t), lv: level(raw, h.kind), phase: first ? ph(first.t) : null, by, at: mx.t });
   }
   const M = per.filter((x) => x.up != null), bad = M.filter((x) => x.lv > 0), n = [0, 1, 2].map((k) => bad.filter((x) => x.phase === k).length);
   return { base: Math.round(base), of: M.length, ok: M.length - bad.length, high: M.filter((x) => x.lv === 2).length, avg: M.length ? Math.round(M.reduce((s, x) => s + x.up, 0) / M.length) : null, max: M.length ? Math.max(...M.map((x) => x.up)) : null, phases: n, per };
@@ -61,5 +62,14 @@ export function chinLines(c) {
   const L = [`🙂 סנטר: ${c.ok} מתוך ${c.of} מכות תקין · עלה בממוצע ${c.avg}°, הכי הרבה ${c.max}°`], bad = c.of - c.ok, k = c.phases.indexOf(Math.max(...c.phases));
   if (bad >= 4 && c.phases[k] >= bad / 2) L.push(`💡 כשהוא עולה, זה בדרך כלל ${PHASE[k]} (${c.phases[k]} מתוך ${bad})`);
   return L;
+}
+// לכל סוג מכה שבו הסנטר עלה: המכה הכי גבוהה שיש לה צילום. shots = [{ t, up, cv }] שצולמו בזמן הסט
+export function worstShots(c, shots) {
+  if (!c) return [];
+  return [...new Set(c.per.map((x) => x.k))].flatMap((k) => {
+    const M = c.per.filter((x) => x.k === k && x.up != null), bad = M.filter((x) => x.lv > 0).sort((a, b) => b.up - a.up);
+    for (const x of bad) { const s = shots.filter((s) => Math.abs(s.t - x.at) <= 300).sort((a, b) => Math.abs(a.t - x.at) - Math.abs(b.t - x.at))[0]; if (s) return [{ k, up: x.up, lv: x.lv, ph: x.phAt, cv: s.cv }]; }
+    return [];
+  });
 }
 export const chinMeta = (c) => c && { ...c, per: c.per.map((x) => [x.t, x.up, x.lv ?? null, x.phase ?? null, x.by ?? null]) };
