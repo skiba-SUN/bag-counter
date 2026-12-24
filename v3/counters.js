@@ -419,3 +419,20 @@ export class ChinWatch {
     return false;
   }
 }
+
+// הרגל הקדמית (עדן 24.12.2026): האם הרגל שאמורה להיות מקדימה לפי העמידה שנבחרה באמת מקדימה, ביחס לכיוון שהגוף פונה אליו.
+// בסטים של עדן היא מקדימה ב-80%-100% מהזמן. הפוך בבירור לאורך 12 שניות = העמידה שנבחרה לא נכונה, או שהזיהוי החליף בין ימין לשמאל
+export class LeadFoot {
+  constructor(lead) { this.a = lead === "L" ? 27 : 28; this.b = lead === "L" ? 28 : 27; this.buf = []; this.wrong = false; }
+  update(lm, w, now) {
+    if (this.buf.length && now - this.buf.at(-1)[0] > 1500) { this.buf = []; this.wrong = false; } // הרגליים לא נראו: מתחילים מחדש
+    if (vis(lm, 27) < 0.6 || vis(lm, 28) < 0.6) return this.wrong;
+    if (this.buf.length && now - this.buf.at(-1)[0] < 100) return this.wrong;
+    const th = Math.atan2(w[24].z - w[23].z, w[23].x - w[24].x), f = (p) => -(p.x * Math.sin(th) + p.z * Math.cos(th));
+    this.buf.push([now, f(w[this.a]) - f(w[this.b])]);
+    while (now - this.buf[0][0] > 12000) this.buf.shift();
+    if (now - this.buf[0][0] < 9600) return this.wrong; // 12 שנ׳ וסף 0.12: 0 התראות שווא ב-25 סטים, ועמידה הפוכה נתפסת ב-23 (qa/leadfoot.mjs)
+    const m = median(this.buf.map((x) => x[1]));
+    return (this.wrong = m < (this.wrong ? -0.05 : -0.12));
+  }
+}

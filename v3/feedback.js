@@ -55,6 +55,7 @@ export function analyzeSet(frames, hits, arm, W, H, opts = {}) {
     if (ip < 0) return;
     const win = (t0, t1) => F.filter((x) => x.t >= t0 && x.t <= t1);
     const pre = win(Math.max(a0, F[ip].t - o.look), F[ip].t), post = win(F[ip].t, Math.min(a1, F[ip].t + o.look));
+    st.tp = F[ip].t; // השיא שנמדד, לא רגע הספירה
     const pk = F[ip].d, b0 = Math.min(...pre.map((x) => x.d)), b1 = Math.min(...post.map((x) => x.d));
     st.amp = +(pk - b0).toFixed(2);
     // נקודת חצייה עם אינטרפולציה בין פריימים
