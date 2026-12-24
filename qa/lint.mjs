@@ -16,5 +16,5 @@ process.exit(bad ? 1 : 0);
 import { execFileSync } from "node:child_process"; import os from "node:os"; import path from "node:path"; import fsx from "node:fs"; import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), tmp = path.join(os.tmpdir(), "bag_lint_index.mjs");
 fsx.writeFileSync(tmp, /<script type="module">([\s\S]*?)<\/script>/.exec(fsx.readFileSync(path.join(root, "index.html"), "utf8"))[1]);
-for (const f of [tmp, ...["counters.js", "feedback.js", "guide.js", "strike.js", "strike_net.js"].map((x) => path.join(root, x))]) try { execFileSync(process.execPath, ["--check", "--input-type=module"], { input: fsx.readFileSync(f), stdio: ["pipe", "pipe", "pipe"] }); } catch (e) { console.log("❌ לא נטען:", path.basename(f), String(e.stderr).split("\n").slice(0, 5).join(" ")); process.exitCode = 1; }
+for (const f of [tmp, ...["counters.js", "feedback.js", "chin.js", "guide.js", "strike.js", "strike_net.js"].map((x) => path.join(root, x))]) try { execFileSync(process.execPath, ["--check", "--input-type=module"], { input: fsx.readFileSync(f), stdio: ["pipe", "pipe", "pipe"] }); } catch (e) { console.log("❌ לא נטען:", path.basename(f), String(e.stderr).split("\n").slice(0, 5).join(" ")); process.exitCode = 1; }
 if (!process.exitCode) console.log("✅ כל הקבצים נטענים");
