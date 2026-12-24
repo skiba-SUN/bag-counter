@@ -239,7 +239,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 5.3;
+const VER = 5.4;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, PHASE, kindOf, level } from "./chin.js"; // מד סנטר במעלות
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
@@ -440,7 +440,7 @@ function setState(prev, guided = false) { // guided: סט מודרך, תמיד �
   return { phase: prev && (prev.bodyOk || STRAIGHT_K.has(S.strike)) ? "guard" : "frame", okSince: 0, guardSince: 0, lastSeen: 0, lastNag: prev ? now : 0, lastWhy: "", lastTurn: now, cdStart: 0, cdSaid: -1,
     count: 0, flash: 0, t0: 0, tC: now, tEnd: 0, learnStart: 0,
     arm: ARM[trackedArm()], log: [], raw: [], lastVT: prev ? prev.lastVT : -1, lm: prev ? prev.lm : null, bodyOk: false, shown: false, trk: prev ? prev.trk : new Tracker(), same: true, lostSaid: false, rejects: 0,
-    knn, learnQ, prof: null, cal: learnQ.length ? newCal() : null, ctr: null, learned: false, chin: new ChinWatch(), chinSaid: 0, gauge: new ChinGauge(), shots: [], ring: [], pool: [], shot0: null, chinPics: [], foot: new LeadFoot(S.stance === "orth" ? "L" : "R"), learnedProf: prev ? prev.learnedProf : {},
+    knn, learnQ, prof: null, cal: learnQ.length ? newCal() : null, ctr: null, learned: false, chin: new ChinWatch(), chinSaid: 0, gauge: new ChinGauge(), shots: [], ring: [], pool: [], ft: [], shot0: null, chinPics: [], foot: new LeadFoot(S.stance === "orth" ? "L" : "R"), learnedProf: prev ? prev.learnedProf : {},
     chain: prev ? prev.chain : { sets: [], done: [] }, menu: null };
 }
 
@@ -464,11 +464,12 @@ function loop() {
   if (video.readyState >= 2 && video.currentTime !== R.lastVT) {
     R.lastVT = video.currentTime;
     let res = null;
-    try { res = landmarker.detectForVideo(video, now); } catch (e) { console.warn(e); }
-    step(res, now);
+    const p0 = performance.now(); try { res = landmarker.detectForVideo(video, now); } catch (e) { console.warn(e); }
+    const p1 = performance.now(); step(res, now);
+    if (R?.phase === "go") { const P = (R.perf ||= { n: 0, det: 0, rest: 0, draw: 0, draws: 0 }); P.n++; P.det += p1 - p0; P.rest += performance.now() - p1; } // כמה זמן לוקח פריים: 24.12 הקצב ירד מ-60 ל-32 ולא היה איך לדעת למה
     syncPoses();
   }
-  draw(now);
+  const d0 = performance.now(); draw(now); if (R?.phase === "go" && R.perf) { R.perf.draw += performance.now() - d0; R.perf.draws++; R.perf.t0 ||= now; R.perf.t1 = now; }
   requestAnimationFrame(loop);
 }
 
@@ -746,10 +747,11 @@ function headCrop(lm, b, to) { // ישר מהמצלמה, בלי הקווים ו�
 function chinShot(lm, b, now) {
   const G = R.gauge, t = Math.round(now - R.tC);
   if (!G.last.length || R.guide?.run.cur?.chin) { R.pool.push(...R.ring.splice(0).map((x) => x.cv)); return; } // הפנים מוסתרות, או הרמה מכוונת בסוף הסט המודרך
-  R.ring.push({ t, g: inGuard(lm, b.torso), cv: headCrop(lm, b, R.pool.pop()) });
+  R.ft.push(t); if (R.ft.length > 3) R.ft.shift();
+  if (!R.ring.length || t - R.ring.at(-1).t >= 30) R.ring.push({ t, g: inGuard(lm, b.torso), cv: headCrop(lm, b, R.pool.pop()) }); // לא יותר מ-33 בשנייה: כל חיתוך עולה זמן, וקצב הזיהוי חשוב יותר
   if (R.ring.length > 5) R.pool.push(R.ring.shift().cv);
   if (G.up == null || R.ring.length < 3) return;
-  const mid = R.ring[R.ring.length >> 1], up = G.setUp, take = (into) => { const c = into.cv; into.cv = mid.cv; mid.cv = c || headCrop(lm, b); into.t = mid.t; into.up = up; return into; }; // מחליפים תמונות במקום להעתיק
+  const mid = R.ring.reduce((a, x) => (Math.abs(x.t - R.ft[0]) < Math.abs(a.t - R.ft[0]) ? x : a)), up = G.setUp, take = (into) => { if (into.t === mid.t) { into.up = up; return into; } const c = into.cv; into.cv = mid.cv; mid.cv = c || headCrop(lm, b); into.t = mid.t; into.up = up; return into; }; // מחליפים תמונות במקום להעתיק
   if (Math.abs(up) < 3 && mid.g && (!R.shot0 || Math.abs(up) < Math.abs(R.shot0.up) - 0.3)) { R.shot0 = take(R.shot0 || {}); return; }
   if (up < SHOT.from) return;
   const k = calledK(), near = R.shots.find((x) => Math.abs(x.t - mid.t) < 300);
@@ -842,6 +844,7 @@ async function closeSet() {
   try { R.chinPics = worstShots(R.chinFb, R.shots).map((p) => ({ ...p, base: R.shot0?.cv })); } catch (e) { console.warn("chin pics", e); }
   R.shots = []; R.ring = []; R.pool = []; // משחרר זיכרון: נשארים רק הצילומים שנבחרו
   try { meta.chinPics = R.chinPics.map((p) => ({ k: p.k, up: p.up, lv: p.lv, ph: p.ph, img: p.cv.toDataURL("image/jpeg", 0.8), base: p.base?.toDataURL("image/jpeg", 0.8) })); } catch (e) { console.warn("chin pics", e); } // בתוך קובץ הנתונים: השרת מקבל רק mp4, webm ו-json
+  if (R.perf?.n) meta.perf = { n: R.perf.n, detMs: +(R.perf.det / R.perf.n).toFixed(1), restMs: +(R.perf.rest / R.perf.n).toFixed(1), drawMs: +(R.perf.draw / (R.perf.draws || 1)).toFixed(1), fps: Math.round((1000 * R.perf.n) / (R.perf.t1 - R.perf.t0 || 1)), screenFps: Math.round((1000 * R.perf.draws) / (R.perf.t1 - R.perf.t0 || 1)), cam: stream?.getVideoTracks()[0]?.getSettings?.().frameRate ?? null };
   meta.chin = chinMeta(R.chinFb); meta.footWrong = !!R.footWarned; // האם האזהרה על הרגל הופיעה מתישהו בסט
   meta.feedback = fbMeta(R.fb);
   if (R.guide) meta.guide = { idx: R.guide.i + 1, of: R.guide.parts.length, ...R.guide.run.meta(R.tC), chinAt: R.guide.chinAt }; // מה נאמר ומתי: ספירת אמת
@@ -869,7 +872,7 @@ function coachBegin(now) {
   const C = R.coach, lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
   C.pool = coachCalls();
   C.ctrs = Object.fromEntries([...new Set(C.pool.flat())].map((k) => { const arm = ARM[STRIKES[k] === "lead" ? lead : rear];
-    const c = STRAIGHT_K.has(k) ? new StraightCounter(arm) : new BentCounter(arm, /hook/.test(k) ? "hook" : "upper"); c.start(now); return [k, c]; }));
+    const c = STRAIGHT_K.has(k) ? new StraightCounter(arm) : new BentCounter(arm, kindOf(k)); c.start(now); return [k, c]; }));
   R.ctr = C.ctrs[S.strike] || Object.values(C.ctrs)[0]; // בשביל הציור והלוג
   R.arm = R.ctr.arm; // היד שחייבת להיראות בפריים היא יד שהמאמן קורא לה, לא היד של המכה שנבחרה למעלה
   C.nextAt = now + 1500;

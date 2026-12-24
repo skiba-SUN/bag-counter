@@ -7,7 +7,7 @@ import { labelled } from "./labels.mjs";
 const folds = JSON.parse(fs.readFileSync(process.argv[3], "utf8")), tot = {}, V = JSON.parse(process.env.BENT || "{}");
 for (const { set, m, arm: main, hits: allHits, ignore, end } of labelled(process.argv[2])) for (const arm of new Set([main, ...allHits.map((h) => h.arm)])) for (const kind of ["hook", "upper"]) {
   if (!folds[set]) throw new Error("אין מודל שלא ראה את " + set + ": להריץ שוב strike_rows ו-strike_train");
-  const hits = allHits.filter((h) => h.arm === arm), fr = [...gated(loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"), ARM[arm], m.video.w, m.video.h)], line = [];
+  const hits = allHits.filter((h) => h.arm === arm), fr = [...gated(loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"), ARM[arm], m.video.w, m.video.h)].filter(((last) => ({ f }) => !process.env.HALF || (f.t - last >= 28 && ((last = f.t), true)))(-1e9)), line = []; // HALF=1: חצי מהפריימים, כמו טלפון ב-30 לשנייה
   for (const [nm, c] of [["4.9", new CycleCounter(ARM[arm], kind)], ["5.0", Object.assign(new BentCounter(ARM[arm], kind, {}, folds[set]), V)]]) {
     c.start(fr[0].f.t); const D = [];
     for (const { f, b } of fr) if (c.update(f.w, f.t, vis(f.lm, 27) > 0.5 && vis(f.lm, 28) > 0.5, guardArm(f.lm, ARM[arm][2], b.torso, m.video.w, m.video.h))) D.push(c.hitT);
