@@ -43,7 +43,7 @@ export class MotionNet {
     if (s < th || top(i + 1) > s || top(i + 2) > s || top(i - 1) > s || P[i].t - this.last < 300) return null;
     if (!this.V.some(([t, v]) => Math.abs(t - P[i].t) < 150 && v >= 0.3)) return null; // 6.7: היד נבדקת ברגע המכה. עד 6.6 ברגע האישור, 0.3 שנ' אחרי, כשהיא כבר חזרה והוסתרה: 8 מכות מ-150 נזרקו
     const kind = q(i).indexOf(s) + 1;
-    if (P[i].t - this.last < 480 && kind === this.lastKind && this.lo > 0.15) { this.last = P[i].t; return null; } // עדיין אותה מכה, גם בדרך חזרה. // אפרקט איטי נתן שני שיאים (25.12: 4 נספרו כ-6). מכה חדשה מאותו סוג = הזיהוי ירד באמת ביניהן
+    if (P[i].t - this.last < 480 && kind === this.lastKind && this.lo > (kind === 1 ? 0.4 : 0.15)) { this.last = P[i].t; return null; } // עדיין אותה מכה, גם בדרך חזרה. // אפרקט איטי נתן שני שיאים (25.12: 4 נספרו כ-6). מכה חדשה מאותו סוג = הזיהוי ירד באמת ביניהן
     this.last = P[i].t; this.lastKind = kind; this.lo = 1; return { t: P[i].t, kind: TK[kind], p: s };
   }
 }
