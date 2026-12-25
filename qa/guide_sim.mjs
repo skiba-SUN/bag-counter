@@ -8,16 +8,18 @@ for (const k in TEXT) ok(clips[k] === TEXT[k] && fs.existsSync(new URL(`../audio
 const base = Array(33).fill(0).map(() => ({ x: 0, y: 0, z: 0 }));
 Object.assign(base, { 11: { x: .18, y: -.5, z: 0 }, 12: { x: -.18, y: -.5, z: 0 }, 13: { x: .2, y: -.25, z: -.05 }, 14: { x: -.2, y: -.25, z: -.05 }, 15: { x: .1, y: -.5, z: -.15 }, 16: { x: -.1, y: -.5, z: -.15 }, 23: { x: .1, y: 0, z: 0 }, 24: { x: -.1, y: 0, z: 0 } });
 const armOf = (k) => ARM[["jab", "lhook", "lupper"].includes(k) ? "L" : "R"];
-function run(part, { react = () => 1300, guard = () => true, net = true, as = (k) => k, cutAt = null } = {}) {
-  let face = 0, now = 0, hit = null, n = 0, act = null; const said = [], names = [], beeps = [], g = new GuideRun(part, armOf, { say: (k) => { said.push(k); return 1500; }, cue: (k) => { names.push([k, now]); return 700; }, seen: (o) => beeps.push(o) });
+function run(part, { react = () => 1300, guard = () => true, net = true, as = (k) => k, cutAt = null, cut2 = null, drop = 0 } = {}) {
+  let face = 0, now = 0, hit = null, n = 0, act = null, cq = [], cNext = 0; const said = [], names = [], beeps = [], g = new GuideRun(part, armOf, { say: (k) => { said.push(k); return 1500; }, cue: (k) => { names.push([k, now]); return 700; }, seen: (o) => beeps.push(o) });
   g.begin(0);
   for (; !g.done && now < 400000; now += 33) {
     const w = base.map((p) => ({ ...p })); for (const p of [w[15], w[16]]) { p.x += (Math.random() - .5) * .02; p.y += (Math.random() - .5) * .02; }
-    if (cutAt && !g.wasCut && cutAt(g)) { g.wasCut = true; hit = act = null; g.resume(now); } // הפסקה והמשך: השעון עמד, אז הזמן לא קפץ
+    if (cutAt && !g.wasCut && cutAt(g)) { g.wasCut = true; hit = act = null; g.resume(now); } else if (g.wasCut && cut2 && !g.wasCut2 && cut2(g)) { g.wasCut2 = true; hit = act = null; g.resume(now); } // הפסקה והמשך: השעון עמד, אז הזמן לא קפץ
     const c = g.cur; if (c?.k && c !== act) { act = c; const d = react(n++); hit = d == null ? null : { t: now + d, w: armOf(c.k)[2], k: c.k }; } else if (c?.burst && hit && now > hit.t + 900) { const d = react(n++); hit = d == null ? hit : { t: now + 100, w: hit.w, k: hit.k }; } // ברצף: ממשיך בקצב שלו, בלי שקוראים לו
     if (hit && now >= hit.t && now < hit.t + 400) { const f = Math.sin(Math.PI * (now - hit.t) / 400); w[hit.w].y += .3 * f; w[hit.w].z -= .25 * f; }
     const F = g.cur?.face ?? face; face = F; const q = ((F || 0) * Math.PI) / 180, turned = w.map((p) => ({ x: p.x * Math.cos(q) - p.z * Math.sin(q), y: p.y, z: p.z * Math.cos(q) + p.x * -Math.sin(q) })); // המתאמן מסתובב לזווית שביקשו
-    const nh = net && hit && !hit.sent && now > hit.t + 500 ? [{ arm: hit.w, t: hit.t + 200, k: as(hit.k) }] : []; if (nh.length) hit.sent = true; // כמו הרשת בטלפון: המכה מדווחת 0.3 שנ׳ אחרי השיא
+    if (c?.combo && !cq.length && now > cNext) { c.combo.slice(0, drop || 9).forEach((k, i) => cq.push({ arm: armOf(k)[2], t: now + 200 + i * 350, k: as(k) })); cNext = now + 200 + c.combo.length * 350 + 1500; } // קומבינציה כל שנייה וחצי
+    const due = cq.filter((x) => now > x.t + 300); cq = cq.filter((x) => now <= x.t + 300);
+    const nh = due.length ? due : net && hit && !hit.sent && now > hit.t + 500 ? [{ arm: hit.w, t: hit.t + 200, k: as(hit.k) }] : []; if (nh.length && hit) hit.sent = true; // כמו הרשת בטלפון: המכה מדווחת 0.3 שנ׳ אחרי השיא
     g.update(turned, now, guard(now), false, () => true, false, net ? nh : null);
   }
   // חוקי הקול של עדן: שם מכה נאמר רק כשהיא שונה מהקודמת, ובאותה מכה ברצף רק צפצופים
@@ -25,7 +27,7 @@ function run(part, { react = () => 1300, guard = () => true, net = true, as = (k
   if (!cutAt) ok(names.length <= want + again - bursts || names.length === 0, `${part.name}: שם של מכה נאמר ${names.length} פעמים, מותר ${want + again - bursts}`);
   return { g, said, names, beeps, sec: now / 1000, m: g.meta(0) };
 }
-for (const test of ["angles", "fast", "none", "chin", "go"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
+for (const test of ["angles", "fast", "none", "chin", "go", "combo"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
 for (const sides of [["rear", "lead"], ["rear"], ["lead"]]) {
   const P = program(sides); ok(P.length === sides.length * 3, "מספר חלקים"); ok(P.flatMap((p) => p.steps).filter((s) => s.chin).length === 1, "סנטר פעם אחת");
   P.forEach((p) => { const r = run(p); ok(r.g.done && r.g.ok === 12 && r.beeps.filter((x) => x === true).length === 12, `${p.name}: ${r.g.ok}/12`); if (!p.mix) ok(!r.names.length && r.sec < 35, `${p.name}: אותה מכה, אסור לחזור על השם (${r.names.length}) ואסור לעכב (${r.sec})`); console.log(p.name.padEnd(10), `${r.g.ok}/12`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
@@ -39,6 +41,13 @@ r = run(p0, { net: false }); ok(r.g.ok === 12, "בלי רשת: לפי תנועה
 r = run(p0, { as: () => "cross" }); ok(r.g.done && r.g.ok === 4 && r.beeps.filter((x) => x === false).length === 8, `מכה לא נכונה: צפצוף נמוך (${r.g.ok})`);
 r = run(program(["lead"], "go")[0], { react: () => -350 }); ok(r.g.done && r.g.ok === 0, `יציאה לפני "צא" לא נחשבת (${r.g.ok})`);
 r = run(program(["rear"], "go")[0], { react: () => 400 }); ok(r.g.ok === 18 && r.g.rt.every((x) => x > 500 && x < 700), "זמן תגובה: " + r.g.rt.slice(0, 3));
+r = run(program([], "combo")[1], { as: (k) => (k === "cross" ? "rhook" : k) }); ok(r.g.done && r.g.n === 15 && r.g.ok === 0 && r.beeps.every((x) => x === null), "קומבינציה שלא זוהתה במלואה: נספרת בצפצוף אמצעי, לא נתקעים");
+ok(run(program([], "combo")[0], {}).said.filter((x) => x === "g_cmb_12").length === 1, "שם הקומבינציה נאמר פעם אחת");
+r = run(program([], "combo")[2], { cutAt: (g) => g.cur?.combo && g.cur.reps.length === 2 && g.i > 3 }); ok(r.g.done && r.g.n === 15 && r.g.ok === 15 && r.m.calls.filter((c) => c.face != null).length === 4, `הפסקה בקומבינציה: ${r.g.ok}/15, ומבקשים שוב את הזווית`);
+ok(r.said.filter((x) => x === "g_cmb_1234").length === 2, "אחרי הפסקה מזכירים את הקומבינציה");
+r = run(program([], "combo")[1], { drop: 1 }); ok(r.g.done && r.sec < 120, `רואים רק מכה אחת מכל שלוש: לא נתקעים (${r.sec})`);
+r = run(program(["rear"], "angles")[1], { cutAt: (g) => g.cur?.k && g.n === 2, cut2: (g) => g.cur?.again }); ok(r.g.done && r.g.ok === 6 && r.g.n === 6, `שתי הפסקות ברצף: ${r.g.ok}/6 ${r.g.n}`);
+r = run(program([], "combo")[0], { net: false }); ok(r.g.done, "קומבינציה שאף מכה בה לא זוהתה: לא נתקעים");
 // הפסקה באמצע (עדן 25.12): ממשיכים מאותה נקודה, בלי לאבד ובלי לספור פעמיים, ואומרים שוב את שם המכה
 for (const [name, part, cut] of [["רצף", program(["rear"])[0], (g) => g.cur?.burst && g.cur.hits.length === 3], ["צא", program(["rear"], "go")[0], (g) => g.cur?.go && g.n === 7], ["בין קריאות", program(["rear"], "go")[0], (g) => !g.cur && g.n === 7], ["מתחלפות", p0, (g) => g.cur?.rep !== undefined || (g.cur?.k && g.n === 5)], ["זווית", program(["rear"], "angles")[1], (g) => g.cur?.k && g.n === 2], ["בלי מכות", program(["rear"], "none")[0], (g) => g.i === 2 && g.cur?.do]]) {
   r = run(part, { cutAt: cut }); const done = r.m.calls.filter((c) => c.k && !c.cut).length + r.m.calls.filter((c) => c.burst).reduce((n, c) => n + c.hits.length, 0);
