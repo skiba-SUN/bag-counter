@@ -10,6 +10,7 @@ export const yawOf = (w) => (Math.atan2(w[24].z - w[23].z, w[23].x - w[24].x) * 
 const all = {};
 for (const file of fs.readdirSync(dir).filter((f) => /^guided.*_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)).sort()) {
   const m = JSON.parse(fs.readFileSync(`${dir}/${file}`, "utf8")), lead = m.settings.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L", isLead = (k) => ["jab", "lhook", "lupper"].includes(k);
+  for (const c of m.guide.calls.filter((c) => c.burst)) console.log(`רצף ${c.burst}: ביקשנו ${c.n}, נתפסו ${c.hits.length}${c.other ? " · זוהו אחרות: " + c.other.map((x) => x[0]).join(",") : ""}${c.hidden ? " · יד מוסתרת" : ""}`);
   const fr = loadFrames(m).filter((f) => f.ph === "O"), calls = m.guide.calls.filter((c) => c.k);
   console.log(`\n## ${file} · גרסה ${m.ver} · נקראו ${calls.length}, נראו ${calls.filter((c) => c.ok).length}, חזרות ${calls.filter((c) => c.try > 1).length} · הסתיים: ${m.guide.done} · פריימים ${m.raw.length} · ${m.seconds} שנ׳`);
   for (const c of m.guide.calls.filter((c) => c.chin)) console.log("סנטר:", c.warned ? `התריע אחרי ${c.warned - c.t} מ"ש` : "לא התריע", "· התראות בכלל:", m.guide.chinAt.length);

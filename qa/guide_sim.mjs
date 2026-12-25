@@ -8,24 +8,34 @@ for (const k in TEXT) ok(clips[k] === TEXT[k] && fs.existsSync(new URL(`../audio
 const base = Array(33).fill(0).map(() => ({ x: 0, y: 0, z: 0 }));
 Object.assign(base, { 11: { x: .18, y: -.5, z: 0 }, 12: { x: -.18, y: -.5, z: 0 }, 13: { x: .2, y: -.25, z: -.05 }, 14: { x: -.2, y: -.25, z: -.05 }, 15: { x: .1, y: -.5, z: -.15 }, 16: { x: -.1, y: -.5, z: -.15 }, 23: { x: .1, y: 0, z: 0 }, 24: { x: -.1, y: 0, z: 0 } });
 const armOf = (k) => ARM[["jab", "lhook", "lupper"].includes(k) ? "L" : "R"];
-function run(part, { react = () => 1300, guard = () => true } = {}) {
-  let face = 0, now = 0, hit = null, n = 0; const said = [], g = new GuideRun(part, armOf, { say: (k) => { said.push(k); return 1500; }, cue: (k) => { const d = react(n++); hit = d == null ? null : { t: now + d, w: armOf(k)[2] }; }, seen: () => {} });
+function run(part, { react = () => 1300, guard = () => true, net = true, as = (k) => k } = {}) {
+  let face = 0, now = 0, hit = null, n = 0, act = null; const said = [], names = [], beeps = [], g = new GuideRun(part, armOf, { say: (k) => { said.push(k); return 1500; }, cue: (k) => { names.push([k, now]); return 700; }, seen: (o) => beeps.push(o) });
   g.begin(0);
   for (; !g.done && now < 400000; now += 33) {
     const w = base.map((p) => ({ ...p })); for (const p of [w[15], w[16]]) { p.x += (Math.random() - .5) * .02; p.y += (Math.random() - .5) * .02; }
+    const c = g.cur; if (c?.k && c !== act) { act = c; const d = react(n++); hit = d == null ? null : { t: now + d, w: armOf(c.k)[2], k: c.k }; } else if (c?.burst && hit && now > hit.t + 900) { const d = react(n++); hit = d == null ? hit : { t: now + 100, w: hit.w, k: hit.k }; } // ברצף: ממשיך בקצב שלו, בלי שקוראים לו
     if (hit && now >= hit.t && now < hit.t + 400) { const f = Math.sin(Math.PI * (now - hit.t) / 400); w[hit.w].y += .3 * f; w[hit.w].z -= .25 * f; }
     const F = g.cur?.face ?? face; face = F; const q = ((F || 0) * Math.PI) / 180, turned = w.map((p) => ({ x: p.x * Math.cos(q) - p.z * Math.sin(q), y: p.y, z: p.z * Math.cos(q) + p.x * -Math.sin(q) })); // המתאמן מסתובב לזווית שביקשו
-    g.update(turned, now, guard(now), false);
+    const nh = net && hit && !hit.sent && now > hit.t + 500 ? [{ arm: hit.w, t: hit.t + 200, k: as(hit.k) }] : []; if (nh.length) hit.sent = true; // כמו הרשת בטלפון: המכה מדווחת 0.3 שנ׳ אחרי השיא
+    g.update(turned, now, guard(now), false, () => true, false, net ? nh : null);
   }
-  return { g, said, sec: now / 1000, m: g.meta(0) };
+  // חוקי הקול של עדן: שם מכה נאמר רק כשהיא שונה מהקודמת, ובאותה מכה ברצף רק צפצופים
+  const seq = g.log.filter((c) => c.k || String(c.say).startsWith("name:")).map((c) => c.k || c.say.slice(5)), want = seq.filter((k, i) => k !== seq[i - 1]).length, again = said.filter((x) => x === "g_again").length, bursts = new Set(part.steps.filter((x) => x.burst).map((x) => x.burst)).size;
+  ok(names.length <= want + again - bursts || names.length === 0, `${part.name}: שם של מכה נאמר ${names.length} פעמים, מותר ${want + again - bursts}`);
+  return { g, said, names, beeps, sec: now / 1000, m: g.meta(0) };
 }
-for (const test of ["angles", "fast", "none", "chin"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
+for (const test of ["angles", "fast", "none", "chin", "go"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
 for (const sides of [["rear", "lead"], ["rear"], ["lead"]]) {
   const P = program(sides); ok(P.length === sides.length * 3, "מספר חלקים"); ok(P.flatMap((p) => p.steps).filter((s) => s.chin).length === 1, "סנטר פעם אחת");
-  P.forEach((p) => { const r = run(p); ok(r.g.done && r.g.ok === 12 && r.m.calls.filter((c) => c.k).length === 12, `${p.name}: ${r.g.ok}/12`); console.log(p.name.padEnd(10), `${r.g.ok}/12`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
+  P.forEach((p) => { const r = run(p); ok(r.g.done && r.g.ok === 12 && r.beeps.filter((x) => x === true).length === 12, `${p.name}: ${r.g.ok}/12`); if (!p.mix) ok(!r.names.length && r.sec < 35, `${p.name}: אותה מכה, אסור לחזור על השם (${r.names.length}) ואסור לעכב (${r.sec})`); console.log(p.name.padEnd(10), `${r.g.ok}/12`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
 }
-const p0 = program(["rear"])[0];
+const p0 = program(["rear"])[2]; // מתחלפות
 let r = run(p0, { react: (n) => (n === 2 ? null : 1300) }); ok(r.g.ok === 12 && r.m.calls.filter((c) => c.try === 2).length === 1, "פספוס אחד: חוזרים על הקריאה"); console.log("פספוס אחד", r.g.ok, r.sec);
 r = run(p0, { react: () => null }); ok(r.g.done && r.g.ok === 0 && r.g.n === 12, "לא זורק בכלל: מגיע לסוף"); console.log("לא זורק", r.g.n, r.sec);
-r = run(p0, { guard: () => false }); ok(r.g.done && r.g.ok === 12, "גארד לא מזוהה: ממשיך אחרי 10 שניות"); console.log("בלי גארד", r.g.ok, r.sec);
+r = run(p0, { guard: () => false }); ok(r.g.done && r.g.ok === 12 && r.sec < 60, "גארד לא מזוהה: לא מעכבים"); console.log("בלי גארד", r.g.ok, r.sec);
+r = run(program(["rear"])[0], { react: () => null }); ok(r.g.done && r.sec < 60, "רצף בלי מכות: לא נתקעים"); console.log("רצף בלי מכות", r.g.n, r.sec);
+r = run(p0, { net: false }); ok(r.g.ok === 12, "בלי רשת: לפי תנועה"); 
+r = run(p0, { as: () => "cross" }); ok(r.g.done && r.g.ok === 4 && r.beeps.filter((x) => x === false).length === 8, `מכה לא נכונה: צפצוף נמוך (${r.g.ok})`);
+r = run(program(["lead"], "go")[0], { react: () => -350 }); ok(r.g.done && r.g.ok === 0, `יציאה לפני "צא" לא נחשבת (${r.g.ok})`);
+r = run(program(["rear"], "go")[0], { react: () => 400 }); ok(r.g.ok === 18 && r.g.rt.every((x) => x > 500 && x < 700), "זמן תגובה: " + r.g.rt.slice(0, 3));
 console.log(bad ? `❌ ${bad} כשלים` : "✅ הכל עבר"); process.exit(bad ? 1 : 0);

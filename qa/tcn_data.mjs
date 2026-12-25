@@ -1,0 +1,35 @@
+// נתונים לרשת התנועה: פריימים בעולם (15 נקודות), חלונות אמת, וזיהויים של השיטות הקודמות להשוואה.
+// node qa/tcn_data.mjs <תיקיית נתונים> <out.json> [folds.json של strike_net]
+import fs from "fs";
+import { ARM, StraightCounter, CycleCounter, guardArm, vis } from "../counters.js";
+import { BentCounter } from "../strike.js";
+import { loadFrames, gated } from "./lib.mjs";
+const [dir, out, foldsF] = process.argv.slice(2), folds = foldsF ? JSON.parse(fs.readFileSync(foldsF, "utf8")) : {};
+const T = JSON.parse(fs.readFileSync(new URL("./truth.json", import.meta.url), "utf8")), KIND = { jab: "straight", cross: "straight", lhook: "hook", rhook: "hook", lupper: "upper", rupper: "upper" }, LEAD = ["jab", "lhook", "lupper"];
+export const PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 7, 8];
+const sets = [];
+for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)).sort()) {
+  const t = T[set], g = /^guided/.test(set), co = /^coach/.test(set); if (!t && !g && !co) continue;
+  const m = JSON.parse(fs.readFileSync(`${dir}/${set}`, "utf8")); if (!m.raw) continue;
+  const orth = m.settings.stance === "orth", side = (lead) => (orth === lead ? "L" : "R"), W = [], ignore = (t?.ignore || []).map(([a, b]) => [a * 1000, b * 1000]);
+  const fr = loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"); if (fr.length < 50) continue;
+  let end = 1e12;
+  if (t) { const arm = side(t.arm === "lead"), tol = (t.tol || 0.35) * 1000; for (const h of t.hits) W.push({ arm, kind: t.kind || "straight", n: 1, a: h * 1000 - tol, b: h * 1000 + tol, t: h * 1000 }); for (const k of ["hook", "upper"]) for (const h of T[`${k}check:${set}`]?.hits || []) W.push({ arm, kind: k, n: 1, a: h * 1000 - 800, b: h * 1000 + 800, t: h * 1000 }); }
+  const C = g ? m.guide.calls : co ? m.coach.calls : [], nx = (c) => C.find((x) => x.t > c.t)?.t ?? c.t + 6000;
+  if (g) for (const c of C) {
+    if (c.k) W.push({ arm: side(LEAD.includes(c.k)), kind: KIND[c.k], n: 1, a: c.t - 100, b: nx(c) - 100, call: true });
+    else if (c.do?.startsWith("fast:")) W.push({ arm: side(LEAD.includes(c.key)), kind: KIND[c.key], n: c.n, a: c.t + 800, b: nx(c), fast: true });
+    else if (c.burst) W.push({ arm: side(LEAD.includes(c.burst)), kind: KIND[c.burst], n: Math.max(c.n, c.hits.length), a: c.t - 300, b: c.end ?? nx(c), fast: true });
+    else if (c.do) W.push({ kind: "none", a: c.t, b: nx(c) });
+    else if (c.chin) end = c.t;
+  }
+  if (co) for (const c of C) for (const k of c.k) W.push({ arm: side(LEAD.includes(k)), kind: KIND[k], n: 1, a: c.t + 200, b: nx(c) + 200, coach: c.k.length });
+  const det = { "4.9": [], "5.6": [] };
+  for (const a of ["L", "R"]) for (const v of ["4.9", "5.6"]) for (const k of ["straight", "hook", "upper"]) {
+    const c = k === "straight" ? new StraightCounter(ARM[a], v === "4.9" ? { lift: 0.2 } : {}) : v === "4.9" ? new CycleCounter(ARM[a], k) : new BentCounter(ARM[a], k, {}, ...(folds[set] ? [folds[set]] : []));
+    c.start(fr[0].t);
+    for (const { f, b } of gated(fr, ARM[a], m.video.w, m.video.h)) if (c.update(f.w, f.t, vis(f.lm, 27) > 0.5 && vis(f.lm, 28) > 0.5, guardArm(f.lm, ARM[a][2], b.torso, m.video.w, m.video.h))) det[v].push([a, k, Math.round(c.hitT ?? f.t)]);
+  }
+  sets.push({ set, ver: m.ver, orth, W, ignore, end, det, t: fr.map((f) => f.t), w: fr.map((f) => PTS.flatMap((i) => [f.w[i].x, f.w[i].y, f.w[i].z].map((x) => +x.toFixed(4)))), v: fr.map((f) => PTS.map((i) => +f.lm[i].visibility.toFixed(2))) });
+}
+fs.writeFileSync(out, JSON.stringify(sets)); console.log(sets.length, "סטים", sets.map((s) => `${s.set.replace("_data", "")}:${s.W.length}`).join(" "));

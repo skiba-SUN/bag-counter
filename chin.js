@@ -33,8 +33,16 @@ export function headPitch(w, lm, W, H) { // מעלות, או null כשאי אפ�
   if (Math.abs(yaw) * D > CHIN.back) return null;
   return Math.atan2(y - n.y, Math.hypot(n.x - x, n.z - z)) * D + CHIN.bias * Math.sin(yaw) ** 2;
 }
+// מול המצלמה (גוף עד 30°) הזווית בתלת-ממד כמעט לא זזה: "גבוה" נתן אותו מספר כמו "קצת" (סט הסנטר, 25.12). שם מודדים בתמונה: כמה האף מעל קו האוזניים, באחוזי גו
+// בסט הסנטר: רגיל 9-, קצת 7-, גבוה 2-. בתמונות שעדן שפט רק 18 ("בוודאות") עוברת
+export function frontUp(w, lm, W, H) { // null = לא מול המצלמה
+  if (Math.abs(Math.atan2(w[24].z - w[23].z, w[23].x - w[24].x)) * D > 30) return null;
+  const P = (i) => [lm[i].x * W, lm[i].y * H], a = P(11), b = P(12), c = P(23), d = P(24), t = Math.hypot((a[0] + b[0] - c[0] - d[0]) / 2, (a[1] + b[1] - c[1] - d[1]) / 2) || 1;
+  return (100 * ((P(7)[1] + P(8)[1]) / 2 - P(0)[1])) / t;
+}
+const FRONT = { abs: -4, rise: 4.5 }, front = (v, base) => v != null && base != null && v > FRONT.abs && v - base > FRONT.rise;
 export class ChinGauge { // חי: up = כמה מעלות מעל הרגיל ב-20 השניות האחרונות
-  constructor() { this.buf = []; this.all = []; this.last = []; this.up = null; this.b = null; this.at = 0; }
+  constructor() { this.buf = []; this.all = []; this.fr = []; this.last = []; this.up = null; this.b = null; this.at = 0; }
   update(w, lm, now, W, H) {
     const p = headPitch(w, lm, W, H);
     if (p == null) { this.up = null; this.last = []; return null; }
@@ -43,21 +51,23 @@ export class ChinGauge { // חי: up = כמה מעלות מעל הרגיל ב-20
     while (now - this.buf[0][0] > 20000) this.buf.shift();
     if (this.buf.length < 15) return (this.up = null);
     if (this.b == null || now - this.at > 500) { this.at = now; this.b = pct(this.buf.map((x) => x[1]), CHIN.base); this.bs = pct(this.all, CHIN.base); }
-    const m = pct(this.last, 0.5); this.lv = level(m - this.b, m, shoulderGap(lm, W, H)); this.setUp = m - this.bs; // מול כל הסט, כמו בסיכום
+    const m = pct(this.last, 0.5); this.lv = level(m - this.b, m, shoulderGap(lm, W, H));
+    const f = frontUp(w, lm, W, H); if (f != null && this.fr.length < 6000) this.fr.push(f); if (this.fr.length > 60 && front(f, pct(this.fr.slice(-600), CHIN.base))) this.lv = 2; this.setUp = m - this.bs; // מול כל הסט, כמו בסיכום
     return (this.up = m - this.b);
   }
 }
 export const PHASE = ["ביציאה למכה", "באמצע המכה, סביב השיא", "בחזרה מהמכה"];
 // frames = [{t, lm, w}], hits = [{ t: שיא, kind, t0, t1 }] (t0/t1 = תחילת היציאה וסוף החזרה, אם נמדדו)
 export function analyzeChin(frames, hits, W, H) {
-  const P = []; for (const f of frames) { const p = headPitch(f.w, f.lm, W, H); if (p != null) P.push({ t: f.t, p, sh: shoulderGap(f.lm, W, H) }); }
+  const P = []; for (const f of frames) { const p = headPitch(f.w, f.lm, W, H); if (p != null) P.push({ t: f.t, p, sh: shoulderGap(f.lm, W, H), fv: frontUp(f.w, f.lm, W, H) }); }
+  const fb = pct(P.map((x) => x.fv).filter((x) => x != null), CHIN.base);
   P.forEach((x, i) => { x.s = pct(P.slice(Math.max(0, i - 8), i + 9).filter((y) => Math.abs(y.t - x.t) < 85).map((y) => y.p), 0.5); });
   if (P.length < 30) return null;
   const base = pct(P.map((x) => x.s), CHIN.base), per = [];
   for (const h of hits) {
     const t0 = h.t0 ?? h.t - 250, t1 = h.t1 ?? h.t + 250, a = t0 + 0.4 * (h.t - t0), F = P.filter((x) => x.t >= t0 - 100 && x.t <= t1 + 100);
     if (F.length < 5) { per.push({ t: h.t, k: h.k, kind: h.kind, up: null }); continue; }
-    F.forEach((x) => (x.lv = level(x.s - base, x.s, x.sh)));
+    F.forEach((x) => (x.lv = front(x.fv, fb) ? 2 : level(x.s - base, x.s, x.sh)));
     const mx = F.reduce((m, x) => (x.lv > m.lv || (x.lv === m.lv && x.s > m.s) ? x : m)), raw = mx.s - base, up = Math.round(raw), ph = (t) => (t < a ? 0 : t <= h.t + 60 ? 1 : 2);
     const first = F.find((x) => x.lv > 0); // הרגע שבו עבר את הסף הראשון = השלב שבו הסנטר התחיל לעלות
     const by = [0, 1, 2].map((k) => { const q = F.filter((x) => ph(x.t) === k); return q.length ? Math.round(Math.max(...q.map((x) => x.s)) - base) : null; });
