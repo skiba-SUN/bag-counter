@@ -343,7 +343,7 @@
 <canvas id="rc"></canvas>
 
 <script type="module">
-const VER = 6.8, APP = "בודקים 4.2"; // VER = מנוע הזיהוי
+const VER = 6.9, APP = "בודקים 4.2"; // VER = מנוע הזיהוי
 import { join, account, user, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { drawCard, makeCutter, score, scoreText, fastest, blobOf, loadAssets } from "./card.js";
@@ -357,7 +357,7 @@ import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנ
 import { TCN } from "./tcn_net.js";
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
 import { GuideRun, program, TEXT } from "./guide.js"; // סט מודרך
-import { FreeRun } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
+import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -920,6 +920,8 @@ function draw(now) {
   if (R.fresh) { R.fresh = false; const on = rec?.state === "recording"; if (on) drawClean(); if (R.phase === "go" && !PA) grab(now, on); } // רק כשיש תמונה חדשה מהמצלמה: הקצב חשוב לזיהוי
   hudFrame(now);
 }
+const BR = { acc: "#4AAAE1", red: "#E0342B", txt: "#ECE8E0", cell: "#1b1e21" }; // המותג על הקנבס
+const MARK = new Image(); MARK.src = "img/mark.png"; document.fonts?.load("800 40px Assistant"); // נטען מראש, כי הקנבס לא מחכה לפונט
 const MENU_Q = { more: "להמשיך?", where: "לאן ממשיכים?", sideEnd: "סיימת את היד", repeat: "על מה לחזור?" };
 // מד הסנטר: כמה מעלות הוא מעל המקום הרגיל. ירוק = תקין למכה הזו, צהוב = עולה קצת, אדום = גבוה
 // צילומי הסנטר (עדן 24.12.2026): בזמן הסט שומרים את הראש ברגעים שבהם הוא עולה, ותמונה אחת של הראש הרגיל. בסוף מוצג צילום אחד לכל סוג מכה
@@ -1209,9 +1211,19 @@ function gCue(k, tag) {
   speak(key, TEXT[key] || STRIKE_NAME[k]); return clipMs(key, STRIKE_NAME[k]);
 }
 const gTell = (keys, interrupt = true) => keys.reduce((ms, k, i) => { const st = STRIKES[k], key = st ? "call_" + learnClip(k).replace("learn_", "") : k, t = st ? STRIKE_NAME[k] : TEXT[k]; speak(key, t, interrupt && !i); return ms + spokenMs(key, t) + 120; }, 0);
-function freeMenu(m) { R.menu = m && { ...m, text: TEXT[m.full], at: clk(), said: clk(), g: null, gSince: 0, armed: false }; }
+const ear = new Ear();
+function freeMenu(m) { R.menu = m && { ...m, text: TEXT[m.full], opts: m.opts.map((o) => ({ ...o, act: "free" })), at: clk(), said: clk(), g: null, gSince: 0, armed: false }; ear.mark(); }
+const freePick = (v, how) => { const ok = R.guide.run.answer(v, clk()) !== false; vl("pick", `free:${v}:${how}${ok ? "" : ":no"}`); ear.mark(); return ok; };
+let earLater = 0;
+function freeVoice(e) { // בתרגול החופשי: צדקת / טעית / עוד פעם / תמשיך / אחורה / סיום
+  clearTimeout(earLater); if (!R?.guide?.run.p.free || R.phase !== "go" || PA) { ear.hear(e.results); return ear.mark(); } // מה שנאמר בהפסקה לא פקודה
+  const left = Math.max(actx ? curEnd + 0.2 - actx.currentTime : 0, 0); if (left) { earLater = setTimeout(() => freeVoice(e), left * 1000 + 30); return; } // האפליקציה מדברת: בודקים כשהיא מסיימת, ולא זורקים תשובה מהירה
+  const W = Ear.own(ear.hear(e.results), R.menu?.text || ""); if (!W.length) return;
+  const t = W.join(" "); if (/עצור|סטופ|סיום|מסיימים|\bstop\b/i.test(t)) { ear.mark(); stop(); return speak("stopped", T("עצרתי", "stopped")); } if (/פאוזה/.test(t)) { ear.mark(); return pause(); }
+  const v = freeWord(W, R.menu ? (R.menu.kind === "right" ? ["yes", "no"] : ["again", "new", "back"]) : ["back"]); if (v && freePick(v, "voice")) beep(990, 120);
+}
 function gRun(part, prev) {
-  if (part.free) return new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { if (ok) { R.count++; R.flash = clk(); hudHit(); } beep(ok ? 1200 : 660, ok ? 70 : 150); } });
+  if (part.free) return new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) { R.flash = clk(); hudHit(); } beep(ok === true ? 1200 : ok === "undo" ? 440 : 660, ok === true ? 70 : 150); } });
   const lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
   return new GuideRun(part, (k) => ARM[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = clk(); hudHit(); } beep(ok ? 1200 : 300, ok ? 70 : 120); } });
 }
@@ -1423,7 +1435,7 @@ function openMenu(kind) {
   speak(key, text);
 }
 function pick(o) {
-  if (o?.act === "free") { if (!R?.menu) return; vl("pick", "free:" + o.v); return R.guide.run.answer(o.v, clk()); }
+  if (o?.act === "free") return R?.menu && freePick(o.v, "hand");
   if (!o || !R || (R.phase !== "menu" && o.act !== "strike")) return;
   vl("pick", o.act + (o.k ? ":" + o.k : ""));
   if (o.act === "where") return openMenu("where");
@@ -1438,13 +1450,13 @@ function pick(o) {
 function menuStep(lm, b, now) {
   const m = R.menu;
   if (now - m.said > 20000) { m.said = now; speak(m.full || m.key, m.text); } // אין תשובה: שואלים שוב
-  if (!lm || !R.same || now - m.at < (m.full ? 300 : 1500)) { m.g = null; return; }
+  if (!lm || !R.same || now - m.at < (m.opts[0].act === "free" ? 300 : 1500)) { m.g = null; return; }
   const top = lm[0].y - 0.35 * (b.torso / cv.height), up = (i) => (lm[i].visibility ?? 1) > 0.5 && lm[i].y < top;
-  const L = up(15), Rt = up(16), one = m.opts[0].g === "1", g = L && Rt ? "B" : L ? (one ? "1" : "L") : Rt ? (one ? "1" : "R") : null;
+  const L = up(15), Rt = up(16), one = m.opts[0].g === "1", x = L && Rt && m.back && (lm[15].x - lm[16].x) * (lm[11].x - lm[12].x) < 0 && Math.abs(lm[15].x - lm[16].x) * cv.width > 0.12 * b.torso, g = x ? "X" : L && Rt ? "B" : L ? (one ? "1" : "L") : Rt ? (one ? "1" : "R") : null;
   if (!g) m.armed = true; // יד שנשארה למעלה מהתפריט הקודם לא בוחרת: קודם מורידים
   if (!m.armed) return;
   if (g !== m.g) { m.g = g; m.gSince = now; return; }
-  const o = g && m.opts.find((x) => x.g === g);
+  const o = g === "X" ? { act: "free", v: "back" } : g && m.opts.find((x) => x.g === g);
   if (o && now - m.gSince > 900) { beep(990, 120); m.g = null; pick(o); }
 }
 function endTraining() {
@@ -1586,9 +1598,11 @@ function startVoiceCmds() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!S.vcmd || !SR || recog) return;
   recog = new SR(); recog.lang = "he-IL"; recog.continuous = true; recog.interimResults = true;
-  recog.onstart = () => { vl("start"); paintMic(true); };
+  recog.onstart = () => { ear.reset(); vl("start"); paintMic(true); };
   let lastCmd = 0;
   recog.onresult = (e) => {
+    if (R?.guide?.run.p.free && R.phase === "go" && !PA) { vl("heard", [...e.results].slice(e.resultIndex).map((r) => r[0].transcript).join(" ").trim()); return freeVoice(e); }
+    if (R?.guide?.run.p.free) { ear.hear(e.results); ear.mark(); }
     let t = ""; for (let k = e.resultIndex; k < e.results.length; k++) t += e.results[k][0].transcript + " ";
     vl("heard", t.trim());
     if (Date.now() - lastCmd < 2500) return;
@@ -1597,9 +1611,8 @@ function startVoiceCmds() {
     if (PA && !PA.back && /ממשיכים|תמשיך|להמשיך/.test(t)) { lastCmd = Date.now(); return resume(); }
     if (PA) { if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); stop(); } return; } // בהפסקה מדברים עם אנשים: רק להמשיך או לעצור
     if (!PA && /פאוזה/.test(t)) { lastCmd = Date.now(); return pause(); }
-    if (R?.guide?.run.p.free && /סיום|מסיימים/.test(t)) { lastCmd = Date.now(); return stop(); }
-    if (R?.phase === "menu" || (R?.phase === "go" && R.menu)) {
-      if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return R.phase === "menu" ? pick({ act: "finish" }) : stop(); }
+    if (R?.phase === "menu") {
+      if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return pick({ act: "finish" }); }
       // מה שנשמע מיד אחרי שהאפליקציה דיברה הוא כנראה השאלה עצמה מהרמקול (בה יש "כן", "הוקים"). בודקים רק את 4 המילים האחרונות
       // (21.12: "כן כן אני רוצה להמשיך" נפסל כי היה ארוך, ולא קרה כלום)
       if (actx && actx.currentTime < curEnd + 1.5) return;
@@ -1617,7 +1630,7 @@ function startVoiceCmds() {
   try { r.start(); } catch (e) { vl("startFail", e.message); recog = null; }
 }
 function stopVoiceCmds() { const r = recog; recog = null; if (r) { r.onend = null; try { r.stop(); } catch {} } }
-window.__bag = { get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
+window.__bag = { get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); curEnd = 0; stopSpeech(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
 </script>
 </body>
 </html>

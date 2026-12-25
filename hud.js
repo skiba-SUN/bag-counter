@@ -60,8 +60,9 @@ export function paintHud(s) {
 }
 export function paintMenu(m, title, gest, frac, pick) { // תפריט בסוף סט: הרמת יד, קול או לחיצה
   el.menu.hidden = !title; if (!title) { last.menu = null; return; }
-  set("menu", title + (m?.sub || "") + (m ? m.opts.map((o) => o.label).join() : ""), () => {
-    el.menu.innerHTML = `<h2>${title}</h2>` + (m?.sub ? `<p>${m.sub}</p>` : "") + (m ? m.opts.map((o, i) => `<button data-i="${i}"><i></i><b>${o.label}</b><small>${gest[o.g]} למעלה</small></button>`).join("") : "");
+  const sub = m?.words ? m.words.join(" · ") + (m.note ? `${m.words.length ? "<br>" : ""}${m.note}` : "") : ""; // תרגול חופשי: מה זוהה, ומה לא תאם לבקשה
+  set("menu", title + sub + (m ? m.opts.map((o) => o.label).join() : ""), () => {
+    el.menu.innerHTML = `<h2>${title}</h2>` + (sub ? `<p>${sub}</p>` : "") + (m ? m.opts.map((o, i) => `<button data-i="${i}"><i></i><b>${o.label}</b><small>${gest[o.g]} למעלה</small></button>`).join("") : "");
     el.menu.querySelectorAll("button").forEach((b) => (b.onclick = () => pick(m.opts[+b.dataset.i])));
   });
   if (m) el.menu.querySelectorAll("button i").forEach((x, i) => (x.style.width = m.g === m.opts[i].g ? Math.round(100 * frac) + "%" : "0"));
