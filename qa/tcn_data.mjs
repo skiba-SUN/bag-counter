@@ -15,6 +15,7 @@ for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) &&
   const fr = loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"); if (fr.length < 50) continue;
   let end = 1e12;
   if (t) { const arm = side(t.arm === "lead"), tol = (t.tol || 0.35) * 1000; for (const h of t.hits) W.push({ arm, kind: t.kind || "straight", n: 1, a: h * 1000 - tol, b: h * 1000 + tol, t: h * 1000 }); for (const k of ["hook", "upper"]) for (const h of T[`${k}check:${set}`]?.hits || []) W.push({ arm, kind: k, n: 1, a: h * 1000 - 800, b: h * 1000 + 800, t: h * 1000 }); }
+  if (g) for (const c of m.guide.calls) if (c.free && !c.free.verdict) { const ok = m.guide.calls.find((x) => x.free?.cid === c.free.cid && x.free.verdict); if (ok && !c.cut) { c.combo = ok.combo; c.reps = [{ hits: c.free.saw }]; } else { c.cut = true; } } // קומבינציה חופשית שלא זוהתה: אם אותה קומבינציה אושרה בניסיון אחר, יודעים מה היה בה. אחרת לא לומדים ממנה
   const C = g ? m.guide.calls : co ? m.coach.calls : [], nx = (c) => C.find((x) => x.t > c.t)?.t ?? c.t + 6000;
   if (g) for (const c of C) {
     if (c.cut) { ignore.push([c.t, c.end ?? nx(c)]); continue; } // נקטע בהפסקה
