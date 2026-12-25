@@ -38,7 +38,7 @@ export class MotionNet {
     const q = (i) => [1, 2, 3].map((k) => 0.25 * P[i - 1].p[k] + 0.5 * P[i].p[k] + 0.25 * P[i + 1].p[k]), top = (i) => Math.max(...q(i)), i = n - 4, s = top(i); this.lo = Math.min(this.lo, s);
     if (s < th || top(i + 1) > s || top(i + 2) > s || top(i - 1) > s || P[i].t - this.last < 300) return null;
     const kind = q(i).indexOf(s) + 1;
-    if (P[i].t - this.last < 480 && kind === this.lastKind && this.lo > 0.15) return null; // אפרקט איטי נתן שני שיאים (25.12: 4 נספרו כ-6). מכה חדשה מאותו סוג = הזיהוי ירד באמת ביניהן
+    if (P[i].t - this.last < 480 && kind === this.lastKind && this.lo > 0.15) { this.last = P[i].t; return null; } // עדיין אותה מכה, גם בדרך חזרה. // אפרקט איטי נתן שני שיאים (25.12: 4 נספרו כ-6). מכה חדשה מאותו סוג = הזיהוי ירד באמת ביניהן
     this.last = P[i].t; this.lastKind = kind; this.lo = 1; return { t: P[i].t, kind: TK[kind], p: s };
   }
 }
