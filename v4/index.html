@@ -124,7 +124,7 @@
   #doneFb{color:var(--txt)!important} #doneFb>div{padding:9px 0;border-top:1px solid var(--line)}
   .screens{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .screens button{padding:8px 4px 10px;border-radius:12px;border:2px solid var(--line);background:#000;color:var(--txt);font-size:16px} .screens button[aria-pressed=true]{border-color:var(--acc);background:rgba(74,170,225,.16)} .screens button:active{transform:scale(.97)} .screens small{display:block;color:var(--mute);font-size:13px;line-height:1.25;margin-top:2px}
   .mini{display:block;position:relative;height:118px;width:72px;margin:0 auto 8px;border-radius:8px;overflow:hidden;background:#2a2e32;border:1px solid #5a5f64} .mini *{position:absolute;text-decoration:none} .mini .a{left:50%;top:44px;width:22px;height:60px;margin-left:-11px;border-radius:11px 11px 4px 4px;background:#8d8a84} .mini b{color:#000;background:var(--acc);display:grid;place-items:center;line-height:1} .mini u{background:var(--acc)} .m1 b{inset:0 0 auto 0;height:32px;font-size:22px;background:#000;color:var(--acc)} .m1 u{inset:auto 6px 6px 22px;height:6px} .m2 b{inset:0 0 auto 0;height:48px;font-size:33px} .m2 .a{left:auto;right:10px;top:58px;width:16px;height:52px} .m2 s{left:0;top:48px;bottom:0;width:31px;background:#000} .m2 u{left:0;bottom:0;width:31px;height:42px} .m3 b{inset:0;font-size:36px} .m3 u{inset:auto 0 0 0;height:14px;background:#000}
-  #cardBox{margin:0 -16px 14px;background:#111315;padding:16px} #cardImg{display:block;width:min(78%,330px);margin:0 auto 14px;border-radius:12px;border:1px solid var(--line);aspect-ratio:9/16;background:#000} .shots{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px} .shots button,.shots label{flex:none;width:62px;height:84px;border-radius:8px;border:2px solid var(--line);background:#000 center/cover;color:var(--txt);font-size:13px;display:grid;place-items:center;text-align:center;cursor:pointer;padding:2px} .shots [aria-pressed=true]{border-color:var(--acc)} .shots input{position:absolute;opacity:0;width:1px;height:1px} .shots label:focus-within{outline:3px solid #fff}
+  #cardBox{margin:0 -16px 14px;background:#111315;padding:16px} #cardImg{display:block;width:min(78%,330px);margin:0 auto 14px;border-radius:12px;border:1px solid var(--line);aspect-ratio:9/16;background:#000} .shots{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px} .shots button,.shots label{flex:none;width:62px;height:84px;border-radius:8px;border:2px solid var(--line);background:#000 center/cover;color:var(--txt);font-size:13px;display:grid;place-items:center;text-align:center;cursor:pointer;padding:2px} .shots [aria-pressed=true]{border-color:var(--acc)} .shots label{position:relative} .shots input{position:absolute;opacity:0;width:1px;height:1px} .shots label:focus-within{outline:3px solid #fff}
   .parent{border:2px solid var(--red)} .parent ol{margin:0 0 12px;padding-inline-start:20px;line-height:1.6} .parent blockquote{margin:8px 0 12px;padding:10px 12px;background:#000;border-radius:8px;font-size:15px;line-height:1.6} .file{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:10px;border-radius:12px;background:var(--acc);color:#04121c;font-weight:700;font-size:18px;cursor:pointer} .file input{position:absolute;opacity:0;width:1px;height:1px} .file:focus-within{outline:3px solid #fff}
   #join.opening{max-width:none;padding:0;min-height:100vh;min-height:100dvh;display:flex;background:#000} .splash{position:relative;flex:1;max-width:560px;margin:0 auto;display:flex;flex-direction:column;justify-content:flex-end;padding:0 18px calc(18px + env(safe-area-inset-bottom));isolation:isolate} .splash>.bg{position:absolute;inset:0;width:100%;height:66%;object-fit:cover;object-position:62% 0;z-index:-2} .splash:before{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(#0000,#000 44%);z-index:-1} .splash .lg{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;width:min(25vw,108px)} #join .splash h1{font-size:min(19vw,82px);line-height:.95;margin:0 0 8px;letter-spacing:-1px} #join .splash .lead{font-size:20px;margin:0 0 10px}
   .what{list-style:none;padding:0;margin:0 0 10px;font-size:17px} .what li{display:flex;gap:12px;align-items:center;padding:6px 0;line-height:1.35} .ic{width:26px;height:26px;fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -139,6 +139,13 @@
   .link{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;min-height:44px;padding:0;text-decoration:underline}
   #jdlg{width:100%;max-width:560px;height:100%;height:100dvh;max-height:none;margin:0 auto;border:0;background:var(--bg);color:var(--txt);padding:16px 16px calc(16px + env(safe-area-inset-bottom));flex-direction:column} #jdlg[open]{display:flex} #jdlg .terms{flex:1;overflow:auto;min-height:0} #jdlg .go{flex:none;margin-top:12px}
   .terms{font-size:15px;line-height:1.6} .terms h3{font-size:16px;margin:14px 0 4px} .terms p{margin:0} .terms ul{margin:4px 0;padding-inline-start:20px} .terms.open{margin-bottom:16px}
+  /* אימון משלי, מוזיקה, הערה */
+  .modes{margin-bottom:12px} .modes button{min-height:64px;font-size:18px} .modes small,.mus small{font-size:13px!important} .seg.mus button{flex:1 1 30%}
+  .pl{display:flex;gap:8px;margin-top:8px} .pl button{border-radius:12px;border:2px solid var(--line);background:#000;color:var(--txt);min-height:60px;padding:10px 12px} .pl .pick{flex:1;min-width:0;text-align:start} .pl .pick b{display:block;font-size:18px} .pl .pick small{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:3px} .pl .ed{flex:none;width:72px;font-size:15px} .pl.on .pick{border-color:var(--acc);background:rgba(74,170,225,.16)} .pl button:active{transform:scale(.98)} #planList .new{margin-top:0;border:2px solid var(--acc);font-weight:700;font-size:18px;min-height:56px} #planList .note{margin-top:14px}
+  #plan{max-width:560px;margin:0 auto} #plan h1{margin-bottom:12px} #plan .steps{list-style:none;counter-reset:s;margin:14px 0;padding:0} #plan .steps li{counter-increment:s;padding:12px 0;border-top:1px solid var(--line)} #plan .steps li>div{display:grid;grid-template-columns:30px 1fr} #plan .steps li>div:before{content:counter(s);color:var(--acc);font-weight:800;font-size:22px;line-height:1.1;grid-row:span 2} #plan .steps b{font-size:19px} #plan .steps small{color:var(--mute);font-size:14px} #plan .steps span{display:flex;gap:6px;margin-top:8px} #plan .steps span button{flex:1;min-height:44px;padding:0 2px;border-radius:8px;border:1px solid var(--line);background:#000;color:var(--txt);font-size:14px} #plan button:disabled{opacity:.35} #plan .steps .on{background:rgba(74,170,225,.12)}
+  #plan .combo{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;margin-bottom:8px;color:var(--mute);line-height:1.4} #plan .combo b{color:var(--acc);font-size:22px;font-weight:800} #plan .combo button{flex:none;background:none;border:0;color:var(--txt);text-decoration:underline;font-size:14px;min-height:44px} #plan .ks button{flex:1 1 30%} #plan .add .q:not(:first-child){margin-top:16px} #plan .put{border:2px solid var(--acc);font-weight:700;margin-top:16px} #plan .dl{display:block;margin:14px auto 0;color:var(--txt)} #plan .sv{margin-top:14px} #plan .rs button{min-width:64px}
+  #noteBox textarea{width:100%;border-radius:10px;border:1px solid #5a5f64;background:#000;color:var(--txt);font:inherit;font-size:17px;padding:10px 12px;resize:vertical} #noteBox textarea::placeholder{color:#8d8a84} #noteBox audio{width:100%;margin-top:10px} #bestBox p{margin:0;padding:6px 0;font-size:17px;line-height:1.45} #bestBox b{color:var(--acc)}
+  [data-screen="2"] #hud.four .words{display:grid;grid-template-columns:1fr 1fr} #hud .msg{flex-direction:column} #hud .msg b{font-size:calc(var(--u)*64)} #hud .msg span{color:var(--acc);margin-top:calc(var(--u)*6);font-size:calc(var(--u)*31)} #run:has(#skip:not([hidden])) #hud .chin{visibility:hidden} #skip{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--u)*110 + env(safe-area-inset-bottom));width:min(78%,340px);min-height:84px;border:0;border-radius:14px;background:var(--acc);color:#000;font-size:25px;font-weight:800} #skip small{display:block;font-size:16px;font-weight:600} #skip:active{transform:translateX(-50%) scale(.97)}
   .agree{display:flex;gap:12px;align-items:flex-start;min-height:48px;font-size:16px} .agree input{accent-color:var(--acc);flex:none;width:28px;height:28px;margin:0}
 </style>
 </head>
@@ -162,7 +169,13 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="seg modes" data-key="mode" role="group" aria-label="סוג האימון">
+    <button data-v="plan">אימון משלי<small>אני בונה</small></button>
+    <button data-v="coach">מאמן<small>קורא לי מכות</small></button>
+    <button data-v="single">מכה אחת<small>סט רגיל</small></button>
+  </div>
+  <div class="card" data-mode="plan"><div id="planList"></div></div>
+  <div class="card" data-mode="single">
     <div class="q">איזו מכה?</div>
     <div class="seg" data-key="strike" style="flex-wrap:wrap">
       <button data-v="jab">ג'ב</button>
@@ -174,7 +187,21 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card coach" data-mode="coach">
+    <div class="q">מאמן קורא מכות</div>
+    <p class="note" style="margin:0 0 8px">אני קורא מכה באוזניות ("ג'ב", "הוק שמאל"), אתה זורק. בסוף: כמה תפסת וכמה מהר הגבת. מספר הקריאות = "כמה חזרות".</p>
+    <div class="seg" data-key="coachHand" style="margin-bottom:8px">
+      <button data-v="שמאל">רק שמאל</button>
+      <button data-v="ימין">רק ימין</button>
+      <button data-v="both">שתי הידיים<small>כולל אחת-שתיים</small></button>
+    </div>
+    <div class="seg" data-key="pace">
+      <button data-v="easy">קל<small>כל 3–4 שנ׳</small></button>
+      <button data-v="mid">בינוני<small>כל 2–3 שנ׳</small></button>
+      <button data-v="fast">מהיר<small>כל 1.5–2 שנ׳</small></button>
+    </div>
+  </div>
+  <div class="card" data-mode="single coach">
     <div class="q">כמה חזרות?</div>
     <div class="stepper">
       <button id="minus" aria-label="פחות">−</button>
@@ -188,6 +215,14 @@
     <div class="screens" id="screens"></div>
   </div>
 
+  <div class="card">
+    <div class="q">מוזיקה</div>
+    <div class="seg mus" id="music"></div>
+    <div id="volBox"><div class="q" style="margin-top:12px">עוצמת המוזיקה</div>
+    <div class="seg" data-key="musicVol"><button data-v="low">חלשה</button><button data-v="mid">רגילה</button><button data-v="high">חזקה</button></div></div>
+    <p class="note" id="musNote"></p>
+  </div>
+
   <details class="card">
     <summary>איך להעמיד את הטלפון</summary>
     <ul class="tips">
@@ -197,8 +232,8 @@
       <li>עדיף אור מהצד או מלפנים, לא חלון מאחוריך.</li>
       <li>הסדר: אני מוודא שכל הגוף בפריים ← אתה מרים גארד ← "שלוש, שתיים, אחת" ← סופר. בכל שלב אני אומר באוזניות מה לעשות.</li>
       <li>אם יש עוד אנשים בפריים, אני נשאר על מי שעמד מול המצלמה בהתחלה.</li>
-      <li><b>הפסקה באמצע:</b> כפתור "עצירה", או "פאוזה" בקול. שיחה נכנסת עוצרת לבד. ממשיכים בכפתור או ב"ממשיכים", מאותה נקודה.</li>
-      <li><b>פקודות קול (ניסוי):</b> "עצור" מסיים את הסט, "עוד סט" בסוף. בפעם הראשונה צריך לאשר מיקרופון.</li>
+      <li><b>הפסקה באמצע:</b> כפתור העצירה. שיחה נכנסת עוצרת לבד. ממשיכים מאותה נקודה.</li>
+      <li><b>מיקרופון:</b> נפתח רק כשאני שואל אם להמשיך, אחרי סט רגיל. באימון משלי ועם המאמן הוא סגור.</li>
     </ul>
   </details>
 
@@ -212,7 +247,12 @@
     <div class="q" style="margin-top:12px">ספירה באוזניות</div>
     <div class="seg" data-key="voice">
       <button data-v="voice">מספרים בקול</button>
-      <button data-v="beep">רק צפצוף</button>
+      <button data-v="beep">בלי מספרים</button>
+    </div>
+    <div class="q" style="margin-top:12px">הצליל על כל מכה</div>
+    <div class="seg" data-key="hitSnd">
+      <button data-v="boom">חבטה</button>
+      <button data-v="beep">צפצוף</button>
     </div>
     <div hidden><div class="q" style="margin-top:12px">קול ההנחיות</div>
     <div class="seg" data-key="voiceSrc">
@@ -241,7 +281,7 @@
     <div class="row"><label for="chain">אימון בהמשכים: בסוף כל סט לשאול אם להמשיך ולאן (תשובה בקול או בהרמת יד)</label><input type="checkbox" id="chain"></div>
     <div class="row"><label for="upload">להעלות כל סט לתיקייה שלי בדרייב</label><input type="checkbox" id="upload"></div>
     <div class="row"><label for="chin">להזהיר כשהסנטר עולה (ניסוי)</label><input type="checkbox" id="chin"></div>
-    <div class="row"><label for="vcmd">פקודות קול: "עצור", "עוד סט" (ניסוי)</label><input type="checkbox" id="vcmd"></div>
+    <div class="row"><label for="vcmd">לענות לי בקול כשאני שואל אם להמשיך</label><input type="checkbox" id="vcmd"></div>
     <p class="note">קול באייפון: אם הספירה באוזניות נחלשת או נעלמת כשמקליטים קול, תכבה את "להקליט גם קול".</p>
   </details>
 
@@ -268,21 +308,6 @@
     </div>
     <button class="ghost" id="guideBtn" style="margin-top:10px;border-color:var(--acc);font-weight:700">התחל סט מודרך</button>
   </div>
-  <div class="card coach" style="margin-top:14px">
-    <div class="q">מאמן קורא מכות</div>
-    <p class="note" style="margin:0 0 8px">אני קורא מכה באוזניות ("ג'ב", "הוק שמאל"), אתה זורק. בסוף: כמה תפסת וכמה מהר הגבת. מספר הקריאות = "כמה חזרות".</p>
-    <div class="seg" data-key="coachHand" style="margin-bottom:8px">
-      <button data-v="שמאל">רק שמאל</button>
-      <button data-v="ימין">רק ימין</button>
-      <button data-v="both">שתי הידיים<small>כולל אחת-שתיים</small></button>
-    </div>
-    <div class="seg" data-key="pace">
-      <button data-v="easy">קל<small>כל 3–4 שנ׳</small></button>
-      <button data-v="mid">בינוני<small>כל 2–3 שנ׳</small></button>
-      <button data-v="fast">מהיר<small>כל 1.5–2 שנ׳</small></button>
-    </div>
-    <button class="ghost" id="coachBtn" style="margin-top:10px;border-color:var(--acc);font-weight:700">התחל מאמן</button>
-  </div>
   <button class="ghost" id="statsBtn">הנתונים שלי והסיכום השבועי</button>
   <div id="account" style="margin-top:0"></div>
   <div class="ver" id="ver"></div>
@@ -294,7 +319,7 @@
   <canvas id="cv"></canvas>
   <div id="status" role="status" aria-live="polite"></div>
   <div id="micRun" class="mic" hidden></div>
-  <button id="pause" aria-label="עצירה"><i></i></button><button id="stop">סיום</button>
+  <button id="pause" aria-label="עצירה"><i></i></button><button id="stop">סיום</button><button id="skip" hidden>להתחיל עכשיו<small>או יד אחת למעלה</small></button>
   <div id="pauseBox" hidden>
     <h2>בהפסקה</h2>
     <p id="pauseWhy"></p>
@@ -302,6 +327,9 @@
     <button class="ghost" id="stop2">לסיים ולשמור</button>
   </div>
 </section>
+
+<!-- עורך האימון (plan.js) -->
+<section id="plan" hidden></section>
 
 <!-- סיכום -->
 <section id="stats" hidden>
@@ -331,19 +359,22 @@
   <video id="playback" controls playsinline hidden></video>
   <button class="ghost" id="save" hidden style="border-color:var(--acc);font-weight:700">לשתף או לשמור את הסרטון הנקי</button>
   <div id="upStatus" role="status" hidden></div>
+  <div id="bestBox" class="card" hidden></div>
   <div id="coachSum" class="card" hidden></div>
   <div id="doneFb" class="note" style="font-size:16px;line-height:1.7" hidden></div>
   <div id="doneChin" class="card" style="margin-top:12px" hidden></div>
   <button class="ghost" id="saveLog">לשמור את קובץ הנתונים</button>
   <div id="micDone" class="mic" hidden></div>
-  <button class="go" id="again" style="margin-top:14px">סט נוסף</button>
+  <div id="noteBox" class="card" style="margin-top:12px"></div>
+  <button class="go" id="same" style="margin-top:14px">עוד פעם, אותו אימון</button>
+  <button class="ghost" id="again">למסך הבית</button>
   <p class="note">הסטים נשמרים בתיקייה שלך בדרייב. הספירה לא הייתה נכונה? לכתוב לעדן כמה מכות היו באמת.</p>
 </section>
 
 <canvas id="rc"></canvas>
 
 <script type="module">
-const VER = 6.8, APP = "בודקים 4.2"; // VER = מנוע הזיהוי
+const VER = 6.9, APP = "בודקים 4.3"; // VER = מנוע הזיהוי
 import { join, account, user, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { drawCard, makeCutter, score, scoreText, fastest, blobOf, loadAssets } from "./card.js";
@@ -357,7 +388,10 @@ import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנ
 import { TCN } from "./tcn_net.js";
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
 import { GuideRun, program, TEXT } from "./guide.js"; // סט מודרך
-import { FreeRun } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
+import { planParts, planTotal, planHits, sayStep, findPlan, planUI, PlanRun, PLAN_TEXT } from "./plan.js"; // אימון משלי
+import { MUSIC, playMusic, stopMusic, duck } from "./music.js";
+import { bests, noteCard } from "./extra.js"; // שיאים והערה אחרי סט
+import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -379,7 +413,7 @@ const learnClip = (k) => k === "jab" || k === "cross" ? "learn_" + k : `learn_${
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
 
 const $ = (id) => document.getElementById(id);
-const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "pc", chin: true, upload: true, chain: true, pace: "mid", coachHand: "both", guideHand: "both", guideTest: "angles", screen: "2" }; // coachHand: יד אחת כשהשנייה בגבס או מול שק
+const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "pc", chin: true, upload: true, chain: true, pace: "mid", coachHand: "both", guideHand: "both", guideTest: "angles", screen: "2", mode: "plan", plan: "r1", music: "ext", musicVol: "mid", hitSnd: "boom" }; // coachHand: יד אחת כשהשנייה בגבס או מול שק
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagv4") || "null")); // מפתח משלה: v3 באותה כתובת וחולקת את הזיכרון
 const save = () => localStorage.setItem("bagv4", JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
@@ -423,6 +457,7 @@ document.querySelectorAll('.seg[data-key="stance"],.seg[data-key="strike"],.seg[
 paintLearn();
 
 // ---------- קול ----------
+Object.assign(TEXT, PLAN_TEXT);
 let heVoice = null, actx = null, cur = null, curEnd = 0;
 const CLIPS = {};
 const loadVoices = () => { const vs = speechSynthesis.getVoices(); heVoice = vs.find((v) => /^he|^iw/i.test(v.lang)) || null; };
@@ -454,10 +489,10 @@ function speak(key, text, interrupt = true) {
   if (interrupt) stopSpeech();
   const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
   const at = interrupt ? actx.currentTime : Math.max(actx.currentTime, curEnd);
-  src.start(at); cur = src; playing.add(src); src.onended = () => playing.delete(src); curEnd = at + (spokenMs(key, text) + 120) / 1000; // הקליפ הבא מתחיל כשהדיבור נגמר, לא אחרי השקט שבסוף הקובץ
+  src.start(at); cur = src; playing.add(src); src.onended = () => playing.delete(src); curEnd = at + (spokenMs(key, text) + 120) / 1000; duck(curEnd); // הקליפ הבא מתחיל כשהדיבור נגמר, לא אחרי השקט שבסוף הקובץ
 }
 const playing = new Set(); // כל מה שמתנגן או מחכה בתור
-function stopSpeech() { for (const s of playing) try { s.stop(); } catch {} playing.clear(); curEnd = 0; speechSynthesis?.cancel?.(); }
+function stopSpeech() { for (const s of playing) try { s.stop(); } catch {} playing.clear(); curEnd = 0; duck(0); speechSynthesis?.cancel?.(); }
 const sayNum = (n, interrupt = true) => speak("n" + n, String(n), interrupt);
 function beep(freq = 880, ms = 70) {
   if (!actx) return;
@@ -467,6 +502,14 @@ function beep(freq = 880, ms = 70) {
   g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + ms / 1000);
   o.start(); o.stop(actx.currentTime + ms / 1000);
 }
+
+function boom() { // חבטה: נקישה גבוהה שנשמעת מעל מוזיקה, וגוף נמוך (עדן 25.12: "לשנות את הצפצוף לצליל של בום")
+  const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(), n = actx.createBufferSource(), f = actx.createBiquadFilter(), h = actx.createGain();
+  o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.09); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.21);
+  boom.b ||= (() => { const b = actx.createBuffer(1, 2400, 48000), d = b.getChannelData(0); for (let i = 0; i < 2400; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 420); return b; })();
+  n.buffer = boom.b; f.type = "bandpass"; f.frequency.value = 2600; f.Q.value = 0.8; h.gain.value = 0.8; n.connect(f).connect(h).connect(actx.destination); n.start(t);
+}
+const hitSnd = (hz = 1200, ms = 50) => (S.hitSnd === "boom" && actx ? boom() : beep(hz, ms)); // הצליל של "תפסתי את המכה"
 
 // ---------- מודל ----------
 let landmarker = null, landmarkerModel = null;
@@ -501,6 +544,7 @@ initHud($("run"));
 // השעון של האימון (6.1): עומד בזמן הפסקה. כל הזמנים באימון נמדדים בו, ולכן אחרי הפסקה הכל ממשיך מאותה נקודה בלי לתקן זמנים.
 let clkOff = 0, clkStop = null;
 function clk() { return clkStop ?? performance.now() - clkOff; }
+let opening = false; // בזמן שהמצלמה והמודל נטענים
 let PA = null; // הפסקה: { why, back: חוזרים למקום, ... }
 
 function trackedArm() {
@@ -517,44 +561,51 @@ function askTilt() { // באייפון חייבים לבקש אישור מתוך
   const on = () => { tiltOn = true; addEventListener("deviceorientation", (e) => { if (e.beta != null) tilt = [Math.round(e.beta), Math.round(e.gamma)]; }); };
   if (DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((r) => r === "granted" && on(), () => {}); else on();
 }
-const openCam = () => navigator.mediaDevices.getUserMedia({ video: { facingMode: S.cam, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: S.rec && S.mic });
-async function start(coach = false) { if (needsParent()) return $("parent").scrollIntoView({ block: "start" }); // true = מאמן קורא מכות, "guide" = סט מודרך
-  if ($("start").disabled || !$("run").hidden) return; // כבר נפתח (למשל פקודת קול שנאמרה פעמיים)
+const openCam = () => navigator.mediaDevices.getUserMedia({ video: { facingMode: S.cam, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: S.rec && S.mic && S.music !== "ext" });
+// המיקרופון פתוח רק כשהאפליקציה שואלת ומחכה (עדן 25.12.2026): מיקרופון פתוח עוצר או מחליש מוזיקה באייפון. מוזיקה מהטלפון: לא נפתח בכלל, עונים בהרמת יד
+const asks = (coach = false) => S.vcmd && S.music !== "ext" && (coach === "guide" ? S.guideTest === "free" : !coach && S.chain && S.auto);
+const listening = () => S.vcmd && S.music !== "ext" && !!R && (R.phase === "menu" || (!!R.guide?.run.p.free && !["stopped", "closing"].includes(R.phase)));
+let micPrime = false, micTap = false, lastMode = false; // micTap: ההאזנה התחילה מלחיצה. באייפון סירוב בלי לחיצה הוא לא סירוב של המתאמן
+function soundMode(mic = false) { try { if (navigator.audioSession) navigator.audioSession.type = mic || (stream && S.rec && S.mic && S.music !== "ext") || opening === "mic" ? "play-and-record" : S.music === "ext" ? "ambient" : "playback"; } catch (e) { console.warn("audioSession", e); } }
+const music = () => playMusic(actx, S.music, S.musicVol);
+async function start(coach = false) { if (needsParent()) return $("parent").scrollIntoView({ block: "start" }); // true = מאמן קורא מכות, "guide" = סט מודרך, "plan" = אימון משלי
+  if ($("start").disabled || !$("run").hidden) return; lastMode = coach; preview(null); // כבר נפתח (למשל פקודת קול שנאמרה פעמיים)
   $("homeErr").hidden = true; askTilt();
-  const btn = $("start"); btn.disabled = true; btn.textContent = "פותח מצלמה…";
+  const btn = $("start"); opening = S.rec && S.mic && S.music !== "ext" ? "mic" : true; btn.disabled = true; btn.textContent = "פותח מצלמה…";
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     actx.resume();
-    try { if (navigator.audioSession && !S.vcmd) navigator.audioSession.type = "playback"; } catch {} // באייפון: נשמע גם במצב שקט
+    soundMode(); // באייפון: נשמע גם במצב שקט, או לצד מוזיקה מאפליקציה אחרת
     { const b = actx.createBuffer(1, 1, 22050), s0 = actx.createBufferSource(); s0.buffer = b; s0.connect(actx.destination); s0.start(); } // פותח את הקול באייפון (חייב לחיצה)
     const clipsP = loadClips();
-    startVoiceCmds();
+    if (asks(coach)) { micPrime = coach !== "guide"; startVoiceCmds(true); } // האישור למיקרופון נשאל כאן, בלחיצה. אחר כך הוא נפתח רק בשאלות
     stream = await openCam();
     video.srcObject = stream;
     await video.play();
     btn.textContent = "טוען זיהוי תנועה…";
     await getLandmarker();
-    await Promise.race([clipsP, new Promise((ok) => setTimeout(ok, coach === "guide" ? 20000 : 4000))]); // רשת איטית: לא מחכים יותר מ-4 שנ' (עד אז קול המערכת)
+    await Promise.race([clipsP, new Promise((ok) => setTimeout(ok, coach === "guide" || coach === "plan" ? 20000 : 4000))]); // רשת איטית: לא מחכים יותר מ-4 שנ' (עד אז קול המערכת)
     speak("start", T("מתחילים. תתרחק עד שכל הגוף בפריים", "starting"));
-    await keepAwake();
+    music(); await keepAwake();
   } catch (e) {
     console.error(e);
-    stopTracks();
+    trainingOver();
     $("homeErr").hidden = false;
     $("homeErr").textContent = /Permission|NotAllowed/i.test(e.name + e.message)
       ? "אין גישה למצלמה. צריך לאשר מצלמה לאתר הזה בהגדרות הדפדפן ולנסות שוב."
       : "משהו נכשל בפתיחה: " + (e.message || e);
-    btn.disabled = false; btn.textContent = "התחל";
+    btn.disabled = false; paintStart();
     return;
   }
-  btn.disabled = false; btn.textContent = "התחל";
+  btn.disabled = false; paintStart();
   npWant = NP_FIXED || 2;
 
   cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
   for (const [f, x] of UP) if (x.st !== "run") UP.delete(f); // אימון חדש. מה שעוד עולה מהקודם נשאר בספירה
   rec = null; PA = null; clkStop = null; wd = { at: performance.now(), n: 0 }; paintPause();
-  const G = coach === "guide" ? newGuide() : null;
+  const G = coach === "guide" ? newGuide() : coach === "plan" ? newPlan() : null;
   R = setState(null, !!G); R.guide = G;
+  if (listening() && !recog) startVoiceCmds(); // ההאזנה נסגרה בזמן הטעינה
   if (coach === true) R.coach = newCoach(); // 4.6: מאמן קורא מכות
   show("run"); resetHud(S.screen); viewAt = 0; $("vid").classList.toggle("mir", S.cam === "user");
   requestAnimationFrame(loop);
@@ -617,14 +668,14 @@ function loop() {
 
 // ---------- הפסקה והמשך (עדן 25.12.2026) ----------
 // עוצרים בכפתור, ב"פאוזה" בקול, או לבד: שיחה, מעבר לאפליקציה אחרת, מצלמה שנפלה. ההמשך: חוזרים למקום, גארד, 3-2-1, ומאותה נקודה.
-const PAUSE_WHY = { user: "הכל שמור. ממשיכים כשנוח לך.", hidden: "יצאת מהאפליקציה באמצע, אז עצרתי. הכל שמור.", camera: "המצלמה הפסיקה לשלוח תמונה, אז עצרתי. הכל שמור.", model: "זיהוי התנועה נתקע, אז עצרתי. הכל שמור." };
+const PAUSE_WHY = { idle: "דקה בלי מכות, אז עצרתי. הכל שמור.", user: "הכל שמור. ממשיכים כשנוח לך.", hidden: "יצאת מהאפליקציה באמצע, אז עצרתי. הכל שמור.", camera: "המצלמה הפסיקה לשלוח תמונה, אז עצרתי. הכל שמור.", model: "זיהוי התנועה נתקע, אז עצרתי. הכל שמור." };
 function pause(why = "user") {
   if (!R || PA || ["stopped", "closing", "finished"].includes(R.phase)) return;
-  const dead = why === "camera" ? performance.now() - wd.at : 0; // הזמן שבו כבר לא הייתה תמונה לא נחשב לסט
+  stopMusic(); const dead = why === "camera" ? performance.now() - wd.at : 0; // הזמן שבו כבר לא הייתה תמונה לא נחשב לסט
   clkStop = clk() - dead; PA = { why, real: performance.now() - dead, at: Math.round(clkStop - R.tC) };
   vl("pause", why); stopSpeech();
   try { if (rec?.state === "recording") rec.pause(); } catch (e) { console.warn("rec pause", e); }
-  if (why === "user") speak("p_paused", TEXT.p_paused);
+  if (why === "user" || why === "idle") speak("p_paused", TEXT.p_paused);
   setStatus(""); paintPause();
 }
 function paintPause(err = "") {
@@ -635,7 +686,7 @@ function paintPause(err = "") {
 function dropPause() { if (!PA) return; (R.pauses ||= []).push([PA.at, Math.round(performance.now() - PA.real), PA.why]); PA = null; clkOff = performance.now() - clkStop; clkStop = null; paintPause(); } // השעון ממשיך מהרגע שבו עצר
 function interrupt(why) { // כל מה שעוצר לבד: שיחה, מצלמה, מודל. גם אם זה קרה בזמן הפסקה, או בדרך חזרה ממנה
   if (!PA) return pause(why);
-  if (PA.back || PA.why === "user") PA.why = why; // מכאן ההמשך יפתח מצלמה חדשה
+  stopMusic(); if (PA.back || PA.why === "user") PA.why = why; // מכאן ההמשך יפתח מצלמה חדשה
   if (PA.back) { PA.back = null; PA.drawn = false; setStatus(""); } if (!PA.busy) paintPause();
 }
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
@@ -649,7 +700,7 @@ async function resume() {
   p.busy = true; paintPause();
   try {
     await fixAudio();
-    const tr = stream?.getVideoTracks()[0], fresh = p.why !== "user" || !tr || tr.readyState !== "live" || tr.muted;
+    const tr = stream?.getVideoTracks()[0], fresh = !["user", "idle"].includes(p.why) || !tr || tr.readyState !== "live" || tr.muted;
     if (fresh) {
       if (rec) R.segP = endRec().then(((r) => (x) => x && (r.segs ||= []).push(x))(R)); // הקלטה שעברה שיחה: סוגרים אותה, וממשיכים בקובץ שני
       stopTracks(); let late = false; const cam = openCam(); cam.then((s) => late && s.getTracks().forEach((t) => t.stop()), () => {});
@@ -661,7 +712,7 @@ async function resume() {
     if (fresh && R.segP) { await R.segP; if (PA !== p) return; if (!rec && S.rec) { startRecording(); rec?.pause(); } }
     await keepAwake(); if (PA !== p) { if (!R || R.phase === "stopped") wake?.release().catch(() => {}); return; }
   } catch (e) { console.warn("resume", e); if (PA === p) { p.busy = false; paintPause(landmarker ? "המצלמה לא נפתחה. אם השיחה עוד פתוחה, לסיים אותה וללחוץ שוב." : "זיהוי התנועה לא נטען. לבדוק שיש אינטרנט וללחוץ שוב."); } return; }
-  p.busy = false; wd = { at: performance.now(), n: 0 };
+  p.busy = false; if (!listening()) music(); wd = { at: performance.now(), n: 0 };
   const trk = new Tracker(); trk.lock = R.trk.lock && { ...R.trk.lock }; // קודם מחפשים את מי שהתאמן, במקום שבו עמד. לא נמצא שנייה וחצי: מי שעומד במלואו
   p.back = { trk, g: 0, cd: 0, said: -1, from: performance.now(), nag: performance.now(), seen: 0 };
   if (R.phase !== "go") return backDone(null); // לפני שהתחלנו לספור (או בתפריט): אין מה להכין
@@ -776,6 +827,7 @@ function step(res, now) {
     return;
   }
   if (R.phase === "guard") {
+    if (R.restUntil && R.guide?.plan && !restStep(lm, b, now)) return;
     if (R.restUntil && (now < R.restUntil || (!b.core && now < R.restUntil + 120000))) { setStatus("מנוחה. כשמוכן: ידיים לגארד", "ok"); R.lastNag = now + 6000; return; } // סט מודרך, בין חלקים: אפשר ללכת לשתות, בלי הנחיות
     if (!b.core) { R.phase = "frame"; R.okSince = 0; return; }
     if (!R.same) { R.guardSince = 0; return; } // מישהו אחר בפריים: מחכים למי שננעל, לא נועלים עליו
@@ -783,7 +835,7 @@ function step(res, now) {
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
     if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world && inGuard(lm, b.torso) && Math.min(vis(lm, 15), vis(lm, 16)) > 0.4) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
     else { R.guardSince = 0; if (now - R.lastNag > 7000 && (handLow(lm, b.torso, cv.height) || (now - R.lastNag > 15000 && [15, 16].some((i) => vis(lm, i) > 0.6 && !guardArm(lm, i, b.torso))))) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
-    if (world && !(R.guide && ["angles", "combo", "free"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
+    if (world && !(R.guide && !R.guide.plan && ["angles", "combo", "free"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
       if (S.rec && !rec) startRecording();
@@ -866,7 +918,7 @@ function step(res, now) {
     R.log.push([Math.round(now - R.t0), null, null, R.ctr.state, R.count, 0]);
     return;
   }
-  R.lastSeen = now; R.lostSaid = false; setStatus("");
+  R.lastSeen = now; R.lostSaid = false; setStatus(""); missW = { world, lm, b };
   if (R.guide) return guideStep(lm, world, b, now);
   if (S.chin && R.chin.update(lm, b, cv.height, now)) { R.chinSaid++; speak("chin_up", T("שים לב, הסנטר גבוה", "chin down"), false); }
   if (R.coach) return coachStep(lm, world, b, now);
@@ -879,17 +931,28 @@ function step(res, now) {
   R.log.push([Math.round(now - R.t0), ...R.ctr.logRow(), R.ctr.state, R.count, g ? 1 : 0]);
 }
 
+// מנוחה באימון משלי: שעון והשלב הבא על המסך. מדלגים בלחיצה או ביד אחת למעלה. מחזיר true כשאפשר להמשיך לגארד
+function restStep(lm, b, now) {
+  const next = R.guide.run.p.list[0], left = Math.ceil((R.restUntil - now) / 1000);
+  if (left > 0) {
+    const top = lm && b.core && R.same ? lm[0].y - 0.35 * (b.torso / cv.height) : null, up = top != null && [15, 16].some((i) => vis(lm, i) > 0.5 && lm[i].y < top); R.upAt = up ? R.upAt || now : 0;
+    $("skip").hidden = false; setStatus(`מנוחה ${left}\nהבא: ${next.n} ${next.ks.length > 1 ? next.ks.map((k) => KIND[k]).join(", ") : STRIKE_NAME[next.ks[0]]}`);
+    if (!(R.upAt && now - R.upAt > 900)) return false; beep(990, 120); R.restUntil = now; R.restSaid = true;
+  }
+  $("skip").hidden = true; if (!R.restSaid) { R.restSaid = true; speak("p_ready", TEXT.p_ready); }
+  if (b.core || now > R.restUntil + 120000) { R.lastNag = now; R.restUntil = 0; return true; }
+  setStatus("המנוחה נגמרה. ידיים לגארד"); return false; // הלך לשתות: מחכים בלי להציק
+}
 const netStrike = (id, kind) => { const lead = (id === 15) === (S.stance === "orth"); return kind === "straight" ? (lead ? "jab" : "cross") : (lead ? "l" : "r") + kind; };
 const netHit = (k) => { const h = R.hits.find((x) => x.k === k && x.t > (R.t0 ?? 0) - 100 && x.t > (R.netLast ?? 0) + 280); if (h) R.netLast = h.t; return h; };
 function onCount(now) {
   R.count++;
   (R.fbHits ||= []).push(Math.round((R.ctr.hitT ?? R.ctr.lastCount ?? now) - R.tC)); // רגע השיא, לבסיס הזמן של R.raw (משוב סוף סט)
-  beep(S.voice === "beep" ? 1000 : 1200, 50);
+  hitSnd(S.voice === "beep" ? 1000 : 1200);
   if (R.count >= S.target) {
     R.phase = "finished"; R.tEnd = now; R.doneAt = now;
     sayNum(R.count); speak("done", T("סיימת", "done"), false);
     if (S.chain && S.auto) { const r = R; setTimeout(() => R === r && endSet(), 1500); return; }
-    if (S.vcmd && recog) speak("again_hint", T("כדי להתחיל עוד סט, תגיד: עוד סט", "say again for another set"), false);
     if (S.auto) { const r = R; setTimeout(() => R === r && stop(), 2200); }
   } else if (S.voice === "voice") sayNum(R.count);
 }
@@ -920,6 +983,8 @@ function draw(now) {
   if (R.fresh) { R.fresh = false; const on = rec?.state === "recording"; if (on) drawClean(); if (R.phase === "go" && !PA) grab(now, on); } // רק כשיש תמונה חדשה מהמצלמה: הקצב חשוב לזיהוי
   hudFrame(now);
 }
+const BR = { acc: "#4AAAE1", red: "#E0342B", txt: "#ECE8E0", cell: "#1b1e21" }; // המותג על הקנבס
+const MARK = new Image(); MARK.src = "img/mark.png"; document.fonts?.load("800 40px Assistant"); // נטען מראש, כי הקנבס לא מחכה לפונט
 const MENU_Q = { more: "להמשיך?", where: "לאן ממשיכים?", sideEnd: "סיימת את היד", repeat: "על מה לחזור?" };
 // מד הסנטר: כמה מעלות הוא מעל המקום הרגיל. ירוק = תקין למכה הזו, צהוב = עולה קצת, אדום = גבוה
 // צילומי הסנטר (עדן 24.12.2026): בזמן הסט שומרים את הראש ברגעים שבהם הוא עולה, ותמונה אחת של הראש הרגיל. בסוף מוצג צילום אחד לכל סוג מכה
@@ -966,6 +1031,7 @@ function chinHits() { // כל מכה עם הסוג והזמנים שלה (על �
   return (R.fb?.per || []).map((x) => ({ t: x.tp ?? x.t, t0: x.t0, t1: x.t1, k: S.strike, kind: kindOf(S.strike) }));
 }
 function stopTracks() { stream?.getTracks().forEach((t) => t.stop()); stream = null; }
+function trainingOver() { stopTracks(); stopMusic(); stopVoiceCmds(); $("skip").hidden = true; }
 
 async function stop() {
   if (!R || R.phase === "stopped" || R.phase === "closing") return;
@@ -980,12 +1046,12 @@ async function stop() {
   R.phase0 = R.phase; R.phase = "stopped";
   if (R.phase0 !== "finished") stopSpeech(); // בסיום מלא נותנים ל"סיימת" (ולסיכום של המאמן) להישמע
   const { files, sec } = await closeSet();
-  stopTracks();
+  trainingOver();
   try { await wake?.release(); } catch {}
   $("doneCount").textContent = R.count;
   $("doneTime").textContent = `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   $("donePace").textContent = sec > 3 ? Math.round((R.count / sec) * 60) : "–";
-  $("doneStrike").textContent = R.guide ? "סט מודרך" : R.coach ? "מאמן" : STRIKE_NAME[S.strike];
+  $("doneStrike").textContent = R.guide?.plan ? R.guide.plan.name : R.guide ? "סט מודרך" : R.coach ? "מאמן" : STRIKE_NAME[S.strike];
   coachSummary();
   paintFb([{ strike: S.strike, fb: R.fb, chin: R.chinFb, pics: R.chinPics, speed: R.guide && R.speed, react: R.goReact, free: R.guide?.run.sum?.() }]);
   $("doneTitle").textContent = !R.t0 ? (R.phase0 === "learn" ? "עצרת באמצע הלימוד" : "עצרת לפני שהתחלנו") : R.phase0 === "finished" || (R.guide?.run.p.free && R.guide.run.n) ? "סיימת" : "עצרת באמצע";
@@ -993,8 +1059,9 @@ async function stop() {
   if (vf) { playParts(files.slice(1)); pb.poster = R.card?.shots[0]?.c.toDataURL("image/jpeg", 0.7) || ""; pb.hidden = false; sv.hidden = false; sv.onclick = () => shareOrDownload(...files.slice(1)); }
   else { pb.hidden = true; sv.hidden = true; }
   $("saveLog").onclick = () => shareOrDownload(jf);
+  if (R.guide?.plan && R.card) R.card.of = planTotal(R.guide.plan);
   guideOver();
-  $("doneSum").hidden = !!R.card?.hits; $("again").textContent = "סט נוסף"; show("done");
+  $("doneSum").hidden = !!R.card?.hits; afterSet(R.card, R.guide || R.coach ? R.speed || [] : fbRow({ fb: R.fb, strike: S.strike })); show("done");
   if (R.card) openCard(setCard(R.card), R.card.shots.slice().sort((a, b) => b.p - a.p), scoreText(R.card)); else $("cardBox").hidden = true;
   if (R.t0 || R.raw.length) upload(files); // קודם הנתונים (קטן), אחר כך הסרטון. גם עצירה באמצע הלימוד עולה: משם מבינים למה הכיול נתקע
 }
@@ -1004,7 +1071,7 @@ async function closeSet() {
   if (!R.tEnd) R.tEnd = now;
   await R.segP; const last = await endRec(), segs = [...(R.segs || []), ...(last ? [last] : [])]; // יותר מאחד: הייתה שיחה באמצע
   const sec = R.t0 ? (R.tEnd - R.t0) / 1000 : 0, st = stamp(), files = [];
-  const knnM = R.ctr instanceof KnnCounter, setName = R.guide ? `guided${R.guide.i + 1}_${R.guide.run.p.name}` : R.coach ? "coach" : S.strike;
+  const knnM = R.ctr instanceof KnnCounter, setName = R.guide ? (R.guide.plan ? `plan${R.guide.i + 1}` : `guided${R.guide.i + 1}_${R.guide.run.p.name}`) : R.coach ? "coach" : S.strike;
   const meta = { ver: VER, app: APP, uid: user()?.uid, phone, errors: ERRS.slice(), ua: navigator.userAgent, settings: S, method: R.ctr instanceof BentCounter ? "stance" : knnM ? "knn" : R.ctr instanceof StraightCounter ? "straight" : R.ctr instanceof CycleCounter ? "cycle" : "rule", count: R.count, seconds: +sec.toFixed(1),
     thresholds: knnM ? { enter: R.ctr.enter, exit: R.ctr.exit, gate: R.prof.gate } : R.ctr?.o || SENS[S.sens], learned: R.learned,
     profile: R.prof ? profileToJSON(R.prof) : null, video: { w: cv.width, h: cv.height }, goAt: R.t0 ? Math.round(R.t0 - R.tC) : null,
@@ -1018,6 +1085,7 @@ async function closeSet() {
   R.shots = []; R.ring = []; R.pool = []; // משחרר זיכרון: נשארים רק הצילומים שנבחרו
   try { meta.chinPics = R.chinPics.map((p) => ({ k: p.k, up: p.up, lv: p.lv, ph: p.ph, img: p.cv.toDataURL("image/jpeg", 0.8), base: p.base?.toDataURL("image/jpeg", 0.8) })); } catch (e) { console.warn("chin pics", e); } // בתוך קובץ הנתונים: השרת מקבל רק mp4, webm ו-json
   if (R.perf?.n) meta.perf = { n: R.perf.n, detMs: +(R.perf.det / R.perf.n).toFixed(1), restMs: +(R.perf.rest / R.perf.n).toFixed(1), drawMs: +(R.perf.draw / (R.perf.draws || 1)).toFixed(1), fps: Math.round((1000 * R.perf.n) / (R.perf.t1 - R.perf.t0 || 1)), screenFps: Math.round((1000 * R.perf.draws) / (R.perf.t1 - R.perf.t0 || 1)), cam: stream?.getVideoTracks()[0]?.getSettings?.().frameRate ?? null };
+  meta.hints = R.hints || []; meta.music = S.music; if (R.guide?.plan) meta.plan = R.guide.plan;
   meta.net = R.netAll; // כל מה שהרשת זיהתה: [ms, יד, סוג, ביטחון]
   meta.pauses = R.pauses || []; meta.recAt = segs.map((x) => x.from); // הפסקות: [מתי, כמה זמן, למה]. הזמנים בנתונים לא כוללים אותן
   meta.tilt = R.tilt ?? null; // בתחילת הסט, לפני שנוגעים בטלפון
@@ -1040,8 +1108,15 @@ function setData(sec) {
   const calls = R.coach?.calls.filter((c) => c.ok !== null) || [], good = calls.filter((c) => c.ok);
   const free = R.guide?.run.p.free && R.guide.run, okC = free ? free.log.filter((c) => c.verdict) : [];
   const outs = R.fb ? R.fb.per.map((x) => x.out) : (R.timed || []).map((x) => x.out);
+  if (R.guide?.plan) return { t: Date.now(), title: R.guide.plan.name, ...planHits(R.guide.run), of: R.guide.run.total, sec: Math.round(sec), coach: false, outs: outs.filter((x) => x > 0), chinOk: R.chinFb?.ok || 0, chinOf: R.chinFb?.of || 0, guardOk: 0, guardOf: 0, shots: R.grab.shots };
   return { t: Date.now(), title: R.coach ? "מאמן קורא מכות" : free ? "קומבינציות חופשיות" : R.guide ? "סט מודרך" : "סט " + PLURAL(S.strike), hits: free ? okC.reduce((n, c) => n + c.combo.length, 0) : R.coach ? good.reduce((n, c) => n + c.k.length, 0) : R.count, done: R.coach ? good.length : R.count, of: R.coach ? calls.length : R.guide ? 0 : S.target,
     sec: Math.round(sec), combos: free ? okC.length : good.filter((c) => c.k.length > 1).length, singles: good.filter((c) => c.k.length === 1).length, coach: !!R.coach, outs: outs.filter((x) => x > 0), chinOk: R.chinFb?.ok || 0, chinOf: R.chinFb?.of || 0, guardOk: R.fb?.guard.kept || 0, guardOf: R.fb?.guard.of || 0, shots: R.grab.shots };
+}
+const fbRow = (x) => { const o = (x.fb?.per || []).map((p) => p.out).filter((v) => v > 0).sort((a, b) => a - b); return o.length ? [{ k: x.strike, n: o.length, out: o[o.length >> 1] }] : []; };
+function afterSet(d, rows) { // שיאים, הערה וכפתורי ההמשך
+  $("same").hidden = $("noteBox").hidden = false; $("again").textContent = "למסך הבית"; note.open({ set: d?.title || "", stamp: stamp(), ver: VER, app: APP, phone });
+  let L = []; const day0 = new Date().setHours(0, 0, 0, 0); if (d?.hits) try { L = bests({ ...d, rows, today: loadHistory().filter((x) => x.t >= day0).reduce((n, x) => n + x.count, 0), name: (k) => STRIKE_NAME[k] }); } catch (e) { console.warn("bests", e); }
+  $("bestBox").hidden = !L.length; $("bestBox").innerHTML = L.map((t) => `<p>${t}</p>`).join("");
 }
 const sessions = () => { try { return JSON.parse(localStorage.getItem(SESS) || "[]"); } catch { return []; } };
 function addSession(d) { if (!d.hits) return; const { shots, outs, ...x } = d, l = sessions(); l.push({ ...x, fast: fastest(outs), score: score(d) }); localStorage.setItem(SESS, JSON.stringify(l.slice(-400))); }
@@ -1105,7 +1180,7 @@ async function paintCard(C, final = false) {
 $("cardShare").onclick = () => CARD?.file && shareOrDownload(CARD.file);
 $("cardColor").onclick = () => { if (!CARD) return; CARD.color = !CARD.color; $("cardShare").disabled = true; $("cardColor").textContent = CARD.color ? "תמונה בשחור-לבן" : "תמונה בצבע"; $("cardColor").setAttribute("aria-pressed", CARD.color); paintCard(CARD, true); };
 $("weekBtn").onclick = () => {
-  const w = weekCard(); for (const id of ["upStatus", "coachSum", "doneFb", "doneChin", "playback", "save", "saveLog", "micDone", "doneSum"]) $(id).hidden = true;
+  const w = weekCard(); for (const id of ["upStatus", "coachSum", "doneFb", "doneChin", "playback", "save", "saveLog", "micDone", "doneSum", "bestBox", "noteBox", "same"]) $(id).hidden = true;
   $("doneTitle").textContent = w.big ? "הסיכום השבועי" : "עוד אין מכות השבוע"; $("again").textContent = "חזרה"; show("done"); openCard(w, [], "7 הימים האחרונים, לפי מה שנספר בטלפון הזה. אפשר להוסיף תמונה.");
 };
 // ---------- הסרטון הנקי והצילומים לכרטיס ----------
@@ -1140,6 +1215,10 @@ function hudFrame(now) {
   let words, side = "", n = R.count, of = `/${S.target}`, callId;
   if (R.coach) { const c = R.coach.calls.at(-1), left = (c?.hits || []).map((h) => h.k); words = c ? c.k.map((k) => { const i = left.indexOf(k); if (i >= 0) left.splice(i, 1); return word(k, c.ok || i >= 0); }) : [{ t: "מאמן" }]; if (c?.k.length === 1) side = sideOf(c.k[0]); callId = c ? R.coach.calls.length : "מאמן/"; }
   else if (R.guide?.run.p.free) { const g = R.guide.run, t = g.st === "go" ? "צא!" : g.st === "think" ? (g.again ? "שוב" : `${g.size} מכות`) : "חופשי"; words = [{ t }]; n = g.ok; of = `/${g.n}`; callId = t + g.cid + g.n; } // קומבינציה חופשית (free.js)
+  else if (R.guide?.plan) { // השלב הנוכחי: כמה נעשה בו, ובקומבינציה מה כבר נתפס
+    const q = R.guide.run.view, c = q.c; let i = 0; for (const h of c?.g || []) if (h.k === q.ks[i]) i++;
+    words = q.ks.map((k, j) => word(k, q.ks.length > 1 && j < i)); if (q.ks.length === 1) side = sideOf(q.ks[0]); n = q.done; of = `/${q.n}`; callId = R.guide.i + "/" + R.guide.run.i;
+  }
   else if (R.guide) { const g = R.guide.run, k = g.cur?.k; words = [k ? word(k) : { t: guideTitle(g.p) }]; if (k) side = sideOf(k); n = g.n ?? R.count; of = g.total ? `/${g.total}` : ""; }
   else { words = [word(S.strike)]; side = sideOf(S.strike); }
   const cd = R.phase === "countdown" && now >= R.cdStart ? String(3 - Math.min(2, Math.floor((now - R.cdStart) / 1000))) : "";
@@ -1177,9 +1256,10 @@ function coachStep(lm, world, b, now) {
     // פחות מ-100ms אחרי הקריאה זו לא תגובה, אלא מכה שכבר הייתה באוויר
     for (const h of C.hits) if (h.t > cur.t + 100 && need.includes(h.k)) { need.splice(need.indexOf(h.k), 1); got.push(h.t); hs.push({ k: h.k, t: h.t, arm: h.arm }); }
     if (!need.length) { // נתפס
-      cur.ok = true; cur.rt = Math.round(Math.min(...got) - cur.t); R.count++; R.flash = now; hudHit(); beep(1200, 50);
+      cur.ok = true; cur.rt = Math.round(Math.min(...got) - cur.t); R.count++; R.flash = now; hudHit(); hitSnd();
       C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid);
-    } else if (now - cur.t > cur.ms + (cur.k.length > 1 ? 3500 : 2200)) { cur.ok = false; hudNote("לא זיהיתי"); C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid); beep(300, 90); }
+    } else if (now - cur.t > cur.ms + (cur.k.length > 1 ? 3500 : 2200)) { cur.ok = false; hudNote("לא זיהיתי"); C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid); beep(300, 90);
+      if (C.calls.length < S.target && C.calls.slice(-5).filter((c) => c.ok === false).length >= 2) { const k = cur.k.find((k) => !hs.some((h) => h.k === k)) || cur.k[0], ms = missHint(now, ARM[(STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R"][2]); if (ms) C.nextAt = now + ms + 1200; } } // מחכים שיסתובב
     return;
   }
   if (now < C.nextAt) return;
@@ -1208,12 +1288,24 @@ function gCue(k, tag) {
   const c = learnClip(k).replace("learn_", ""), key = tag ? `g_c_${c}_${tag}` : "call_" + c;
   speak(key, TEXT[key] || STRIKE_NAME[k]); return clipMs(key, STRIKE_NAME[k]);
 }
-const gTell = (keys, interrupt = true) => keys.reduce((ms, k, i) => { const st = STRIKES[k], key = st ? "call_" + learnClip(k).replace("learn_", "") : k, t = st ? STRIKE_NAME[k] : TEXT[k]; speak(key, t, interrupt && !i); return ms + spokenMs(key, t) + 120; }, 0);
-function freeMenu(m) { R.menu = m && { ...m, text: TEXT[m.full], at: clk(), said: clk(), g: null, gSince: 0, armed: false }; }
+const HINT_T = { ...STEP_TXT, turn_left: "תסתובב טיפה שמאלה", turn_right: "תסתובב טיפה ימינה", tilt_down: "תטה את הטלפון קצת למטה" }; for (const k in STEP_TXT) HINT_T["step_" + k] = STEP_TXT[k];
+const gTell = (keys, interrupt = true) => keys.reduce((ms, k, i) => { const st = STRIKES[k], key = st ? "call_" + learnClip(k).replace("learn_", "") : k, t = st ? STRIKE_NAME[k] : TEXT[k] ?? HINT_T[k] ?? k.replace(/^n/, ""); speak(key, t, interrupt && !i); return ms + spokenMs(key, t) + 120; }, 0);
+const ear = new Ear();
+function freeMenu(m) { R.menu = m && { ...m, text: TEXT[m.full], opts: m.opts.map((o) => ({ ...o, act: "free" })), at: clk(), said: clk(), g: null, gSince: 0, armed: false }; ear.mark(); }
+const freePick = (v, how) => { const ok = R.guide.run.answer(v, clk()) !== false; vl("pick", `free:${v}:${how}${ok ? "" : ":no"}`); ear.mark(); return ok; };
+let earLater = 0;
+function freeVoice(e) { // בתרגול החופשי: צדקת / טעית / עוד פעם / תמשיך / אחורה / סיום
+  clearTimeout(earLater); if (!R?.guide?.run.p.free || R.phase !== "go" || PA) { ear.hear(e.results); return ear.mark(); } // מה שנאמר בהפסקה לא פקודה
+  const left = Math.max(actx ? curEnd + 0.2 - actx.currentTime : 0, 0); if (left) { earLater = setTimeout(() => freeVoice(e), left * 1000 + 30); return; } // האפליקציה מדברת: בודקים כשהיא מסיימת, ולא זורקים תשובה מהירה
+  const W = Ear.own(ear.hear(e.results), R.menu?.text || ""); if (!W.length) return;
+  const t = W.join(" "); if (/עצור|סטופ|סיום|מסיימים|\bstop\b/i.test(t)) { ear.mark(); stop(); return speak("stopped", T("עצרתי", "stopped")); } if (/פאוזה/.test(t)) { ear.mark(); return pause(); }
+  const v = freeWord(W, R.menu ? (R.menu.kind === "right" ? ["yes", "no"] : ["again", "new", "back"]) : ["back"]); if (v && freePick(v, "voice")) beep(990, 120);
+}
 function gRun(part, prev) {
-  if (part.free) return new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { if (ok) { R.count++; R.flash = clk(); hudHit(); } beep(ok ? 1200 : 660, ok ? 70 : 150); } });
+  if (part.free) return new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) { R.flash = clk(); hudHit(); } ok === true ? hitSnd() : beep(ok === "undo" ? 440 : 660, 150); } });
   const lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
-  return new GuideRun(part, (k) => ARM[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = clk(); hudHit(); } beep(ok ? 1200 : 300, ok ? 70 : 120); } });
+  if (part.plan) return planRun(part, (k) => ARM[STRIKES[k] === "lead" ? lead : rear]);
+  return new GuideRun(part, (k) => ARM[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = clk(); hudHit(); } ok ? hitSnd() : beep(300, 120); } });
 }
 function newGuide() {
   const sides = ["rear", "lead"].filter((x) => S.guideHand === "both" || hand(SIDE[x][0]) === S.guideHand), parts = program(sides, S.guideTest); // קודם היד האחורית: שם יש הכי הרבה בלבול
@@ -1221,8 +1313,30 @@ function newGuide() {
   S.strike = parts[0].k;
   return G;
 }
+function newPlan() { // אימון משלי: כל חלק הוא PlanRun משלו (plan.js)
+  const plan = findPlan(S.plan), G = { plan, parts: planParts(plan, (k) => STRIKE_NAME[k]), i: 0, back: S.strike, chinAt: [] };
+  G.run = gRun(G.parts[0]); S.strike = G.parts[0].k; return G;
+}
+function planRun(part, armOf) {
+  const say = (key, cut = true) => { const m = /pl:(\d+)$/.exec(key); return gTell(m ? sayStep(part.all[m[1]]) : [key], cut); };
+  return new PlanRun(part, armOf, { say, cue: gCue, idle: () => pause("idle"), other: (k) => hudNote("זיהיתי: " + KIND[k]), missed: (arm) => missHint(clk(), arm), seen(ok) {
+    if (ok === false) return beep(300, 120);
+    if (ok === null) { hudNote("לא כל המכות זוהו"); return beep(660, 150); }
+    R.count++; R.flash = clk(); hudHit(); hitSnd(); const v = R.guide.run.view, n = v.done;
+    if (S.voice === "voice" && n && n % 10 === 0 && n < v.n) sayNum(n); // מספר בקול כל 10, כדי לא להאט רצף
+  } });
+}
+// פספוסים חוזרים (עדן 25.12.2026: "להמליץ לעבור לזווית אחרת"). רק אחרי כמה פספוסים קרובים, ורק כשיש מה לתקן. נרשם בקובץ, כדי למדוד אם זה עזר
+let missW = null; // הגוף בפריים האחרון
+function missHint(now, arm) { // מחזיר כמה מ"ש הדיבור
+  if (!missW || now - (R.hintAt ?? -1e9) < 25000) return 0;
+  const { world, lm, b } = missW, yaw = Math.round(bodyYaw(world)), low = vis(lm, arm) < 0.5, h = b.ok ? null : stepHint(lm, b), turn = h || (yaw < 35 ? turnTo("rear") : yaw > 65 || low ? turnTo("lead") : null);
+  (R.hints ||= []).push([Math.round(now - R.tC), yaw, arm, turn?.[0] || ""]); if (!turn) return 0;
+  R.hintAt = now; hudNote(turn[1], 5000); const k = low && !h ? "h_hidden" : "h_miss"; return gTell([k, turn[0]]);
+}
 function guideIntro() { // לפני כל חלק: איזה חלק ומה זורקים. מחזיר כמה מ"ש עד הספירה לאחור
-  const G = R.guide, p = G.run.p, keys = [...(G.i || p.free ? [] : ["g_intro"]), ...(p.free && G.i ? ["p_back"] : []), ...(p.free || G.parts.length < 2 ? [] : [G.i === 5 ? "g_part6" : "g_part" + (G.i + 1)]), p.free && G.i ? null : p.intro ? p.intro : p.mix ? "g_in_mix" : "g_in_" + learnClip(p.k).replace("learn_", "")].filter(Boolean);
+  const G = R.guide, p = G.run.p; if (G.plan) return 400 + gTell([...(G.i ? [] : ["p_first"]), ...sayStep(p.list[0])]);
+  const keys = [...(G.i || p.free ? [] : ["g_intro"]), ...(p.free && G.i ? ["p_back"] : []), ...(p.free || G.parts.length < 2 ? [] : [G.i === 5 ? "g_part6" : "g_part" + (G.i + 1)]), p.free && G.i ? null : p.intro ? p.intro : p.mix ? "g_in_mix" : "g_in_" + learnClip(p.k).replace("learn_", "")].filter(Boolean);
   return keys.reduce((ms, k, i) => ms + gSay(k, !i), 400);
 }
 function guideStep(lm, world, b, now) {
@@ -1235,12 +1349,12 @@ function guideStep(lm, world, b, now) {
 }
 async function guideNext() { // החלק נגמר: שומרים, ועוברים לחלק הבא בלי לגעת בטלפון
   const G = R.guide, last = G.i === G.parts.length - 1;
-  R.phase = "closing";
-  const ms = gSay(last ? "g_end" : "g_rest");
+  R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest;
+  const ms = G.plan ? gTell(last ? ["p_plan_end"] : ["p_rest", ...sayStep(G.parts[G.i + 1].list[0])]) : gSay(last ? "g_end" : "g_rest"); if (G.plan && last) G.done = true;
   await keepSet(true);
   if (last) return endTraining();
   G.i++; G.run = gRun(G.parts[G.i], G.run); G.chinAt = []; S.strike = G.run.p.k;
-  R = setState(R, true); R.guide = G; R.phase = "guard"; R.restUntil = clk() + ms + 1000;
+  R = setState(R, true); R.guide = G; R.phase = "guard"; R.restUntil = G.plan ? Math.max(t0 + rest * 1000, clk() + 1500) : clk() + ms + 1000;
 }
 function guideOver() { if (R?.guide) { S.strike = R.guide.back; paintLearn(); } } // המכה שנבחרה במסך הבית חוזרת להיות מה שהייתה
 // 5.0: מסוף הקריאה, לא מתחילתה. ב-24.12 עדן זרק 1.4-2.5 שנ׳ אחרי תחילת הקריאה, וכמעט הכל נרשם כפספוס (cur.ms = אורך הקריאה)
@@ -1420,10 +1534,11 @@ function openMenu(kind) {
   }
   R.phase = "menu"; R.menu = { kind, opts, key, text, at: clk(), g: null, gSince: 0, said: clk(), armed: false };
   setStatus(MENU_Q[kind]);
+  if (listening()) { stopMusic(); micPrime = false; if (!micDenied) startVoiceCmds(); } // עוצרים את המוזיקה, שואלים ומקשיבים. אחרי התשובה היא חוזרת
   speak(key, text);
 }
 function pick(o) {
-  if (o?.act === "free") { if (!R?.menu) return; vl("pick", "free:" + o.v); return R.guide.run.answer(o.v, clk()); }
+  if (o?.act === "free") return R?.menu && freePick(o.v, "hand");
   if (!o || !R || (R.phase !== "menu" && o.act !== "strike")) return;
   vl("pick", o.act + (o.k ? ":" + o.k : ""));
   if (o.act === "where") return openMenu("where");
@@ -1432,26 +1547,27 @@ function pick(o) {
   if (o.act === "switch") { S.strike = STRIKES[S.strike] === "lead" ? "cross" : "jab"; R.chain.done = []; speak("switch_side", T("מחליפים יד", "switching hands")); }
   else S.strike = o.k;
   save();
-  R = setState(R); // ההכרזה על הסט נשמעת מהגארד, לפני 3-2-1
+  if (S.vcmd && S.music !== "ext") { stopVoiceCmds(); music(); }
+  R = setState(R); paintMic(false); // ההכרזה על הסט נשמעת מהגארד, לפני 3-2-1
 }
 // הרמת יד מעל הראש, מחזיקים קרוב לשנייה. בתפריט בלבד
 function menuStep(lm, b, now) {
   const m = R.menu;
   if (now - m.said > 20000) { m.said = now; speak(m.full || m.key, m.text); } // אין תשובה: שואלים שוב
-  if (!lm || !R.same || now - m.at < (m.full ? 300 : 1500)) { m.g = null; return; }
+  if (!lm || !R.same || now - m.at < (m.opts[0].act === "free" ? 300 : 1500)) { m.g = null; return; }
   const top = lm[0].y - 0.35 * (b.torso / cv.height), up = (i) => (lm[i].visibility ?? 1) > 0.5 && lm[i].y < top;
-  const L = up(15), Rt = up(16), one = m.opts[0].g === "1", g = L && Rt ? "B" : L ? (one ? "1" : "L") : Rt ? (one ? "1" : "R") : null;
+  const L = up(15), Rt = up(16), one = m.opts[0].g === "1", x = L && Rt && m.back && (lm[15].x - lm[16].x) * (lm[11].x - lm[12].x) < 0 && Math.abs(lm[15].x - lm[16].x) * cv.width > 0.12 * b.torso, g = x ? "X" : L && Rt ? "B" : L ? (one ? "1" : "L") : Rt ? (one ? "1" : "R") : null;
   if (!g) m.armed = true; // יד שנשארה למעלה מהתפריט הקודם לא בוחרת: קודם מורידים
   if (!m.armed) return;
   if (g !== m.g) { m.g = g; m.gSince = now; return; }
-  const o = g && m.opts.find((x) => x.g === g);
+  const o = g === "X" ? { act: "free", v: "back" } : g && m.opts.find((x) => x.g === g);
   if (o && now - m.gSince > 900) { beep(990, 120); m.g = null; pick(o); }
 }
 function endTraining() {
   dropPause();
   const sets = R.chain.sets;
   R.phase = "stopped";
-  stopTracks();
+  trainingOver();
   try { wake?.release(); } catch {}
   const total = sets.reduce((n, x) => n + x.count, 0), sec = sets.reduce((n, x) => n + x.sec, 0);
   $("doneTitle").textContent = "סיימת אימון";
@@ -1462,7 +1578,7 @@ function endTraining() {
   paintFb(sets);
   guideOver(); $("coachSum").hidden = true;
   $("playback").hidden = true; $("save").hidden = true; $("saveLog").hidden = true;
-  const L = sets.map((x) => x.card).filter((x) => x?.hits), all = L.length ? joinSets(L) : null; $("doneSum").hidden = !!all; $("again").textContent = "אימון נוסף";
+  const L = sets.map((x) => x.card).filter((x) => x?.hits), all = L.length ? joinSets(L) : null; $("doneSum").hidden = !!all; if (R.guide?.plan) { if (all) { all.title = R.guide.plan.name; all.of = planTotal(R.guide.plan); } if (!R.guide.done) $("doneTitle").textContent = "עצרת באמצע"; } afterSet(all, sets.flatMap((x) => x.speed || fbRow(x)));
   if (all) openCard(setCard(all), all.shots, scoreText(all)); else $("cardBox").hidden = true;
   show("done");
   Promise.all([upQ, dataQ]).then(() => new Promise((ok) => setTimeout(ok, 0))).then(() => { // אחרי שכל ההעלאות נגמרו: מה שלא עלה אפשר לשמור ידנית
@@ -1473,12 +1589,12 @@ function endTraining() {
   });
 }
 // כמה הגוף מסובב מול המצלמה: 0° = פנים למצלמה, 90° = צד, כשהיד הקדמית קרובה למצלמה. נמדד 21.12: הג'ב נספר טוב עד ~77°
+function bodyYaw(world) { const [l, r] = S.stance === "orth" ? [23, 24] : [24, 23], a = world[l], c = world[r]; return (Math.atan2(c.z - a.z, Math.abs(a.x - c.x)) * 180) / Math.PI; }
+function turnTo(side) { const d = (side === "rear") === (S.stance === "orth") ? "right" : "left"; return ["turn_" + d, HINT_T["turn_" + d]]; }
 function turnHint(world) {
-  const [l, r] = S.stance === "orth" ? [23, 24] : [24, 23], a = world[l], c = world[r];
-  const yaw = (Math.atan2(c.z - a.z, Math.abs(a.x - c.x)) * 180) / Math.PI;
-  const rear = S.stance === "orth" ? "right" : "left", lead = rear === "right" ? "left" : "right", heb = { right: "ימינה", left: "שמאלה" };
-  if (yaw < 20) return ["turn_" + rear, T(`תסתובב טיפה ${heb[rear]}`, "turn a bit " + rear)]; // פנים מול המצלמה: לא רואים את היד יוצאת קדימה
-  if (yaw > 75) return ["turn_" + lead, T(`תסתובב טיפה ${heb[lead]}`, "turn a bit " + lead)]; // ממש בצד: היד האחורית מוסתרת
+  const yaw = bodyYaw(world);
+  if (yaw < 20) return turnTo("rear"); // פנים מול המצלמה: לא רואים את היד יוצאת קדימה
+  if (yaw > 75) return turnTo("lead"); // ממש בצד: היד האחורית מוסתרת
   return null;
 }
 
@@ -1546,7 +1662,7 @@ function playParts(vs, i = 0) { // סט שהייתה בו שיחה = כמה קט
   partUrl = vs[i] ? URL.createObjectURL(vs[i]) : null; if (!partUrl) return pb.removeAttribute("src");
   pb.src = partUrl; pb.onended = i + 1 < vs.length ? () => { playParts(vs, i + 1); pb.play().catch(() => {}); } : null;
 }
-function show(id) { for (const s of ["join", "home", "run", "done", "stats"]) $(s).hidden = s !== id; $("vid").classList.toggle("live", id === "run"); if (id !== "run") $("vid").removeAttribute("style"); }
+function show(id) { for (const s of ["join", "home", "run", "done", "stats", "plan"]) $(s).hidden = s !== id; $("vid").classList.toggle("live", id === "run"); if (id !== "run") $("vid").removeAttribute("style"); }
 
 chooser($("screens"), () => S.screen, (v) => { S.screen = v; save(); });
 const HERO = 9; let heroN = Math.floor(Math.random() * HERO); $("hero").children[0].src = `img/home/${heroN + 1}.jpg`; // תשע תמונות שעדן בחר (25.12.2026). כל כניסה מתחילה מאחרת, ומתחלפת כל 6 שניות
@@ -1555,15 +1671,34 @@ function heroNext() {
   off.onload = () => { off.classList.add("on"); on.classList.remove("on"); }; off.src = `img/home/${heroN + 1}.jpg`;
 }
 setInterval(heroNext, 6000);
-const enter = () => { const u = user(); $("hello").textContent = u?.first ? `${u.first}, מתחילים?` : "סופר מכות"; parentCard($("parent"), () => { $("start").disabled = $("coachBtn").disabled = needsParent(); }); account($("account")); show("home"); if (ASK === S.guideTest) $("guideCard").scrollIntoView({ block: "center" }); importHistory(); };
-if (join($("join"), upApi, enter)) enter(); else show("join");
+const enter = () => { const u = user(); $("hello").textContent = u?.first ? `${u.first}, מתחילים?` : "סופר מכות"; parentCard($("parent"), () => { $("start").disabled = needsParent(); }); account($("account")); show("home"); if (ASK === S.guideTest) $("guideCard").scrollIntoView({ block: "center" }); importHistory(); note.flush(); };
 
-$("start").onclick = () => start();
-$("coachBtn").onclick = () => start(true);
+const MODES = { plan: "plan", coach: true, single: false };
+function paintStart() { opening = false; $("start").textContent = S.mode === "plan" ? `להתחיל: ${findPlan(S.plan).name}` : S.mode === "coach" ? "להתחיל עם המאמן" : `להתחיל: ${S.target} ${PLURAL(S.strike)}`; }
+function paintMode() { document.querySelectorAll("#home [data-mode]").forEach((x) => (x.hidden = !x.dataset.mode.split(" ").includes(S.mode))); paintStart(); }
+$("home").addEventListener("click", () => { if (!opening) paintMode(); });
+const paintPlans = planUI({ list: $("planList"), page: $("plan"), name: (k) => STRIKE_NAME[k], get: () => S.plan, set: (id) => { S.plan = id; save(); }, open: () => { preview(null); show("plan"); scrollTo(0, 0); }, close: () => { show("home"); paintMode(); $("planList").scrollIntoView({ block: "start" }); } });
+document.querySelector('[data-key="stance"]').addEventListener("click", paintPlans);
+const note = noteCard($("noteBox"), { send: (n) => uploadFile(new File([JSON.stringify(n)], `note_${n.stamp}.json`, { type: "application/json" }), () => {}), micOpen: () => soundMode(true), micClose: () => soundMode() });
+// שמיעה לפני שמתחילים: לחיצה על סגנון מנגנת 12 שניות
+let prevT = 0;
+const wakeAudio = () => { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); };
+function preview(kind) { clearTimeout(prevT); stopMusic(); if (!kind) return; wakeAudio(); soundMode(); playMusic(actx, kind, S.musicVol); prevT = setTimeout(stopMusic, 12000); }
+function paintMusic() {
+  $("music").innerHTML = MUSIC.map(([k, t, d]) => `<button data-v="${k}" aria-pressed="${S.music === k}" class="${S.music === k ? "on" : ""}">${t}${d ? `<small>${d}</small>` : ""}</button>`).join(""); $("volBox").hidden = ["ext", "off"].includes(S.music);
+  $("musNote").textContent = S.music === "ext" ? "מפעילים מוזיקה באפליקציה אחרת וחוזרים לכאן. המיקרופון נשאר סגור. לא שומעים אותי? לבטל את מצב השקט בטלפון." : S.music === "off" ? "" : "גרסה ראשונה של המוזיקה. היא נחלשת לבד כשאני מדבר.";
+}
+$("music").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.music = b.dataset.v; save(); paintMusic(); preview(["ext", "off"].includes(S.music) ? null : S.music); };
+document.querySelector('[data-key="musicVol"]').addEventListener("click", () => preview(S.music)); paintMusic();
+document.querySelector('[data-key="hitSnd"]').addEventListener("click", () => { wakeAudio(); hitSnd(); });
+paintMode();
+$("start").onclick = () => start(MODES[S.mode]);
+$("same").onclick = () => { const m = lastMode; again(); start(m); };
+$("skip").onclick = () => { if (R?.restUntil) { R.restSaid = true; R.restUntil = clk(); } };
 $("guideBtn").onclick = () => start("guide");
 $("stop").onclick = $("stop2").onclick = stop;
 $("pause").onclick = () => pause(); $("resume").onclick = resume;
-function again() { playParts([]); dropCutter(); CARD = null; $("saveLog").hidden = false; paintLearn(); show("home"); }
+function again() { note.leave(); playParts([]); dropCutter(); CARD = null; $("saveLog").hidden = false; paintLearn(); show("home"); }
 $("again").onclick = () => { stopVoiceCmds(); again(); }; // במסך הבית לא מקשיבים
 
 // ---------- פקודות קול (ניסוי): "עצור" באמצע סט, "עוד סט" בסוף. באייפון דורש שסירי פעילה ואישור מיקרופון ----------
@@ -1575,20 +1710,23 @@ const vl = (type, text = "") => { // תוצאות ביניים של אותו מ�
   if (vlog.length >= 300) vlog.shift();
   vlog.push([Math.round(performance.now()), type, text]);
 };
-function paintMic(on) { for (const id of ["micRun", "micDone"]) { const el = $(id); if (el) { el.hidden = !S.vcmd; el.textContent = on ? "מקשיב" : "לא מקשיב"; el.className = "mic" + (on ? " on" : ""); } } }
+function paintMic(on) { for (const id of ["micRun", "micDone"]) { const el = $(id); if (el) { el.hidden = !listening(); el.textContent = on ? "מקשיב" : "לא מקשיב"; el.className = "mic" + (on ? " on" : ""); } } }
 // כל לחיצה על המסך (כפתור שמירה, חזרה מחלון שיתוף) מפעילה מחדש את ההקשבה אם היא נפלה: באייפון אפשר להתחיל להקשיב רק אחרי לחיצה
 let micDenied = false; // סירבו למיקרופון: לא שואלים שוב בכל לחיצה (רק אחרי כיבוי והדלקה של פקודות קול)
 $("vcmd").addEventListener("change", () => { micDenied = false; });
-document.addEventListener("click", () => { if (S.vcmd && !recog && !micDenied && (!$("run").hidden || !$("done").hidden)) startVoiceCmds(); }, true);
+document.addEventListener("click", () => { if (listening() && !recog && !micDenied) startVoiceCmds(true); }, true);
 document.addEventListener("visibilitychange", () => { vl(document.hidden ? "hidden" : "visible"); if (document.hidden) interrupt("hidden"); });
 let recog = null;
-function startVoiceCmds() {
+function startVoiceCmds(tap = false) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!S.vcmd || !SR || recog) return;
+  if (!S.vcmd || S.music === "ext" || !SR || recog) return;
+  micTap = tap; soundMode(true);
   recog = new SR(); recog.lang = "he-IL"; recog.continuous = true; recog.interimResults = true;
-  recog.onstart = () => { vl("start"); paintMic(true); };
+  recog.onstart = () => { ear.reset(); vl("start"); if (micPrime) return stopVoiceCmds(); paintMic(true); };
   let lastCmd = 0;
   recog.onresult = (e) => {
+    if (R?.guide?.run.p.free && R.phase === "go" && !PA) { vl("heard", [...e.results].slice(e.resultIndex).map((r) => r[0].transcript).join(" ").trim()); return freeVoice(e); }
+    if (R?.guide?.run.p.free) { ear.hear(e.results); ear.mark(); }
     let t = ""; for (let k = e.resultIndex; k < e.results.length; k++) t += e.results[k][0].transcript + " ";
     vl("heard", t.trim());
     if (Date.now() - lastCmd < 2500) return;
@@ -1597,9 +1735,8 @@ function startVoiceCmds() {
     if (PA && !PA.back && /ממשיכים|תמשיך|להמשיך/.test(t)) { lastCmd = Date.now(); return resume(); }
     if (PA) { if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); stop(); } return; } // בהפסקה מדברים עם אנשים: רק להמשיך או לעצור
     if (!PA && /פאוזה/.test(t)) { lastCmd = Date.now(); return pause(); }
-    if (R?.guide?.run.p.free && /סיום|מסיימים/.test(t)) { lastCmd = Date.now(); return stop(); }
-    if (R?.phase === "menu" || (R?.phase === "go" && R.menu)) {
-      if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return R.phase === "menu" ? pick({ act: "finish" }) : stop(); }
+    if (R?.phase === "menu") {
+      if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return pick({ act: "finish" }); }
       // מה שנשמע מיד אחרי שהאפליקציה דיברה הוא כנראה השאלה עצמה מהרמקול (בה יש "כן", "הוקים"). בודקים רק את 4 המילים האחרונות
       // (21.12: "כן כן אני רוצה להמשיך" נפסל כי היה ארוך, ולא קרה כלום)
       if (actx && actx.currentTime < curEnd + 1.5) return;
@@ -1609,15 +1746,16 @@ function startVoiceCmds() {
       const o = R.menu.opts.find((x) => x.words.test(tail)); if (o) { lastCmd = Date.now(); pick(o); } return;
     }
     if (/עצור|סטופ|\bstop\b/i.test(t) && R && R.phase !== "stopped") { lastCmd = Date.now(); stop(); speak("stopped", T("עצרתי", "stopped")); }
-    else if (/עוד סט|\bagain\b/i.test(t) && !$("done").hidden) { lastCmd = Date.now(); again(); start(); }
+    
   };
   const r = recog;
-  r.onend = () => { vl("end"); paintMic(false); if (recog === r && S.vcmd) setTimeout(() => { try { r.start(); } catch { if (recog === r) recog = null; } }, 300); else if (recog === r) recog = null; };
-  r.onerror = (e) => { vl("error", e.error); if (/not-allowed|service-not-allowed/.test(e.error)) { micDenied = true; if (recog === r) recog = null; } };
-  try { r.start(); } catch (e) { vl("startFail", e.message); recog = null; }
+  r.onend = () => { vl("end"); paintMic(false); if (recog === r && listening()) setTimeout(() => { if (recog !== r) return; if (!listening()) return stopVoiceCmds(); try { r.start(); } catch { stopVoiceCmds(); } }, 300); else if (recog === r) stopVoiceCmds(); };
+  r.onerror = (e) => { vl("error", e.error); if (/not-allowed|service-not-allowed/.test(e.error)) { if (micTap) micDenied = true; if (recog === r) stopVoiceCmds(); } };
+  try { r.start(); } catch (e) { vl("startFail", e.message); stopVoiceCmds(); }
 }
-function stopVoiceCmds() { const r = recog; recog = null; if (r) { r.onend = null; try { r.stop(); } catch {} } }
-window.__bag = { get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
+function stopVoiceCmds() { const r = recog; recog = null; micPrime = false; if (r) { r.onend = r.onresult = null; try { r.abort(); } catch {} } soundMode(); paintMic(false); }
+if (join($("join"), upApi, enter)) enter(); else show("join");
+window.__bag = { missHint, music: () => S.music, get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); curEnd = 0; stopSpeech(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
 </script>
 </body>
 </html>

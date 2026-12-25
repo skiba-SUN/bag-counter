@@ -32,8 +32,8 @@ const set = (k, v, f) => { if (last[k] === v) return false; last[k] = v; f(v); r
 function fit(box, spans, gap = 0) { // המילה הכי גדולה שנכנסת, בלי לחתוך
   const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
   box.style.fontSize = "100px"; const cells = root.dataset.screen === "2" && spans.length > 1;
-  const w = cells ? Math.max(...spans.map((s) => s.firstChild.offsetWidth)) / ((W / spans.length) * 0.9 / W) : spans.reduce((n, s) => n + s.offsetWidth, 0) + gap * (spans.length - 1);
-  box.style.fontSize = Math.floor(Math.min((W / w) * 100, H / (cells ? 1.9 : 1.02))) + "px";
+  const cols = spans.length > 3 ? 2 : spans.length, w = cells ? Math.max(...spans.map((s) => s.firstChild.offsetWidth)) / ((1 / cols) * 0.9) : (spans.reduce((n, s) => n + s.offsetWidth, 0) * W) / (W - gap * (spans.length - 1)); // הרווח בין המילים לא קטן עם הפונט
+  box.style.fontSize = Math.floor(Math.min((W / w) * 100, H / (cells ? (cols < spans.length ? 2.4 : 1.9) : 1.02))) + "px";
 }
 const pulse = (c, ms) => { el.h.classList.remove(c); void el.h.offsetWidth; el.h.classList.add(c); clearTimeout(timers[c]); timers[c] = setTimeout(() => el.h.classList.remove(c), ms); };
 export function hit(info = "") { pulse("hit", 420); note(info); }
@@ -41,8 +41,9 @@ export function note(t, ms = 1300) { el.info.textContent = t; clearTimeout(timer
 
 // s = { msg, bad, words: [{ t, on }], side, n, of, cd, chin: { lv, up, seen }, foot, menu }
 export function paintHud(s) {
-  set("msg", s.msg || "", (v) => { el.msg.textContent = v; }); el.h.classList.toggle("say", !!s.msg); el.h.classList.toggle("bad", !!s.msg && !!s.bad); el.h.classList.toggle("good", !!s.msg && s.bad === false);
-  el.h.classList.toggle("multi", s.words.length > 1);
+  set("msg", s.msg || "", (v) => { const [a, b] = v.split("\n"); el.msg.textContent = b ? "" : v; if (b) for (const [t, x] of [["b", a], ["span", b]]) el.msg.appendChild(document.createElement(t)).textContent = x; }); // שתי שורות = מנוחה: השעון גדול, ומתחתיו השלב הבא
+  el.h.classList.toggle("say", !!s.msg); el.h.classList.toggle("bad", !!s.msg && !!s.bad); el.h.classList.toggle("good", !!s.msg && s.bad === false);
+  el.h.classList.toggle("multi", s.words.length > 1); el.h.classList.toggle("four", s.words.length > 3);
   const key = s.words.map((w) => w.t).join("|") + "/" + s.side;
   const fresh = set("words", key, () => { el.words.innerHTML = s.words.map((w) => `<span><b>${w.t}</b></span>`).join(""); fit(el.words, [...el.words.children], 14); el.side.textContent = s.side || ""; });
   set("on", s.words.map((w) => +!!w.on).join(""), () => [...el.words.children].forEach((x, i) => x.classList.toggle("on", !!s.words[i].on))); if (fresh) last.on = null;
@@ -60,8 +61,9 @@ export function paintHud(s) {
 }
 export function paintMenu(m, title, gest, frac, pick) { // תפריט בסוף סט: הרמת יד, קול או לחיצה
   el.menu.hidden = !title; if (!title) { last.menu = null; return; }
-  set("menu", title + (m?.sub || "") + (m ? m.opts.map((o) => o.label).join() : ""), () => {
-    el.menu.innerHTML = `<h2>${title}</h2>` + (m?.sub ? `<p>${m.sub}</p>` : "") + (m ? m.opts.map((o, i) => `<button data-i="${i}"><i></i><b>${o.label}</b><small>${gest[o.g]} למעלה</small></button>`).join("") : "");
+  const sub = m?.words ? m.words.join(" · ") + (m.note ? `${m.words.length ? "<br>" : ""}${m.note}` : "") : ""; // תרגול חופשי: מה זוהה, ומה לא תאם לבקשה
+  set("menu", title + sub + (m ? m.opts.map((o) => o.label).join() : ""), () => {
+    el.menu.innerHTML = `<h2>${title}</h2>` + (sub ? `<p>${sub}</p>` : "") + (m ? m.opts.map((o, i) => `<button data-i="${i}"><i></i><b>${o.label}</b><small>${gest[o.g]} למעלה</small></button>`).join("") : "");
     el.menu.querySelectorAll("button").forEach((b) => (b.onclick = () => pick(m.opts[+b.dataset.i])));
   });
   if (m) el.menu.querySelectorAll("button i").forEach((x, i) => (x.style.width = m.g === m.opts[i].g ? Math.round(100 * frac) + "%" : "0"));
