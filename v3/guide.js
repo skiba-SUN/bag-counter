@@ -74,7 +74,7 @@ export function program(sides, test = "punches") {
 // hits = מכות שהמונים של האפליקציה זיהו עכשיו: [{ arm: 15|16, t: שיא, k }]. הצפצוף אומר "תפסתי", אז הוא בא מהם. בלי hits (סימולציה): כל תנועה של היד.
 // 25.12: סף של 0.8 שנ' מהקריאה (5.6) בוטל: 18 מכות אמיתיות נזרקו מוקדם יותר, והוא התעלם מהן
 export class GuideRun {
-  constructor(part, armOf, { say, cue, seen }) { this.p = part; this.armOf = armOf; this.say = say; this.cue = cue; this.seen = seen; this.i = -1; this.log = []; this.moves = []; this.w = {}; this.cur = null; this.at = 0; this.waitSince = 0; this.done = false; this.total = part.steps.reduce((n, s) => n + (s.burst || s.combo ? s.n : s.rep || s.go ? 1 : 0), 0); this.lastK = null; this.lastHit = 0; this.rt = []; this.goAt = 0; this.ok = 0; this.n = 0; }
+  constructor(part, armOf, { say, cue, seen }) { this.p = part; this.armOf = armOf; this.say = say; this.cue = cue; this.seen = seen; this.i = -1; this.log = []; this.moves = []; this.w = {}; this.cur = null; this.at = 0; this.waitSince = 0; this.done = false; this.total = part.steps.reduce((n, s) => n + (s.burst || s.combo ? s.n : s.rep || s.go ? 1 : 0), 0); this.lastK = null; this.lastHit = 0; this.early = []; this.rt = []; this.goAt = 0; this.ok = 0; this.n = 0; }
   begin(now) { this.at = now + 1200; }
   get step() { return this.p.steps[this.i]; }
   // guard = שתי הידיים ליד הפנים · chin = האפליקציה התריעה עכשיו על סנטר גבוה
@@ -87,7 +87,7 @@ export class GuideRun {
       if (c.do) { if (now >= c.until) { this.cur = null; this.seen(null); this.at = now + 900; } return; }
       if (c.face != null) { // ממשיכים כשהגוף עומד בזווית שנייה שלמה. אחרי 15 שניות ממשיכים בכל מקרה, והזווית בפועל נשמרת
         const yaw = this.yaw = yawOf(world), near = Math.abs(yaw - c.face) < 22; c.since = near ? c.since || now : 0;
-        if ((c.since && now - c.since > 1000 && now > c.from) || now - c.t > 15000) { c.yaw = Math.round(yaw); c.ok = !!c.since; c.end = now; this.cur = null; this.at = now + this.say("g_f_ok", true) + 300; }
+        if ((c.since && now - c.since > 1000 && now > c.from) || now - c.t > 15000) { c.yaw = Math.round(yaw); c.ok = !!c.since; c.end = now; this.cur = null; this.early = []; this.at = now + this.say("g_f_ok", true) + 300; }
         else if (now > c.from + 5000 && !c.nag) { c.nag = true; this.say(yaw < c.face ? "g_f_more_left" : "g_f_more_right", true); }
         return;
       }
@@ -117,6 +117,7 @@ export class GuideRun {
       }
       return;
     }
+    if (hits?.length) this.early.push(...hits); // 6.7: מי שמתחיל קומבינציה כשהקול עוד מסיים לדבר: המכות נשמרות
     if (now < this.at) return;
     const nx = this.p.steps[this.i + 1];
     if (!nx) { this.done = true; return; }
@@ -134,25 +135,28 @@ export class GuideRun {
     if (nx.name) { this.lastK = nx.name; this.log.push({ say: "name:" + nx.name, t: now }); this.at = now + this.cue(nx.name, "") + 600; return; }
     if (nx.burst) { this.cur = { k: nx.burst, tag: nx.tag, burst: true, n: nx.n, hits: [], t: now, last: now, ok: null }; this.lastK = nx.burst; this.log.push(this.cur); return; }
     if (nx.combo && this.tell) { this.tell = false; this.i--; this.at = now + this.say("g_cmb_" + nx.id, true); return; } // אחרי הפסקה מזכירים מה זורקים
-    if (nx.combo) { this.cur = { combo: nx.combo, id: nx.id, n: this.left ?? nx.n, reps: [], g: [], t: now, last: now }; this.left = null; this.log.push(this.cur); return; }
+    if (nx.combo) { this.cur = { combo: nx.combo, id: nx.id, n: this.left ?? nx.n, reps: [], g: [], t: now, last: now }; this.left = null; this.log.push(this.cur); const e = this.early; this.early = []; this.combo(this.cur, now, e, true); return; }
     if (nx.go) { this.goAt ||= now + 1200 + Math.random() * 2000; if (now < this.goAt) { this.i--; return; } this.goAt = 0; this.cur = { k: nx.go, go: true, tag: "", try: 1, t: now, ok: null }; this.log.push(this.cur); this.say("g_go", true); return; } // זמן אקראי, כדי שלא ינחש
     this.cur = { k: nx.rep, tag: nx.tag, try: this.retry ? 2 : 1, t: now, ok: null }; this.retry = false;
     this.log.push(this.cur); if (nx.rep !== this.lastK) this.cue(nx.rep, nx.tag); this.lastK = nx.rep;
   }
   // קומבינציה = קבוצת מכות עם שקט אחריה. סופרים גם כשלא כל המכות זוהו נכון (צפצוף אמצעי), כי האמת היא מה שביקשנו: בדיוק מהטעויות האלה לומדים
-  combo(c, now, hits) {
-    for (const h of [...hits].sort((a, b) => a.t - b.t)) { if (h.t < c.t - 300) continue; if (c.g.length && h.t - c.g.at(-1).t > 1100) this.closeCombo(c, now); c.g.push({ k: h.k, t: h.t, arm: h.arm }); }
-    if (c.g.length && now - c.g.at(-1).t > (c.g.length >= c.combo.length ? 900 : 1450)) this.closeCombo(c, now); // הזיהוי מגיע כ-0.33 שנ׳ אחרי השיא
+  combo(c, now, hits, early) {
+    for (const h of [...hits].sort((a, b) => a.t - b.t)) { if (!early && h.t < c.t - 1500) continue; // הזיהוי מגיע 0.3 שנ' אחרי המכה, ומכה מוקדמת שייכת לאותה קומבינציה
+      if (c.g.length && h.t - c.g.at(-1).t > (c.g.length >= c.combo.length ? 1100 : 1400)) this.closeCombo(c, now); c.g.push({ k: h.k, t: h.t, arm: h.arm }); }
+    if (c.g.length && now - c.g.at(-1).t > (c.g.length >= c.combo.length ? 900 : 1750)) this.closeCombo(c, now); // הזיהוי מגיע כ-0.33 שנ׳ אחרי השיא
     if (c.reps.length >= c.n) { c.ok = true; c.end = now; return this.next(now, 700); }
     if (!c.g.length && now - c.last > (c.nags ? 10000 : 8000)) { if (c.nags) { c.ok = false; c.end = now; this.n += c.n - c.reps.length; this.next(now, 700); } else { c.nags = 1; c.last = now; this.say("g_more", true); } }
   }
   closeCombo(c, now) {
-    const g = c.g, L = c.combo.length; c.g = []; if (g.length < Math.max(1, L - 1) && !(L > 3 && g.length > 1) || c.reps.length >= c.n) return; // מכה בודדת באוויר. לא מאפסים את השעון, כדי שלא ניתקע כשיד אחת מוסתרת
+    const g = c.g, L = c.combo.length; c.g = []; if (g.length && g.length < L && g[0].k && (g.at(-1).t < c.t || !g.some((h) => c.combo.includes(h.k)))) return; // חלקי, וגם: תנועה שלא שייכת לקומבינציה (הגנה, ניגוב פנים) או שנגמרה לפני הזמן. קומבינציה שלמה נספרת תמיד, גם כשכל הסוגים זוהו לא נכון
+    if (g.length < Math.max(1, L - 1) && !(L > 3 && g.length > 1) || c.reps.length >= c.n) return; // מכה בודדת באוויר. לא מאפסים את השעון, כדי שלא ניתקע כשיד אחת מוסתרת
     let i = 0; for (const h of g) if (h.k === c.combo[i]) i++;
     const ok = i === L; c.last = now; c.reps.push({ ok, hits: g }); this.n++; if (ok) this.ok++; this.seen(ok ? true : null);
   }
   // אחרי הפסקה: מה שנקטע באמצע מתחיל מחדש ולא נספר. ברצף, מה שנתפס נשאר. אומרים שוב את שם המכה, כי עבר זמן
   resume(now) {
+    this.early = [];
     const c = this.cur, face = this.p.steps.slice(0, this.i + 1).findLast((x) => x.face != null); this.w = {}; this.waitSince = this.goAt = 0; this.at = now + 700; this.lastHit = now;
     if (c?.burst) { c.last = now + this.cue(c.k, c.tag); (c.back ||= []).push(now); return; }
     this.lastK = null; this.cur = null;
