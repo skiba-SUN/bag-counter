@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d1117">
+<title>סופר מכות: בדיקת מוזיקה</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#36414f;--txt:#e6edf3;--mute:#a3afbb;--acc:#4AAAE1;--ok:#3fb950;--bad:#ff7b72}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+  h1{font-size:26px;line-height:1.25;margin:0 0 6px} h2{font-size:21px;margin:0 0 8px} p{margin:0 0 12px}
+  .mute{color:var(--mute);font-size:15px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+  button,a.btn{display:block;width:100%;min-height:54px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0f141a;color:var(--txt);font-family:inherit;font-size:17px;font-weight:600;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer}
+  button:active,a.btn:active{transform:scale(.98)}
+  button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  button.go,a.btn.go{background:var(--acc);border-color:var(--acc);color:#04121c;font-size:20px;font-weight:700;min-height:62px}
+  button:disabled{opacity:.6}
+  .opts{display:grid;gap:8px;margin:0 0 18px}
+  .opts button{min-height:48px;padding:8px 12px;text-align:start;font-size:16px}
+  .opts button[aria-pressed=true]{border-color:var(--acc);background:rgba(74,170,225,.2);color:#fff}
+  .q{font-weight:700;margin:0 0 8px}
+  .dots{display:flex;gap:8px;margin:0 0 4px;padding:0;list-style:none}
+  .dots li{flex:1;height:8px;border-radius:4px;background:var(--line)} .dots .done{background:var(--ok)} .dots .now{background:var(--acc)}
+  .run{text-align:center} .run b{display:block;font-size:84px;line-height:1;font-weight:900;margin:8px 0}
+  video{display:block;width:96px;height:128px;object-fit:cover;border-radius:10px;background:#000;margin:12px auto 0;transform:scaleX(-1)}
+  .err{color:var(--bad)}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 system-ui,Arial,sans-serif;background:#0f141a;border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0;user-select:text;-webkit-user-select:text}
+  ul{margin:0 0 12px;padding-inline-start:20px}
+</style>
+</head>
+<body><main id="app"></main>
+<script type="module">
+const V = "1.0", N = 8, GAP = 1300; // 8 צפצופים ומספרים, כ-11 שניות
+const app = document.getElementById("app"), nav = navigator, ua = nav.userAgent;
+const q = new URLSearchParams(location.search), ask = q.get("phone");
+const real = /Android/i.test(ua) ? "android" : /iPhone|iPod|iPad/i.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1) ? "iphone" : null;
+const link = (p) => `${location.origin}${location.pathname}?phone=${p}`;
+if (!["iphone", "android"].includes(ask)) { q.set("phone", real || "iphone"); location.replace("?" + q); }
+const phone = ask, IOS = phone === "iphone", NAME = { iphone: "אייפון", android: "אנדרואיד" };
+
+// audio = סוג ערוץ הקול (קיים רק בספארי). באנדרואיד אין הבדל בין 2 ל-3, אז יש שם 3 בדיקות
+const TESTS = IOS ? [
+  { id: "1", t: "רק צלילים", d: "בלי מצלמה ובלי מיקרופון.", audio: "ambient" },
+  { id: "2", t: "צלילים ומצלמה", d: "המצלמה נפתחת, ושום דבר לא נשמר.", audio: "ambient", cam: 1 },
+  { id: "3", t: "צלילים ומצלמה, קול חזק", d: "כמו הקודמת, בהגדרת קול אחרת.", audio: "playback", cam: 1 },
+  { id: "4", t: "צלילים, מצלמה ופקודות קול", d: "גם המיקרופון נפתח. לא צריך להגיד כלום.", audio: "auto", cam: 1, sr: 1 },
+] : [
+  { id: "1", t: "רק צלילים", d: "בלי מצלמה ובלי מיקרופון." },
+  { id: "2", t: "צלילים ומצלמה", d: "המצלמה נפתחת, ושום דבר לא נשמר.", cam: 1 },
+  { id: "4", t: "צלילים, מצלמה ופקודות קול", d: "גם המיקרופון נפתח. לא צריך להגיד כלום.", cam: 1, sr: 1 },
+];
+const Q = {
+  music: ["מה קרה למוזיקה?", { on: "המשיכה רגיל", low: "המשיכה, אבל נחלשה או נשמעה פחות טוב", back: "נעצרה וחזרה לבד", off: "נעצרה ולא חזרה" }],
+  sound: ["שמעת את הצפצופים והמספרים מעל המוזיקה?", { yes: "כן, ברור", weak: "כן, אבל חלש", no: "לא שמעתי" }],
+  sys: ["שמעת גם צליל קצר של הטלפון עצמו, שונה מהצפצופים?", { no: "לא", once: "כן, פעם אחת", many: "כן, כמה פעמים" }],
+};
+const SETUP = {
+  out: ["איך שומעים?", { bt: "אוזניות בלוטות'", wire: "אוזניות עם חוט", spk: "רמקול של הטלפון" }],
+  app: ["איפה המוזיקה מנגנת?", { spotify: "ספוטיפיי", apple: "אפל מיוזיק", yt: "יוטיוב", other: "אפליקציה אחרת" }],
+};
+if (!IOS) delete SETUP.app[1].apple;
+
+const KEY = "bagv4_music_" + phone;
+let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if (!S || S.v !== V) S = { v: V, setup: {}, res: {}, i: -1 };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+const ask1 = (key, [title, opts], val) => `<p class="q" id="q_${key}">${title}</p><div class="opts" role="group" aria-labelledby="q_${key}">${Object.entries(opts).map(([k, v]) => `<button data-k="${key}" data-v="${k}" aria-pressed="${val === k}">${v}</button>`).join("")}</div>`;
+function bindAsk(store, done) { // לחיצה מסמנת במקום, בלי לצייר את המסך מחדש (שהמסך לא יקפוץ)
+  app.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => {
+    store[b.dataset.k] = b.dataset.v; save();
+    app.querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach((x) => x.setAttribute("aria-pressed", x === b));
+    done();
+  }));
+  done();
+}
+const head = () => `<ul class="dots" aria-label="בדיקה ${S.i + 1} מתוך ${TESTS.length}">${TESTS.map((_, k) => `<li class="${k < S.i ? "done" : k === S.i ? "now" : ""}"></li>`).join("")}</ul><p class="mute">בדיקה ${S.i + 1} מתוך ${TESTS.length}</p>`;
+const paint = (html) => { app.innerHTML = html; scrollTo(0, 0); };
+
+function home() {
+  if (real && real !== phone) return paint(`<h1>הקישור הזה הוא ל${NAME[phone]}</h1><p>הטלפון הזה הוא ${NAME[real]}, ויש לו קישור משלו.</p><a class="btn go" href="${link(real)}">לפתוח את הקישור ל${NAME[real]}</a>`);
+  paint(`<h1>האם המוזיקה ממשיכה כשסופר המכות עובד?</h1>
+    <p>${TESTS.length} בדיקות של 11 שניות. בכל אחת מקשיבים, ואז עונים על ${IOS ? "שתי שאלות" : "שתיים או שלוש שאלות"}.</p>
+    <p class="mute">הדף לא מקליט ולא שולח כלום. בחלק מהבדיקות המצלמה והמיקרופון נפתחים לכמה שניות, כי זה מה שיכול לעצור את המוזיקה. בבדיקה האחרונה זיהוי הדיבור של הדפדפן פועל.</p>
+    <div class="card"><h2>לפני שמתחילים</h2><ul>${IOS ? "<li>מעבירים את הטלפון ל<b>מצב שקט</b>.</li>" : ""}<li>מפעילים מוזיקה באפליקציה הרגילה שלך, בעוצמה של אימון.</li><li>חוזרים לכאן כשהמוזיקה מנגנת.</li></ul></div>
+    ${ask1("out", SETUP.out, S.setup.out)}${ask1("app", SETUP.app, S.setup.app)}
+    ${IOS ? "" : `<label class="q" for="model">איזה טלפון יש לך? (לא חובה)</label><input id="model" autocomplete="off" placeholder="למשל גלקסי S23" value="${esc(S.setup.model || "")}" style="width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:#0f141a;color:var(--txt);font-size:17px;font-family:inherit;padding:10px;margin:8px 0 18px">`}
+    <button class="go" id="next">לבדיקה הראשונה</button>`);
+  const m = document.getElementById("model"); if (m) m.oninput = () => { S.setup.model = m.value.slice(0, 60); save(); };
+  const n = document.getElementById("next");
+  bindAsk(S.setup, () => (n.disabled = !(S.setup.out && S.setup.app)));
+  n.onclick = () => { S.i = 0; save(); route(); };
+}
+
+function ready(err = "") {
+  const T = TESTS[S.i];
+  paint(`${head()}<h1>${T.t}</h1><p>${T.d}</p>
+    <div class="card"><p class="q">המוזיקה מנגנת עכשיו?</p><p style="margin:0">אם היא נעצרה, מפעילים אותה שוב וחוזרים לכאן.</p></div>
+    ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ""}
+    <button class="go" id="run">המוזיקה מנגנת, להתחיל</button>
+    ${err ? '<button id="skip" style="margin-top:10px">לדלג על הבדיקה הזו</button>' : ""}`);
+  document.getElementById("run").onclick = run;
+  const s = document.getElementById("skip"); if (s) s.onclick = () => { S.res[T.id] = { err, skip: 1 }; next(); };
+}
+
+let busy = false;
+async function run() {
+  if (busy) return; busy = true;
+  const T = TESTS[S.i], L = { ev: [] }, t0 = performance.now(), ev = (x) => L.ev.length < 40 && L.ev.push(`${((performance.now() - t0) / 1000).toFixed(1)} ${x}`);
+  let ac, cam, sr, srOn = false, on = true, err = "";
+  const as = nav.audioSession, vis = () => ev(document.hidden ? "hidden" : "visible"), st = () => ev("session " + as.state);
+  document.addEventListener("visibilitychange", vis); as?.addEventListener?.("statechange", st);
+  const b = document.getElementById("run"); b.disabled = true; b.textContent = "רק רגע…";
+  try {
+    if (as && T.audio) { try { as.type = T.audio; } catch (e) { ev("type " + e.name); } L.type = as.type; } else L.type = "אין";
+    ac = new (window.AudioContext || window.webkitAudioContext)(); ac.onstatechange = () => ev("audio " + ac.state);
+    const go = ac.resume().catch(() => {}); // בתוך הלחיצה, אחרת אייפון לא משמיע
+    if (T.sr) { // גם זה בתוך הלחיצה. כמו באפליקציה: נגמר = מתחיל שוב
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) L.sr = "אין בדפדפן";
+      else { sr = new SR(); sr.lang = "he-IL"; sr.continuous = true; sr.interimResults = true; L.starts = 0;
+        sr.onstart = () => { srOn = true; L.starts++; ev("listen"); };
+        sr.onend = () => { ev("listen end"); if (on) setTimeout(() => { if (on) try { sr.start(); } catch {} }, 300); };
+        sr.onerror = (e) => { L.sr = e.error; ev("listen " + e.error); };
+        try { sr.start(); } catch (e) { L.sr = e.name; } }
+    }
+    const nums = Promise.all([...Array(N)].map(async (_, k) => { try { return await ac.decodeAudioData(await (await fetch(`../audio/n${k + 1}.mp3`)).arrayBuffer()); } catch { return null; } }));
+    if (T.cam) { cam = await nav.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); ev("camera"); }
+    if (sr && !L.sr) for (let k = 0; k < 40 && !srOn && !L.sr; k++) await wait(250); // מחכים לאישור המיקרופון
+    await Promise.race([go, wait(1500)]);
+    const clips = await Promise.race([nums, wait(6000).then(() => [])]);
+    L.clips = clips.filter(Boolean).length;
+    if (as) L.typeNow = as.type;
+    paint(`${head()}<div class="run"><h1>להקשיב</h1><p>המוזיקה ממשיכה? שומעים את הצפצופים והמספרים?</p><b id="n" aria-hidden="true">1</b>${cam ? "<video playsinline muted autoplay></video><p class='mute'>המצלמה פתוחה, ושום דבר לא נשמר</p>" : ""}</div>`);
+    const v = app.querySelector("video"); if (v) { v.srcObject = cam; v.play().catch(() => {}); }
+    for (let k = 0; k < N; k++) {
+      const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + 0.02; // אותו צפצוף כמו באפליקציה היום
+      o.frequency.value = 1200; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.25, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.07); o.start(at); o.stop(at + 0.08);
+      if (clips[k]) { const s = ac.createBufferSource(); s.buffer = clips[k]; s.connect(ac.destination); s.start(at + 0.1); }
+      document.getElementById("n").textContent = k + 1;
+      await wait(GAP);
+    }
+    L.audio = ac.state; L.cam = cam ? cam.getVideoTracks()[0]?.readyState : "";
+  } catch (e) {
+    console.warn(e); ev(e.name);
+    err = /NotAllowed|Permission/i.test(e.name) ? "המצלמה לא אושרה. מאשרים מצלמה לאתר הזה בהגדרות הדפדפן, ומנסים שוב." : `הבדיקה לא הצליחה לרוץ (${e.name}). אפשר לנסות שוב.`;
+  }
+  on = false; if (sr) { sr.onend = sr.onerror = null; try { sr.abort(); } catch {} }
+  cam?.getTracks().forEach((t) => t.stop());
+  try { await ac?.close(); } catch {}
+  if (as) try { as.type = "auto"; } catch {}
+  document.removeEventListener("visibilitychange", vis); as?.removeEventListener?.("statechange", st);
+  busy = false;
+  if (err) return ready(err);
+  S.res[T.id] = { log: L }; save(); questions();
+}
+
+function questions() {
+  const T = TESTS[S.i], r = S.res[T.id], last = S.i === TESTS.length - 1, sys = T.sr && !IOS;
+  paint(`${head()}<h1>מה שמעת?</h1>${ask1("music", Q.music, r.music)}${ask1("sound", Q.sound, r.sound)}
+    ${IOS ? `<div id="mute" hidden>${ask1("unmuted", ["מכבים את מצב השקט ומריצים שוב. עכשיו שומעים?", { rerun: "להריץ שוב, בלי מצב שקט" }], "")}</div>` : ""}
+    ${sys ? ask1("sys", Q.sys, r.sys) : ""}
+    <button class="go" id="next">${last ? "לתוצאות" : "לבדיקה הבאה"}</button><button id="re" style="margin-top:10px">לא שמתי לב, להריץ שוב</button>`);
+  const n = document.getElementById("next"), mu = document.getElementById("mute");
+  const rr = mu?.querySelector("button"); if (rr) rr.removeAttribute("data-k");
+  bindAsk(r, () => { n.disabled = !(r.music && r.sound && (!sys || r.sys)); if (mu) mu.hidden = r.sound !== "no" || !!r.log.silentOff; });
+  const again = (off) => { delete S.res[T.id]; save(); ready(); const b = document.getElementById("run"); b.onclick = async () => { await run(); const x = S.res[T.id]; if (off && x?.log) { x.log.silentOff = 1; save(); questions(); } }; };
+  if (rr) rr.onclick = () => again(true);
+  document.getElementById("re").onclick = () => again(false);
+  n.onclick = next;
+}
+function next() { S.i++; save(); route(); }
+
+const ver = () => { const m = /Android ([\d.]+)/.exec(ua) || /OS ([\d_]+) like/.exec(ua); return m ? m[1].replace(/_/g, ".") : "לא ידוע"; };
+const browser = () => { const f = (re, n) => { const m = re.exec(ua); return m && `${n} ${m[1]}`; };
+  return f(/SamsungBrowser\/([\d.]+)/, "סמסונג") || f(/EdgA?\/([\d.]+)/, "אדג'") || f(/FxiOS\/([\d.]+)/, "פיירפוקס") || f(/Firefox\/([\d.]+)/, "פיירפוקס") || f(/CriOS\/([\d.]+)/, "כרום") || f(/Chrome\/([\d.]+)/, /; wv\)/.test(ua) ? "דפדפן בתוך אפליקציה, כרום" : "כרום") || f(/Version\/([\d.]+).*Safari/, "ספארי") || "אחר"; };
+let hw = ""; try { hw = (await nav.userAgentData?.getHighEntropyValues?.(["model", "platformVersion"])) || ""; } catch {}
+function report() {
+  const L = [`בדיקת מוזיקה, סופר מכות (${V})`, `טלפון: ${NAME[real || phone]} ${hw?.model || ""} ${S.setup.model || ""}`.replace(/\s+/g, " ").trim(), `מערכת: ${hw?.platformVersion || ver()}`, `דפדפן: ${browser()}`, `שמיעה: ${SETUP.out[1][S.setup.out]}, ${SETUP.app[1][S.setup.app]}`];
+  TESTS.forEach((T, n) => { const r = S.res[T.id]; L.push("", `${n + 1}. ${T.t}`);
+    if (!r || r.skip) { L.push(`לא רצה: ${r?.err || ""}`); return; }
+    L.push(`מוזיקה: ${Q.music[1][r.music]}`, `צלילים: ${Q.sound[1][r.sound]}${r.log.silentOff ? " (בלי מצב שקט. במצב שקט לא נשמעו)" : IOS ? " (במצב שקט)" : ""}`);
+    if (r.sys) L.push(`צליל של הטלפון: ${Q.sys[1][r.sys]}`);
+    const g = r.log; L.push(`טכני: ${[`type=${g.type}${g.typeNow && g.typeNow !== g.type ? ">" + g.typeNow : ""}`, `audio=${g.audio}`, g.cam && `cam=${g.cam}`, `clips=${g.clips}`, g.starts != null && `listen=${g.starts}`, g.sr && `sr=${g.sr}`, ...g.ev].filter(Boolean).join(" | ")}`);
+  });
+  L.push("", ua);
+  return L.join("\n");
+}
+function results() {
+  const txt = report();
+  paint(`<h1>סיימת, תודה</h1><p>${IOS ? "מעתיקים את התוצאות ומדביקים אותן בשיחה עם קלוד." : "מעתיקים את התוצאות ושולחים אותן לעדן בוואטסאפ."}</p>
+    <button class="go" id="copy">להעתיק את התוצאות</button><p id="ok" role="status" style="margin-top:10px;font-weight:700;min-height:26px"></p>
+    <pre id="txt" dir="auto">${esc(txt)}</pre><button id="again">להתחיל מההתחלה</button>`);
+  document.getElementById("copy").onclick = async () => {
+    let ok = false; try { await nav.clipboard.writeText(txt); ok = true; } catch {
+      const s = getSelection(), r = document.createRange(); r.selectNodeContents(document.getElementById("txt")); s.removeAllRanges(); s.addRange(r); try { ok = document.execCommand("copy"); } catch {} }
+    document.getElementById("ok").textContent = ok ? "✓ הועתק. עכשיו מדביקים בהודעה." : "ההעתקה נחסמה. הטקסט למטה מסומן, לחיצה ארוכה עליו ואז העתקה.";
+  };
+  document.getElementById("again").onclick = () => { S = { v: V, setup: S.setup, res: {}, i: -1 }; save(); route(); };
+}
+function route() {
+  if (S.i < 0 || (real && real !== phone)) return home();
+  if (S.i >= TESTS.length) return results();
+  const r = S.res[TESTS[S.i].id]; r?.log ? questions() : ready(); // הדף נטען מחדש באמצע: ממשיכים מאותו מקום
+}
+route();
+</script>
+</body>
+</html>
