@@ -1,9 +1,10 @@
 // סט מודרך (עדן 23.12.2026): האפליקציה קוראת כל מכה, מחכה לראות אותה, וממשיכה לבד. בלי DOM, כדי שאפשר לבדוק ב-node.
 // המטרה: סטים שבהם יודעים מה נזרק בכל רגע. לכן הזיהוי כאן שואל רק "היד יצאה וחזרה?", בלי לנחש איזו מכה זו:
 // אילו השתמשנו במוני ההוק והאפרקט, הטעויות שלהם היו נכנסות לאמת שלפיה מכוונים אותם.
-import { toBody, armMetrics } from "./counters.js";
+import { toBody, armMetrics, yawOf } from "./counters.js";
+import { freePart, FREE_TEXT } from "./free.js";
 
-export const yawOf = (w) => (Math.atan2(w[24].z - w[23].z, w[23].x - w[24].x) * 180) / Math.PI; // 0 = פנים למצלמה
+export { yawOf };
 export class MoveWatch {
   constructor(arm, o = {}) { this.arm = arm; this.o = { on: 0.35, off: 0.22, rel: 0.4, minDur: 80, maxDur: 4000, follow: 0.12, ...o }; this.g = null; this.seg = null; this.d = 0; this.stillSince = 0; this.slow = null; }
   // מחזיר { start, peak, end } כשהיד יצאה מהגארד וחזרה (או הוחזקה בחוץ יותר מ-maxDur: אז הגארד נלמד מחדש ולא נספר)
@@ -60,6 +61,7 @@ const COMBOS = [["12", "ג'ב קרוס", ["jab", "cross"]], ["123", "ג'ב קר�
 const combos = () => COMBOS.map(([id, title, ks], i) => ({ k: "jab", name: "combo" + id, title, intro: i ? "g_next_cmb" : "g_in_cmb", steps: FACE.slice(0, 3).flatMap(([say, yaw], j) => [{ face: yaw, say }, ...(j ? [] : [{ say: "g_cmb_" + id, hold: 1 }]), { combo: ks, id, n: 5 }]) }));
 export function program(sides, test = "punches") {
   if (test === "combo") return combos();
+  if (test === "free") return [freePart()];
   if (test === "angles") return angles(sides);
   if (test === "fast") return fast(sides);
   if (test === "none") return none();
@@ -143,7 +145,7 @@ export class GuideRun {
   // קומבינציה = קבוצת מכות עם שקט אחריה. סופרים גם כשלא כל המכות זוהו נכון (צפצוף אמצעי), כי האמת היא מה שביקשנו: בדיוק מהטעויות האלה לומדים
   combo(c, now, hits, early) {
     for (const h of [...hits].sort((a, b) => a.t - b.t)) { if (!early && h.t < c.t - 1500) continue; // הזיהוי מגיע 0.3 שנ' אחרי המכה, ומכה מוקדמת שייכת לאותה קומבינציה
-      if (c.g.length && h.t - c.g.at(-1).t > (c.g.length >= c.combo.length ? 1100 : 1400)) this.closeCombo(c, now); c.g.push({ k: h.k, t: h.t, arm: h.arm }); }
+      if (c.g.length && h.t - c.g.at(-1).t > (c.g.length >= c.combo.length ? 800 : 1400)) this.closeCombo(c, now); c.g.push({ k: h.k, t: h.t, arm: h.arm }); }
     if (c.g.length && now - c.g.at(-1).t > (c.g.length >= c.combo.length ? 900 : 1750)) this.closeCombo(c, now); // הזיהוי מגיע כ-0.33 שנ׳ אחרי השיא
     if (c.reps.length >= c.n) { c.ok = true; c.end = now; return this.next(now, 700); }
     if (!c.g.length && now - c.last > (c.nags ? 10000 : 8000)) { if (c.nags) { c.ok = false; c.end = now; this.n += c.n - c.reps.length; this.next(now, 700); } else { c.nags = 1; c.last = now; this.say("g_more", true); } }
@@ -170,7 +172,7 @@ export class GuideRun {
   meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => ({ ...(c.combo ? { combo: c.combo, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, reps: c.reps.map((x) => ({ ok: x.ok, hits: x.hits.map((h) => [h.k, r(h.t), h.arm]) })) } : c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, cut: c.cut, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }), cut: c.cut })) }; }
 }
 // הטקסטים. אותם מפתחות ב-audio/clips.json (הקול), וכאן לגיבוי בקול המערכת
-export const TEXT = {
+export const TEXT = { ...FREE_TEXT,
   g_intro: "סט מודרך. אני אומר מה זורקים, ואתה זורק בקצב שלך. צפצוף גבוה אומר שתפסתי את המכה. כשהמכה מתחלפת, אני אומר לך",
   g_part1: "חלק ראשון", g_part2: "חלק שני", g_part3: "חלק שלישי", g_part4: "חלק רביעי", g_part5: "חלק חמישי", g_part6: "חלק שישי ואחרון",
   g_in_hook_right: "הוקים ביד ימין", g_in_hook_left: "הוקים ביד שמאל", g_in_upper_right: "אפרקטים ביד ימין", g_in_upper_left: "אפרקטים ביד שמאל",

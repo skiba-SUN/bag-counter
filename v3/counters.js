@@ -15,6 +15,7 @@ const dist = (a, b) => len(sub(a, b));
 const P = (lm, i, W, H) => ({ x: lm[i].x * W, y: lm[i].y * H });
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const yawOf = (w) => (Math.atan2(w[24].z - w[23].z, w[23].x - w[24].x) * 180) / Math.PI; // 0 = פנים למצלמה
 export const vis = (lm, i) => lm[i].visibility ?? 1;
 
 // בודק שרואים בן אדם שלם: כתפיים + מותניים (חובה), ברכיים + קרסוליים, ושהוא לא רחוק/קרוב מדי
