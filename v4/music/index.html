@@ -88,7 +88,7 @@ function home() {
   if (real && real !== phone) return paint(`<h1>הקישור הזה הוא ל${NAME[phone]}</h1><p>הטלפון הזה הוא ${NAME[real]}, ויש לו קישור משלו.</p><a class="btn go" href="${link(real)}">לפתוח את הקישור ל${NAME[real]}</a>`);
   paint(`<h1>האם המוזיקה ממשיכה כשסופר המכות עובד?</h1>
     <p>${TESTS.length} בדיקות של 11 שניות. בכל אחת מקשיבים, ואז עונים על ${IOS ? "שתי שאלות" : "שתיים או שלוש שאלות"}.</p>
-    <p class="mute">הדף לא מקליט ולא שולח כלום. בחלק מהבדיקות המצלמה והמיקרופון נפתחים לכמה שניות, כי זה מה שיכול לעצור את המוזיקה. בבדיקה האחרונה זיהוי הדיבור של הדפדפן פועל.</p>
+    <p class="mute">הדף לא שומר ולא שולח אלינו כלום. בחלק מהבדיקות המצלמה והמיקרופון נפתחים לכמה שניות, כי זה מה שיכול לעצור את המוזיקה. בבדיקה האחרונה פועל זיהוי הדיבור של הטלפון, שיכול לעבור דרך השרתים של ${IOS ? "אפל" : "גוגל"}.</p>
     <div class="card"><h2>לפני שמתחילים</h2><ul>${IOS ? "<li>מעבירים את הטלפון ל<b>מצב שקט</b>.</li>" : ""}<li>מפעילים מוזיקה באפליקציה הרגילה שלך, בעוצמה של אימון.</li><li>חוזרים לכאן כשהמוזיקה מנגנת.</li></ul></div>
     ${ask1("out", SETUP.out, S.setup.out)}${ask1("app", SETUP.app, S.setup.app)}
     ${IOS ? "" : `<label class="q" for="model">איזה טלפון יש לך? (לא חובה)</label><input id="model" autocomplete="off" placeholder="למשל גלקסי S23" value="${esc(S.setup.model || "")}" style="width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:#0f141a;color:var(--txt);font-size:17px;font-family:inherit;padding:10px;margin:8px 0 18px">`}
