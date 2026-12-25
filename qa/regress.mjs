@@ -1,0 +1,20 @@
+// מבחן קבוע לתיקונים (עדן 25.12: "כשאנחנו מתקנים משהו, שיישמר לכל המערכות, לכל העמידות ולכל האנשים").
+// כל באג שתוקן = שורה כאן, עם מספר המכות האמיתי מהסרטון. כל שורה נבדקת פעמיים: כמו שצולמה, ובתמונת ראי (העמידה והיד ההפוכות).
+// node qa/regress.mjs <תיקיית נתונים>   · ירוק חובה לפני פרסום
+import fs from "fs"; import { MotionNet } from "../tcn.js"; import { TCN } from "../tcn_net.js"; import { rawFrames } from "../feedback.js";
+const dir = process.argv[2], PAIR = [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], ...Array.from({ length: 11 }, (_, i) => [11 + 2 * i, 12 + 2 * i])], MIR = [...Array(33).keys()]; for (const [a, b] of PAIR) { MIR[a] = b; MIR[b] = a; }
+const mirror = (f) => ({ t: f.t, w: MIR.map((i) => ({ ...f.w[i], x: -f.w[i].x })), lm: MIR.map((i) => ({ ...f.lm[i], x: 1 - f.lm[i].x })) });
+const CASES = [ // [מה תוקן, קובץ, יד 15 שמאל/16 ימין, סוג, משנייה, עד שנייה, מינימום, מקסימום]
+  ["אפרקט איטי נספר גם בדרך חזרה (שמאלי, יד שמאל)", "guided2_rupper_data_12-25_143246.json", 15, "upper", 27, 37, 4, 4],
+  ["אפרקט נספר פעמיים (שמאלי, יד ימין)", "guided5_lupper_data_12-25_143605.json", 16, "upper", 26, 28.5, 1, 1],
+  ["אפרקט נספר פעמיים (ימני, יד ימין)", "guided2_rupper_data_12-24_120358.json", 16, "upper", 42.5, 44.5, 1, 1],
+  ["רצף מהיר: 10 הוקים, לא לבלוע מכות אמיתיות", "guided2_fast_lead_data_12-25_93807.json", 15, "hook", 0, 999, 9, 11],
+  ["רצף מהיר: 10 קרוסים", "guided1_fast_rear_data_12-25_93632.json", 16, "straight", 0, 999, 9, 11],
+  ["רצף מהיר: 10 הוקים ימין", "guided1_fast_rear_data_12-25_93632.json", 16, "hook", 0, 999, 9, 11],
+  ["צא, יד שמאל: 6 ג'בים", "guided2_go_lead_data_12-25_142526.json", 15, "straight", 0, 999, 6, 6],
+  ["אדם אחר (אולגה): 38 ג'בים", "jab_data_12-21_1026.json", 15, "straight", 0, 999, 37, 40],
+];
+let bad = 0; const cache = {}, frames = (f) => (cache[f] ||= rawFrames(JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")).raw, "OE"));
+const count = (F, arm, kind, a, b) => { const N = new MotionNet(TCN, arm), r = []; for (const x of F) r.push(...N.push(x.w, x.lm, x.t)); return r.filter((h) => h.kind === kind && h.t >= a * 1000 && h.t <= b * 1000).length; };
+for (const [name, f, arm, kind, a, b, lo, hi] of CASES) { const F = frames(f), n = count(F, arm, kind, a, b), m = count(F.map(mirror), arm === 15 ? 16 : 15, kind, a, b), ok = n >= lo && n <= hi && m === n; if (!ok) bad++; console.log(ok ? "✅" : "❌", name, "·", `ספרתי ${n}, בראי ${m}, צריך ${lo === hi ? lo : lo + "-" + hi}`); }
+console.log(bad ? `❌ ${bad} נכשלו` : "✅ כל התיקונים מחזיקים, בשתי העמידות"); process.exit(bad ? 1 : 0);
