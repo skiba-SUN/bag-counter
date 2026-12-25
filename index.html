@@ -82,9 +82,11 @@
   #jf{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px} #jf>*{grid-column:1/-1;min-width:0} #jf .f-first,#jf .f-last,#jf .f-age,#jf .f-weight{grid-column:auto}
   .fld label{display:block;font-weight:700;margin-bottom:6px} .fld small{display:block;color:var(--mute);font-size:14px;margin-top:5px} #join .err{margin:6px 0 0}
   .fld input{width:100%;min-height:52px;border-radius:10px;border:1px solid #4a5768;background:#0f141a;color:var(--txt);font:inherit;font-size:18px;padding:8px 12px} .fld input[dir=ltr]{text-align:left} .fld input::placeholder{color:#7f8b98} .fld input[aria-invalid=true]{border-color:#ff7b72}
-  .sum{background:var(--card);border-radius:12px;padding:14px 16px;font-size:16px} .sum ul{margin:8px 0;padding-inline-start:20px} .sum p{margin:0} .sum summary{color:var(--acc)} b[dir=ltr]{display:inline-block;overflow-wrap:anywhere}
+  .sum{background:var(--card);border-radius:12px;padding:14px 16px;font-size:16px} .sum ul{margin:8px 0;padding-inline-start:20px} .sum p{margin:0} .sum summary{color:var(--acc)} b[dir=ltr]{display:inline-block;overflow-wrap:anywhere} .mail{display:block!important;font-size:20px;text-align:center;margin:8px 0} .sum+.go{margin-top:16px}
+  .link{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;min-height:44px;padding:0;text-decoration:underline}
+  #jdlg{width:100%;max-width:560px;height:100%;height:100dvh;max-height:none;margin:0 auto;border:0;background:var(--bg);color:var(--txt);padding:16px 16px calc(16px + env(safe-area-inset-bottom));flex-direction:column} #jdlg[open]{display:flex} #jdlg .terms{flex:1;overflow:auto;min-height:0} #jdlg .go{flex:none;margin-top:12px}
   .terms{font-size:15px;line-height:1.6} .terms h3{font-size:16px;margin:14px 0 4px} .terms p{margin:0} .terms ul{margin:4px 0;padding-inline-start:20px} .terms.open{margin-bottom:16px}
-  .agree{display:flex;gap:12px;align-items:flex-start;min-height:48px;font-size:16px} .agree input{flex:none;width:28px;height:28px;margin:0}
+  .agree{display:flex;gap:12px;align-items:flex-start;min-height:48px;font-size:16px} .agree input{accent-color:var(--acc);flex:none;width:28px;height:28px;margin:0}
 </style>
 </head>
 <body>
