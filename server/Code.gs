@@ -14,6 +14,7 @@ function doPost(e) {
     if (m.action === 'register') return out_(register_(m));
     if (m.action === 'accept') return out_(accept_(m));
     if (m.action === 'forget') return out_(forget_(m));
+    if (m.action === 'parent') return out_(parent_(m));
     return out_({ error: 'פעולה לא מוכרת' });
   } catch (err) { return out_({ error: String(err.message || err) }); }
 }
@@ -28,13 +29,16 @@ function start_(m) {
   const name = String(m.name || '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
   if (!/\.(mp4|webm|json)$/.test(name)) throw new Error('שם קובץ לא תקין');
   if (m.app === 'v4' && !m.token) throw new Error('צריך להירשם לפני שמעלים');
-  const parent = m.token ? userBy_(regLoad_(), m.token).folder : FOLDER_ID; // v4: לתיקייה האישית. v3: כמו תמיד
+  const u = m.token ? userBy_(regLoad_(), m.token) : null; // v4: לתיקייה האישית. v3: כמו תמיד
+  if (u && minor_(u) && !u.parentAt) throw new Error('חסר אישור הורה');
+  let parent = u ? u.folder : FOLDER_ID;
   const lock = LockService.getScriptLock(); lock.waitLock(10000); // בקשות במקביל לא עוקפות את המגבלה
   try {
     const props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
     const used = props.getProperty('day') === day ? +props.getProperty('bytes') : 0;
     if (used + size > MAX_DAY_BYTES) throw new Error('הגענו למגבלת ההעלאות היומית');
     props.setProperties({ day, bytes: String(used + size) });
+    if (u && /json/.test(mime)) { const dir = DriveApp.getFolderById(u.folder), it = dir.getFoldersByName('נתונים'); parent = (it.hasNext() ? it.next() : dir.createFolder('נתונים')).getId(); } // הסרטונים לבד, קובצי הנתונים בצד
   } finally { lock.releaseLock(); }
   const headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) };
   if (m.origin && /^https:\/\/[a-z0-9.-]+$/.test(m.origin)) headers.Origin = m.origin; // בלי זה הדפדפן חוסם שליחה ישירה
@@ -80,7 +84,7 @@ function authorize() {
 // כל נרשם מקבל תיקייה משלו בדרייב, משותפת למייל שלו כ"צופה": רואה ומוריד, לא מוחק, לא משנה ולא מעלה.
 // הרשימה עצמה בקובץ פרטי בתיקייה "קלוד" (לא בתיקייה של הסרטונים), וליד עותק CSV לקריאה. בלי הרשאות חדשות: רק דרייב.
 const CLAUDE_FOLDER = '1QAO-eA7t4Ax1fvEWF9g44TpPmAumsJpF', WAIT_FOLDER = '1qTu5bC9iGTQH4kYodHJInWd1fEZLLN14'; // WAIT = "מחכה לך" במוקד
-const TERMS = '2026-12-25', MIN_AGE = 18, MAX_REG_DAY = 40; // כל הרשמה שולחת מייל שיתוף, לכן יש תקרה יומית
+const TERMS = '2026-12-25b', MIN_AGE = 12, ADULT = 18, MAX_REG_DAY = 40; // כל הרשמה שולחת מייל שיתוף, לכן יש תקרה יומית
 const hash_ = (t) => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t)).map((b) => ((b + 256) % 256).toString(16).padStart(2, '0')).join('');
 
 function sub_(parentId, name, key) { // תיקייה שנוצרת פעם אחת, והמזהה שלה נשמר
@@ -97,8 +101,8 @@ function regSave_(D) {
   const put = (key, name, text, mime) => { const id = P.getProperty(key); if (id) DriveApp.getFileById(id).setContent(text); else P.setProperty(key, dir.createFile(name, text, mime).getId()); };
   put('REG', '_נרשמים.json', JSON.stringify(D, null, 1), 'application/json');
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', t = (x) => (x ? Utilities.formatDate(new Date(x), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm') : '');
-  const rows = D.users.map((u) => [u.id, u.first, u.last, u.age, u.weight, u.email, u.phone, u.device, t(u.at), u.terms, t(u.termsAt), u.shared ? 'כן' : 'לא', 'https://drive.google.com/drive/folders/' + u.folder, t(u.forgetAt)]);
-  put('REG_CSV', 'נרשמים.csv', '\ufeff' + [['מזהה', 'שם פרטי', 'שם משפחה', 'גיל', 'משקל', 'מייל', 'טלפון', 'מכשיר', 'נרשם', 'גרסת תקנון', 'אישר תקנון', 'שותף', 'תיקייה', 'ביקש מחיקה']].concat(rows).map((r) => r.map(q).join(',')).join('\n'), 'text/csv');
+  const rows = D.users.map((u) => [u.id, u.first, u.last, u.age, u.weight, u.email, u.phone, u.device, t(u.at), u.terms, t(u.termsAt), u.shared ? 'כן' : 'לא', minor_(u) ? (u.parentAt ? t(u.parentAt) : 'חסר') : 'לא צריך', 'https://drive.google.com/drive/folders/' + u.folder, t(u.forgetAt)]);
+  put('REG_CSV', 'נרשמים.csv', '\ufeff' + [['מזהה', 'שם פרטי', 'שם משפחה', 'גיל', 'משקל', 'מייל', 'טלפון', 'מכשיר', 'נרשם', 'גרסת תקנון', 'אישר תקנון', 'שותף', 'אישור הורה', 'תיקייה', 'ביקש מחיקה']].concat(rows).map((r) => r.map(q).join(',')).join('\n'), 'text/csv');
 }
 function userBy_(D, token) {
   const h = hash_(token), u = /^[0-9a-f]{64}$/.test(String(token)) && D.users.find((x) => x.tokens.indexOf(h) >= 0);
@@ -113,7 +117,7 @@ function clean_(m) { // כל מה שהגיע מהטופס, אחרי בדיקה. 
   let phone = String(m.phone || '').replace(/\D/g, ''); if (/^00/.test(phone)) phone = phone.slice(2); if (/^0\d{8,9}$/.test(phone)) phone = '972' + phone.slice(1);
   const o = { first: nm(m.first), last: nm(m.last), age: n(m.age), weight: n(m.weight), email: String(m.email || '').trim().toLowerCase().slice(0, 100), phone };
   if (o.first.length < 2 || o.last.length < 2) throw new Error('חסר שם פרטי או שם משפחה');
-  if (!(o.age >= MIN_AGE && o.age <= 99)) throw new Error('גרסת הניסיון פתוחה מגיל ' + MIN_AGE);
+  if (!(o.age >= MIN_AGE && o.age <= 99)) throw new Error('האפליקציה פתוחה מגיל ' + MIN_AGE);
   if (!(o.weight >= 30 && o.weight <= 250)) throw new Error('המשקל לא נראה נכון');
   if (!/^[^\s@"',;<>]+@[^\s@"',;<>]+\.[a-z]{2,}$/.test(o.email)) throw new Error('המייל לא נראה נכון');
   if (!/^\d{9,15}$/.test(o.phone)) throw new Error('הטלפון לא נראה נכון');
@@ -129,7 +133,8 @@ function share_(folderId, email) { // role reader = צפייה והורדה בל
   if (r.getResponseCode() !== 200) console.log('share ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
   return r.getResponseCode() === 200;
 }
-const pub_ = (u, token) => ({ ok: true, uid: u.id, token: token, first: u.first, shared: u.shared, folder: 'https://drive.google.com/drive/folders/' + u.folder });
+const minor_ = (u) => u.age < ADULT; // הגיל בזמן ההרשמה
+const pub_ = (u, token) => ({ ok: true, uid: u.id, token: token, first: u.first, minor: minor_(u), parentOk: !!u.parentAt, shared: u.shared, folder: 'https://drive.google.com/drive/folders/' + u.folder });
 
 function register_(m) {
   const o = clean_(m), device = String(m.device || '').replace(/[^a-z]/g, '').slice(0, 10);
@@ -159,9 +164,23 @@ function accept_(m) { // תקנון חדש, או כניסה חוזרת: אישו
 function forget_(m) { // בקשת מחיקה: לא מוחקים לבד, עדן מקבל פריט ב"מחכה לך"
   return locked_(() => {
     const D = regLoad_(), u = userBy_(D, m.token), now = Date.now(); if (u.forgetAt) return { ok: true };
-    const it = { id: Utilities.getUuid().slice(0, 8), what: '🥊 סופר מכות: ' + u.first + ' ' + u.last + ' ביקש/ה למחוק את הסרטונים והפרטים', link: 'https://drive.google.com/drive/folders/' + u.folder, local: false, task: 'סופר מכות: בקשת מחיקה · ' + u.id,
-      how: '1. לפתוח את התיקייה ולמחוק אותה 2. לכתוב לקלוד "תמחק את הפרטים של הנרשם"', when: 'התחייבנו בתקנון: עד 30 יום', cond: 'טלפון או מחשב', session: '', conversation: 'סופר מכות', computer: 'שרת האפליקציה', status: 'open', note: '', created: now, seen: false, updated: now };
-    DriveApp.getFolderById(WAIT_FOLDER).createFile(it.id + '.json', JSON.stringify(it, null, 1), 'application/json');
+    wait_(u.first + ' ' + u.last + ' ביקש/ה למחוק את הסרטונים והפרטים', 'https://drive.google.com/drive/folders/' + u.folder, 'בקשת מחיקה · ' + u.id, '1. לפתוח את התיקייה ולמחוק אותה 2. לכתוב לקלוד "תמחק את הפרטים של הנרשם"', 'התחייבנו בתקנון: עד 30 יום');
     u.forgetAt = now; regSave_(D); return { ok: true };
+  });
+}
+function wait_(what, link, task, how, when) { // פריט ב"מחכה לך" של המוקד
+  const now = Date.now(), it = { id: Utilities.getUuid().slice(0, 8), what: '🥊 סופר מכות: ' + what, link: link, local: false, task: 'סופר מכות: ' + task, how: how, when: when, cond: 'טלפון או מחשב', session: '', conversation: 'סופר מכות', computer: 'שרת האפליקציה', status: 'open', note: '', created: now, seen: false, updated: now };
+  DriveApp.getFolderById(WAIT_FOLDER).createFile(it.id + '.json', JSON.stringify(it, null, 1), 'application/json');
+}
+function parent_(m) { // אישור הורה בכתב. נשמר בתיקייה פרטית, לא בתיקייה המשותפת. פותח את האימון מיד, ועדן מקבל אותו לבדיקה
+  const mime = String(m.mime || ''), ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[mime]; if (!ext) throw new Error('סוג קובץ לא נתמך. תמונה או PDF');
+  const b64 = String(m.b64 || ''); if (b64.length < 2000) throw new Error('הקובץ ריק'); if (b64.length > 9e6) throw new Error('הקובץ גדול מדי');
+  return locked_(() => {
+    const D = regLoad_(), u = userBy_(D, m.token); if (!minor_(u)) return pub_(u, m.token);
+    if ((u.parentN || 0) >= 5) throw new Error('הועלו כבר כמה אישורים. לכתוב לעדן');
+    const f = sub_(sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR').getId(), 'אישורי הורים', 'PARENTS_DIR').createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, u.first + ' ' + u.last + ' · ' + u.id + '.' + ext));
+    u.parentAt = Date.now(); u.parentFile = f.getId(); u.parentN = (u.parentN || 0) + 1; regSave_(D);
+    wait_('אישור הורה של ' + u.first + ' ' + u.last + ' (גיל ' + u.age + '). לוודא שזה באמת אישור חתום', 'https://drive.google.com/file/d/' + f.getId() + '/view', 'אישור הורה · ' + u.id, '1. לפתוח את הקובץ ולבדוק שיש שם הורה, טלפון וחתימה 2. לא תקין: לכתוב לקלוד "לבטל את אישור ההורה של ' + u.first + '"', 'כשנוח, המתאמן כבר יכול להתחיל');
+    return pub_(u, m.token);
   });
 }
