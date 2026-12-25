@@ -132,8 +132,17 @@ export class GuideRun {
     this.cur = { k: nx.rep, tag: nx.tag, try: this.retry ? 2 : 1, t: now, ok: null }; this.retry = false;
     this.log.push(this.cur); if (nx.rep !== this.lastK) this.cue(nx.rep, nx.tag); this.lastK = nx.rep;
   }
+  // אחרי הפסקה: מה שנקטע באמצע מתחיל מחדש ולא נספר. ברצף, מה שנתפס נשאר. אומרים שוב את שם המכה, כי עבר זמן
+  resume(now) {
+    const c = this.cur, face = this.p.steps.slice(0, this.i + 1).findLast((x) => x.face != null); this.w = {}; this.waitSince = this.goAt = 0; this.at = now + 700; this.lastHit = now;
+    if (c?.burst) { c.last = now + this.cue(c.k, c.tag); (c.back ||= []).push(now); return; }
+    this.lastK = null; this.cur = null;
+    if (c) { c.cut = true; c.end = now; this.i--; this.retry = c.try > 1; }
+    if (face && c?.face == null) { this.cur = { face: face.face, again: true, t: now, from: now + this.say(face.say, true) }; this.log.push(this.cur); return; } // הלך לטלפון וחזר: קודם חוזרים לזווית, אחרת המכות נרשמות בזווית לא נכונה
+    const nx = this.p.steps[this.i + 1], k = nx?.go || nx?.burst; if (k) this.at = now + this.cue(k, nx.tag || "") + (nx.go ? 600 : 100);
+  }
   next(now, gap) { this.cur = null; this.at = now + gap; this.waitSince = 0; }
-  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }) }; }
+  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => ({ ...(c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, cut: c.cut, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }), cut: c.cut })) }; }
 }
 // הטקסטים. אותם מפתחות ב-audio/clips.json (הקול), וכאן לגיבוי בקול המערכת
 export const TEXT = {
@@ -155,6 +164,7 @@ export const TEXT = {
   g_ch_ok: "גארד רגיל. תסתכל עליי כמו על יריב", g_ch_bit: "תרים את הסנטר קצת", g_ch_up: "תרים את הסנטר גבוה, האף לתקרה", g_ch_down: "תצמיד את הסנטר לחזה", g_ch_side: "תסתכל על היריב, ותזיז את הראש מצד לצד",
   g_in_none: "עכשיו לא זורקים אף מכה. אני אומר מה לעשות, ובודק שאני לא סופר סתם",
   g_n_move: "תזוז בגארד, קדימה, אחורה ולצדדים", g_n_feint: "תעשה הטעיות קטנות עם הכתפיים והידיים, בלי לזרוק", g_n_face: "תיגע בפנים, תסדר את הכפפות, ותחזור לגארד", g_n_slip: "תתחמק עם הראש, מצד לצד, ותרד למטה", g_n_kick: "שלוש או ארבע בעיטות נמוכות, באוויר", g_n_walk: "תלך לכיוון הטלפון, ותחזור למקום",
+  p_paused: "עצרנו רגע. הכל שמור", p_back: "חוזרים. תעמוד במקום, ותרים גארד",
   g_end: "זהו, סיימנו הכל. עבודה טובה. אל תסגור את המסך עד שהקבצים עולים",
   g_c_hook_right_low: "הוק ימין, לסנטר", g_c_hook_right_high: "הוק ימין, גבוה", g_c_hook_left_low: "הוק שמאל, לסנטר", g_c_hook_left_high: "הוק שמאל, גבוה",
   g_c_upper_right_slow: "אפרקט ימין, לאט", g_c_upper_right_fast: "אפרקט ימין, מהר", g_c_upper_left_slow: "אפרקט שמאל, לאט", g_c_upper_left_fast: "אפרקט שמאל, מהר",

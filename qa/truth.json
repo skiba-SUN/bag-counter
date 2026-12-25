@@ -613,5 +613,6 @@
   "ignore": [],
   "tol": 0.8,
   "note": "בדיקת הפוך, צריך ~0"
- }
+ },
+ "_extra": { "guided1_go_rear_data_12-25_125834.json": [{ "k": "rhook", "t": 93.3 }] }
 }

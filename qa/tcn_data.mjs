@@ -17,12 +17,15 @@ for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) &&
   if (t) { const arm = side(t.arm === "lead"), tol = (t.tol || 0.35) * 1000; for (const h of t.hits) W.push({ arm, kind: t.kind || "straight", n: 1, a: h * 1000 - tol, b: h * 1000 + tol, t: h * 1000 }); for (const k of ["hook", "upper"]) for (const h of T[`${k}check:${set}`]?.hits || []) W.push({ arm, kind: k, n: 1, a: h * 1000 - 800, b: h * 1000 + 800, t: h * 1000 }); }
   const C = g ? m.guide.calls : co ? m.coach.calls : [], nx = (c) => C.find((x) => x.t > c.t)?.t ?? c.t + 6000;
   if (g) for (const c of C) {
+    if (c.cut) { ignore.push([c.t, c.end ?? nx(c)]); continue; } // נקטע בהפסקה
+    if (c.go && c.peak == null && c.t > fr.at(-1).t - 1500) continue; // הסט נעצר לפני שהיה זמן לזרוק
     if (c.k) W.push({ arm: side(LEAD.includes(c.k)), kind: KIND[c.k], n: 1, a: c.t - 100, b: nx(c) - 100, call: true });
     else if (c.do?.startsWith("fast:")) W.push({ arm: side(LEAD.includes(c.key)), kind: KIND[c.key], n: c.n, a: c.t + 800, b: nx(c), fast: true });
     else if (c.burst) W.push({ arm: side(LEAD.includes(c.burst)), kind: KIND[c.burst], n: Math.max(c.n, c.hits.length), a: c.t - 300, b: c.end ?? nx(c), fast: true });
     else if (c.do) W.push({ kind: "none", a: c.t, b: nx(c) });
     else if (c.chin) end = c.t;
   }
+  for (const x of T._extra?.[set] || []) W.push({ arm: side(LEAD.includes(x.k)), kind: KIND[x.k], n: 1, a: x.t * 1000 - 400, b: x.t * 1000 + 400, t: x.t * 1000 }); // מכות אמיתיות בלי קריאה (נראו בסרטון)
   if (co) for (const c of C) for (const k of c.k) W.push({ arm: side(LEAD.includes(k)), kind: KIND[k], n: 1, a: c.t + 200, b: nx(c) + 200, coach: c.k.length });
   const det = { "4.9": [], "5.6": [] };
   for (const a of ["L", "R"]) for (const v of ["4.9", "5.6"]) for (const k of ["straight", "hook", "upper"]) {

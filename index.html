@@ -10,6 +10,7 @@
   :root{--bg:#0d1117;--card:#161b22;--line:#2b3440;--txt:#e6edf3;--mute:#8b98a5;--acc:#4AAAE1;--ok:#3fb950;--warn:#f0b429}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+  button{font-family:inherit}
   section{min-height:100%;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
   [hidden]{display:none!important}
   h1{font-size:26px;margin:4px 0 2px}
@@ -41,7 +42,11 @@
   .mic.on{color:#3fb950;font-weight:700}
   #micRun{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin:0;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:14px}
   #upStatus{font-size:15px;text-align:center;margin:10px 0;color:#cfd8e3}
-  #stop{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:160px;min-height:56px;border-radius:28px;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:19px;font-weight:700}
+  .runbar{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:12px;right:12px;display:flex;gap:12px;justify-content:center}
+  .runbar button{flex:0 1 170px;min-height:60px;border-radius:30px;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:19px;font-weight:700}
+  .runbar button:active,#pauseBox button:active{transform:scale(.97)}
+  #pauseBox{position:absolute;inset:0;background:rgba(5,9,14,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+  #pauseBox h2{font-size:34px;margin:0}#pauseBox p{margin:0;font-size:18px;color:#cfd8e3;line-height:1.5}#pauseBox .go{max-width:380px;min-height:84px;font-size:25px}#pauseBox .ghost{max-width:380px}
   #status{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;text-align:center;font-size:20px;font-weight:700;color:#fff;pointer-events:none;border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.6)}
   #status:empty{display:none}
   #status.ok{background:rgba(46,160,67,.85)}
@@ -115,7 +120,8 @@
       <li>עדיף אור מהצד או מלפנים, לא חלון מאחוריך.</li>
       <li>הסדר: אני מוודא שכל הגוף בפריים ← אתה מרים גארד ← בפעם הראשונה 5 מכות לאט כדי שאלמד אותך ← "שלוש, שתיים, אחת" ← סופר. בכל שלב אני אומר באוזניות מה לעשות.</li>
       <li>אם יש עוד אנשים בפריים, אני נשאר על מי שעמד מול המצלמה בהתחלה.</li>
-      <li><b>פקודות קול (ניסוי):</b> "עצור" באמצע סט, "עוד סט" בסוף. בפעם הראשונה צריך לאשר מיקרופון.</li>
+      <li><b>הפסקה באמצע:</b> כפתור "עצירה", או "פאוזה" בקול. שיחה נכנסת עוצרת לבד. ממשיכים בכפתור או ב"ממשיכים", מאותה נקודה.</li>
+      <li><b>פקודות קול (ניסוי):</b> "עצור" מסיים את הסט, "עוד סט" בסוף. בפעם הראשונה צריך לאשר מיקרופון.</li>
     </ul>
   </details>
 
@@ -207,7 +213,13 @@
   <canvas id="cv"></canvas>
   <div id="status" role="status" aria-live="polite"></div>
   <div id="micRun" class="mic" hidden></div>
-  <button id="stop">סיום</button>
+  <div class="runbar"><button id="pause">⏸ עצירה</button><button id="stop">סיום</button></div>
+  <div id="pauseBox" hidden>
+    <h2>⏸ בהפסקה</h2>
+    <p id="pauseWhy"></p>
+    <button class="go" id="resume">▶ להמשיך מאותה נקודה</button>
+    <button class="ghost" id="stop2">לסיים ולשמור</button>
+  </div>
 </section>
 
 <!-- סיכום -->
@@ -240,7 +252,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 6.0;
+const VER = 6.1;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
@@ -385,8 +397,12 @@ async function getLandmarker() {
 
 // ---------- אימון ----------
 const video = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
-let stream = null, rec = null, chunks = [], recMime = "", wake = null;
+let stream = null, rec = null, recMime = "", wake = null;
 let R = null; // מצב הסשן
+// השעון של האימון (6.1): עומד בזמן הפסקה. כל הזמנים באימון נמדדים בו, ולכן אחרי הפסקה הכל ממשיך מאותה נקודה בלי לתקן זמנים.
+let clkOff = 0, clkStop = null;
+function clk() { return clkStop ?? performance.now() - clkOff; }
+let PA = null; // הפסקה: { why, back: חוזרים למקום, ... }
 
 function trackedArm() {
   // ימני (אורתודוקסי): ג'ב = יד שמאל. שמאלי: ג'ב = יד ימין.
@@ -402,6 +418,7 @@ function askTilt() { // באייפון חייבים לבקש אישור מתוך
   const on = () => { tiltOn = true; addEventListener("deviceorientation", (e) => { if (e.beta != null) tilt = [Math.round(e.beta), Math.round(e.gamma)]; }); };
   if (DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((r) => r === "granted" && on(), () => {}); else on();
 }
+const openCam = () => navigator.mediaDevices.getUserMedia({ video: { facingMode: S.cam, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: S.rec && S.mic });
 async function start(coach = false) { // true = מאמן קורא מכות, "guide" = סט מודרך
   if ($("start").disabled || !$("run").hidden) return; // כבר נפתח (למשל פקודת קול שנאמרה פעמיים)
   $("homeErr").hidden = true; askTilt();
@@ -413,17 +430,14 @@ async function start(coach = false) { // true = מאמן קורא מכות, "gui
     { const b = actx.createBuffer(1, 1, 22050), s0 = actx.createBufferSource(); s0.buffer = b; s0.connect(actx.destination); s0.start(); } // פותח את הקול באייפון (חייב לחיצה)
     const clipsP = loadClips();
     startVoiceCmds();
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: S.cam, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
-      audio: S.rec && S.mic,
-    });
+    stream = await openCam();
     video.srcObject = stream;
     await video.play();
     btn.textContent = "טוען זיהוי תנועה…";
     await getLandmarker();
     await Promise.race([clipsP, new Promise((ok) => setTimeout(ok, coach === "guide" ? 20000 : 4000))]); // רשת איטית: לא מחכים יותר מ-4 שנ' (עד אז קול המערכת)
     speak("start", T("מתחילים. תתרחק עד שכל הגוף בפריים", "starting"));
-    try { wake = await navigator.wakeLock?.request("screen"); } catch {}
+    await keepAwake();
   } catch (e) {
     console.error(e);
     stopTracks();
@@ -438,7 +452,7 @@ async function start(coach = false) { // true = מאמן קורא מכות, "gui
   npWant = NP_FIXED || 2;
 
   cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
-  rec = null; chunks = [];
+  rec = null; PA = null; clkStop = null; wd = { at: performance.now(), n: 0 }; paintPause();
   const G = coach === "guide" ? newGuide() : null;
   R = setState(null, !!G); R.guide = G;
   if (coach === true) R.coach = newCoach(); // 4.6: מאמן קורא מכות
@@ -448,7 +462,7 @@ async function start(coach = false) { // true = מאמן קורא מכות, "gui
 
 // מצב של סט אחד. prev = הסט הקודם באותו אימון בהמשכים: המצלמה, הנעילה על המתאמן והכיולים נשארים, ומתחילים מהגארד
 function setState(prev, guided = false) { // guided: סט מודרך, תמיד בלי כיול
-  const knn = useKnn(), learnQ = knn && !guided ? learnQueue() : [], now = performance.now();
+  const knn = useKnn(), learnQ = knn && !guided ? learnQueue() : [], now = clk();
   // 4.5: phase = מג'ב בלי רגליים להוק קודם מתמקמים מחדש
   return { phase: prev && (prev.bodyOk || STRAIGHT_K.has(S.strike)) ? "guard" : "frame", okSince: 0, guardSince: 0, lastSeen: 0, lastNag: prev ? now : 0, lastWhy: "", lastTurn: now, cdStart: 0, cdSaid: -1,
     count: 0, flash: 0, t0: 0, tC: now, tEnd: 0, learnStart: 0,
@@ -458,32 +472,131 @@ function setState(prev, guided = false) { // guided: סט מודרך, תמיד �
 }
 
 function startRecording() {
-  chunks = [];
   const cs = cv.captureStream(30);
   stream.getAudioTracks().forEach((t) => cs.addTrack(t));
   const cands = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   recMime = cands.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   try {
     rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 2_500_000 } : {});
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    const parts = (rec.parts = []); rec.from = Math.round(clk() - R.tC); // from: איפה ההקלטה מתחילה בזמן של הנתונים
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
     rec.start(1000);
   } catch (e) { console.warn("no recorder", e); rec = null; }
 }
+async function endRec() { // סוגר הקלטה. לא מחכה לנצח: אחרי שיחה המקליט יכול לא לענות
+  const r = rec; rec = null; if (!r) return null;
+  if (r.state !== "inactive") await Promise.race([new Promise((ok) => { r.onstop = ok; try { r.stop(); } catch { ok(); } }), new Promise((ok) => setTimeout(ok, 3000))]);
+  r.stream.getVideoTracks().forEach((t) => t.stop());
+  return r.parts.length ? { from: r.from, blob: new Blob(r.parts, { type: recMime || "video/webm" }) } : null;
+}
 
 
+let wd = { at: 0, n: 0 }, detErr = 0; // שומר על המצלמה: אין תמונה חדשה = הפסקה, במקום מסך תקוע (25.12: שיחת טלפון באמצע סט)
+function detect() { // פריים אחד. השעון כאן אמיתי: המודל דורש זמן שתמיד מתקדם
+  try { const r = landmarker.detectForVideo(video, performance.now()); detErr = 0; return r; }
+  catch (e) { console.warn(e); if (++detErr >= 10) { detErr = 0; landmarker = null; interrupt("model"); } return null; } // אחרי שהדפדפן היה ברקע המודל יכול למות. עוצרים, וב"להמשיך" הוא נטען מחדש
+}
 function loop() {
   if (!R || R.phase === "stopped") return;
-  const now = performance.now();
-  if (video.readyState >= 2 && video.currentTime !== R.lastVT) {
-    R.lastVT = video.currentTime;
-    let res = null;
-    const p0 = performance.now(); try { res = landmarker.detectForVideo(video, now); } catch (e) { console.warn(e); }
-    const p1 = performance.now(); step(res, now);
-    if (R?.phase === "go") { const P = (R.perf ||= { n: 0, det: 0, rest: 0, draw: 0, draws: 0 }); P.n++; P.det += p1 - p0; P.rest += performance.now() - p1; } // כמה זמן לוקח פריים: 24.12 הקצב ירד מ-60 ל-32 ולא היה איך לדעת למה
+  requestAnimationFrame(loop);
+  const tr = stream?.getVideoTracks()[0], live = !!tr && tr.readyState === "live" && !tr.muted; // השעון של הווידאו יכול להמשיך לרוץ גם כשהמצלמה מתה
+  const real = performance.now(), fresh = live && video.readyState >= 2 && video.currentTime !== R.lastVT;
+  if (fresh) wd = { at: real, n: 0 };
+  else if ((++wd.n > 20 || !live) && real - wd.at > 2500 && !document.hidden) interrupt("camera"); // n: עומס רגעי שתקע את הדף הוא לא מצלמה שנפלה
+  if (fresh) R.lastVT = video.currentTime;
+  if (PA) { if (PA.back ? fresh : !PA.drawn) { if (PA.back) backStep(detect(), real); else PA.drawn = true; draw(clk()); } return; } // בהפסקה: ציור אחד, בלי לחמם את הטלפון
+  if (!landmarker) return interrupt("model");
+  const now = clk();
+  if (fresh) {
+    const res = detect(), p1 = performance.now(); step(res, now);
+    if (R?.phase === "go") { const P = (R.perf ||= { n: 0, det: 0, rest: 0, draw: 0, draws: 0 }); P.n++; P.det += p1 - real; P.rest += performance.now() - p1; } // כמה זמן לוקח פריים: 24.12 הקצב ירד מ-60 ל-32 ולא היה איך לדעת למה
     syncPoses();
   }
   const d0 = performance.now(); draw(now); if (R?.phase === "go" && R.perf) { R.perf.draw += performance.now() - d0; R.perf.draws++; R.perf.t0 ||= now; R.perf.t1 = now; }
-  requestAnimationFrame(loop);
+}
+
+// ---------- הפסקה והמשך (עדן 25.12.2026) ----------
+// עוצרים בכפתור, ב"פאוזה" בקול, או לבד: שיחה, מעבר לאפליקציה אחרת, מצלמה שנפלה. ההמשך: חוזרים למקום, גארד, 3-2-1, ומאותה נקודה.
+const PAUSE_WHY = { user: "הכל שמור. ממשיכים כשנוח לך.", hidden: "יצאת מהאפליקציה באמצע, אז עצרתי. הכל שמור.", camera: "המצלמה הפסיקה לשלוח תמונה, אז עצרתי. הכל שמור.", model: "זיהוי התנועה נתקע, אז עצרתי. הכל שמור." };
+function pause(why = "user") {
+  if (!R || PA || ["stopped", "closing", "finished"].includes(R.phase)) return;
+  const dead = why === "camera" ? performance.now() - wd.at : 0; // הזמן שבו כבר לא הייתה תמונה לא נחשב לסט
+  clkStop = clk() - dead; PA = { why, real: performance.now() - dead, at: Math.round(clkStop - R.tC) };
+  vl("pause", why); stopSpeech();
+  try { if (rec?.state === "recording") rec.pause(); } catch (e) { console.warn("rec pause", e); }
+  if (why === "user") speak("p_paused", TEXT.p_paused);
+  setStatus(""); paintPause();
+}
+function paintPause(err = "") {
+  $("pauseBox").hidden = !PA || !!PA.back; $("pause").hidden = !!PA; $("stop").hidden = !$("pauseBox").hidden;
+  if (!PA) return;
+  $("pauseWhy").textContent = err || PAUSE_WHY[PA.why]; $("resume").disabled = !!PA.busy; $("resume").textContent = PA.busy ? "פותח מצלמה…" : "▶ להמשיך מאותה נקודה";
+}
+function dropPause() { if (!PA) return; (R.pauses ||= []).push([PA.at, Math.round(performance.now() - PA.real), PA.why]); PA = null; clkOff = performance.now() - clkStop; clkStop = null; paintPause(); } // השעון ממשיך מהרגע שבו עצר
+function interrupt(why) { // כל מה שעוצר לבד: שיחה, מצלמה, מודל. גם אם זה קרה בזמן הפסקה, או בדרך חזרה ממנה
+  if (!PA) return pause(why);
+  if (PA.back || PA.why === "user") PA.why = why; // מכאן ההמשך יפתח מצלמה חדשה
+  if (PA.back) { PA.back = null; PA.drawn = false; setStatus(""); } if (!PA.busy) paintPause();
+}
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+async function keepAwake() { if (!wake || wake.released) try { wake = await navigator.wakeLock?.request("screen"); } catch {} }
+async function fixAudio() { // אחרי שיחה האייפון משאיר את הקול "מופרע". אם הוא לא חוזר, פותחים ערוץ קול חדש (הקבצים שנטענו נשארים)
+  await Promise.race([actx.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 700))]);
+  if (actx.state !== "running") { const old = actx; actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume().catch(() => {}); old.close?.().catch(() => {}); curEnd = 0; }
+}
+async function resume() {
+  const p = PA; if (!p || p.busy || p.back) return;
+  p.busy = true; paintPause();
+  try {
+    await fixAudio();
+    const tr = stream?.getVideoTracks()[0], fresh = p.why !== "user" || !tr || tr.readyState !== "live" || tr.muted;
+    if (fresh) {
+      if (rec) R.segP = endRec().then(((r) => (x) => x && (r.segs ||= []).push(x))(R)); // הקלטה שעברה שיחה: סוגרים אותה, וממשיכים בקובץ שני
+      stopTracks(); let late = false; const cam = openCam(); cam.then((s) => late && s.getTracks().forEach((t) => t.stop()), () => {});
+      try { const s = await within(cam, 15000); if (PA !== p) { late = true; s.getTracks().forEach((t) => t.stop()); return; } stream = s; video.srcObject = s; } catch (e) { late = true; throw e; } // שיחה שעוד מחזיקה את המצלמה: לא מחכים לנצח
+    }
+    await within(video.play(), 6000);
+    if (!landmarker) await within(getLandmarker(), 25000);
+    if (PA !== p) return;
+    if (fresh && R.segP) { await R.segP; if (PA !== p) return; if (!rec && S.rec) { startRecording(); rec?.pause(); } }
+    await keepAwake(); if (PA !== p) { if (!R || R.phase === "stopped") wake?.release().catch(() => {}); return; }
+  } catch (e) { console.warn("resume", e); if (PA === p) { p.busy = false; paintPause(landmarker ? "המצלמה לא נפתחה. אם השיחה עוד פתוחה, לסיים אותה וללחוץ שוב." : "זיהוי התנועה לא נטען. לבדוק שיש אינטרנט וללחוץ שוב."); } return; }
+  p.busy = false; wd = { at: performance.now(), n: 0 };
+  const trk = new Tracker(); trk.lock = R.trk.lock && { ...R.trk.lock }; // קודם מחפשים את מי שהתאמן, במקום שבו עמד. לא נמצא שנייה וחצי: מי שעומד במלואו
+  p.back = { trk, g: 0, cd: 0, said: -1, from: performance.now(), nag: performance.now(), seen: 0 };
+  if (R.phase !== "go") return backDone(null); // לפני שהתחלנו לספור (או בתפריט): אין מה להכין
+  paintPause(); speak("p_back", TEXT.p_back);
+}
+function backStep(res, real) { // חוזרים למקום: רואים את הגוף, גארד, 3-2-1. השעון של האימון עוד עומד
+  const B = PA.back, t = B.trk.update(res?.landmarks, cv.width, cv.height, real), lm = res?.landmarks?.[t.i], b = t.b;
+  R.lm = lm || null; R.same = t.same;
+  if (lm && b.core && t.same) B.seen = real;
+  else if (real - B.seen < 500) return; // פריים בודד שנפל לא מתחיל הכל מחדש
+  else { B.g = B.cd = 0; B.said = -1; setStatus("תחזור לפריים", "bad"); if (real - B.nag > 7000) { B.nag = real; speak("lost", T("תחזור לפריים", "come back")); } return; }
+  if (!B.cd) {
+    const g = guardSeen(lm, b.torso, cv.width, cv.height); B.g = g ? B.g || real : 0;
+    setStatus(g ? "✓ גארד" : "ממשיכים: תרים גארד", g ? "ok" : "");
+    if (!g && real - B.nag > 7000) { B.nag = real; if (handLow(lm, b.torso, cv.height)) speak("hands_up", T("תרים ידיים לפנים", "hands up")); }
+    if ((g && real - B.g > 800 && real - B.from > 2500) || (real - B.from > 15000 && !handLow(lm, b.torso, cv.height))) B.cd = real; // הגארד לא מזוהה בזווית הזו: לא נתקעים
+    return;
+  }
+  const k = Math.floor((real - B.cd) / 1000);
+  if (k < 3) { if (k !== B.said) { B.said = k; setStatus(String(3 - k), "ok"); sayNum(3 - k); beep(660, 90); } return; }
+  backDone(b);
+}
+function backDone(b) {
+  dropPause(); setStatus("");
+  try { if (rec?.state === "paused") rec.resume(); } catch (e) { console.warn("rec resume", e); }
+  const now = clk(); R.lastNag = now; R.lastSeen = now; R.lostSaid = false; R.hits = []; for (const n of Object.values(R.nets)) n.reset(); // התנועה לפני ההפסקה לא מתחברת לזו שאחריה
+  if (R.phase === "countdown") { R.phase = "guard"; R.cdSaid = -1; }
+  else if (R.phase === "menu") { R.menu.said = now; R.menu.g = null; speak(R.menu.key, R.menu.text); }
+  else if (R.phase === "learn") R.learnStart = now;
+  if (R.phase !== "go") { R.guardSince = 0; return; }
+  if (b) { R.trk.lockOn(b); R.torso0 = b.torso; }
+  beep(990, 160);
+  if (R.guide) R.guide.run.resume(now);
+  else if (R.coach) { const C = R.coach; if (C.cur) { C.calls.splice(C.calls.indexOf(C.cur), 1); C.cur = null; } C.hits = []; C.nextAt = now + 1200; } // הקריאה שנקטעה לא נספרת, ותבוא אחרת במקומה
+  else speak("go", T("קדימה", "go"));
 }
 
 const bodyCheck = (lm) => bodyCheckWH(lm, cv.width, cv.height);
@@ -617,7 +730,7 @@ function step(res, now) {
   if (R.phase === "countdown") {
     if (!b.core || !R.same) { // יצא מהפריים (או שרואים מישהו אחר) באמצע הספירה לאחור: חוזרים להתחלה (אחרי לימוד: נשארת ההקלטה והפרופיל)
       R.phase = R.learned ? "guard" : "frame"; R.okSince = 0; R.guardSince = 0; R.cdSaid = -1;
-      if (!R.learned && rec && rec.state !== "inactive") { rec.ondataavailable = null; rec.stop(); rec = null; }
+      if (!R.learned && rec && rec.state !== "inactive") { rec.ondataavailable = null; rec.stop(); rec = null; R.segs = []; R.segP = null; }
       return;
     }
     if (now < R.cdStart) return;
@@ -822,6 +935,7 @@ function stopTracks() { stream?.getTracks().forEach((t) => t.stop()); stream = n
 
 async function stop() {
   if (!R || R.phase === "stopped" || R.phase === "closing") return;
+  dropPause();
   if (R.phase === "menu") return endTraining(); // הסט האחרון כבר נסגר ועלה
   if (R.chain.sets.length) { // באמצע אימון בהמשכים: הסט הנוכחי נכנס לסיכום אם התחיל, ומסכמים את כל האימון
     R.phase0 = R.phase; R.phase = "closing"; stopSpeech();
@@ -830,7 +944,7 @@ async function stop() {
   }
   R.phase0 = R.phase; R.phase = "stopped";
   if (R.phase0 !== "finished") stopSpeech(); // בסיום מלא נותנים ל"סיימת" (ולסיכום של המאמן) להישמע
-  const { files, blob, sec } = await closeSet();
+  const { files, sec } = await closeSet();
   stopTracks();
   try { await wake?.release(); } catch {}
   $("doneCount").textContent = R.count;
@@ -841,7 +955,7 @@ async function stop() {
   paintFb([{ strike: S.strike, fb: R.fb, chin: R.chinFb, pics: R.chinPics }]);
   $("doneTitle").textContent = !R.t0 ? (R.phase0 === "learn" ? "עצרת באמצע הלימוד" : "עצרת לפני שהתחלנו") : R.phase0 === "finished" ? "סיימת 💪" : "עצרת באמצע";
   const pb = $("playback"), sv = $("save"), [jf, vf] = files;
-  if (vf) { pb.src = URL.createObjectURL(blob); pb.hidden = false; sv.hidden = false; sv.onclick = () => shareOrDownload(vf); }
+  if (vf) { playParts(files.slice(1)); pb.hidden = false; sv.hidden = false; sv.onclick = () => shareOrDownload(...files.slice(1)); }
   else { pb.hidden = true; sv.hidden = true; }
   $("saveLog").onclick = () => shareOrDownload(jf);
   guideOver();
@@ -850,14 +964,9 @@ async function stop() {
 }
 // סוגר סט: עוצר את ההקלטה ובונה את קובץ הנתונים והסרטון. המצלמה ממשיכה לרוץ
 async function closeSet() {
-  const now = performance.now();
+  const now = clk();
   if (!R.tEnd) R.tEnd = now;
-  let blob = null;
-  if (rec && rec.state !== "inactive") {
-    await new Promise((ok) => { rec.onstop = ok; rec.stop(); });
-    blob = new Blob(chunks, { type: recMime || "video/webm" });
-  }
-  rec = null;
+  await R.segP; const last = await endRec(), segs = [...(R.segs || []), ...(last ? [last] : [])]; // יותר מאחד: הייתה שיחה באמצע
   const sec = R.t0 ? (R.tEnd - R.t0) / 1000 : 0, st = stamp(), files = [];
   const knnM = R.ctr instanceof KnnCounter, setName = R.guide ? `guided${R.guide.i + 1}_${R.guide.run.p.name}` : R.coach ? "coach" : S.strike;
   const meta = { ver: VER, ua: navigator.userAgent, settings: S, method: R.ctr instanceof BentCounter ? "stance" : knnM ? "knn" : R.ctr instanceof StraightCounter ? "straight" : R.ctr instanceof CycleCounter ? "cycle" : "rule", count: R.count, seconds: +sec.toFixed(1),
@@ -873,6 +982,7 @@ async function closeSet() {
   try { meta.chinPics = R.chinPics.map((p) => ({ k: p.k, up: p.up, lv: p.lv, ph: p.ph, img: p.cv.toDataURL("image/jpeg", 0.8), base: p.base?.toDataURL("image/jpeg", 0.8) })); } catch (e) { console.warn("chin pics", e); } // בתוך קובץ הנתונים: השרת מקבל רק mp4, webm ו-json
   if (R.perf?.n) meta.perf = { n: R.perf.n, detMs: +(R.perf.det / R.perf.n).toFixed(1), restMs: +(R.perf.rest / R.perf.n).toFixed(1), drawMs: +(R.perf.draw / (R.perf.draws || 1)).toFixed(1), fps: Math.round((1000 * R.perf.n) / (R.perf.t1 - R.perf.t0 || 1)), screenFps: Math.round((1000 * R.perf.draws) / (R.perf.t1 - R.perf.t0 || 1)), cam: stream?.getVideoTracks()[0]?.getSettings?.().frameRate ?? null };
   meta.net = R.netAll; // כל מה שהרשת זיהתה: [ms, יד, סוג, ביטחון]
+  meta.pauses = R.pauses || []; meta.recAt = segs.map((x) => x.from); // הפסקות: [מתי, כמה זמן, למה]. הזמנים בנתונים לא כוללים אותן
   meta.tilt = R.tilt ?? null; // בתחילת הסט, לפני שנוגעים בטלפון
   meta.chin = chinMeta(R.chinFb); meta.footWrong = !!R.footWarned; // האם האזהרה על הרגל הופיעה מתישהו בסט
   meta.feedback = fbMeta(R.fb);
@@ -880,11 +990,11 @@ async function closeSet() {
   if (R.coach) meta.coach = coachMeta(); // כל קריאה עם הזמן שלה: ספירת אמת לבדיקת הזיהוי
   window.__bag.lastMeta = meta;
   files.push(new File([JSON.stringify(meta)], `${setName}_data_${st}.json`, { type: "application/json" }));
-  if (blob && blob.size) files.push(new File([blob], `${setName}_${st}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type }));
+  segs.forEach(({ blob }, i) => files.push(new File([blob], `${setName}_${st}${i ? "_p" + (i + 1) : ""}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type })));
   if (R.guide) { if (R.t0) callsHistory(R.guide.run.log.flatMap((c) => c.burst ? c.hits.map(() => c.k) : c.ok && c.k ? [c.k] : []), sec); }
   else if (R.coach) { if (R.t0) coachHistory(sec); }
   else if (R.t0 && R.count) addHistory({ t: Date.now(), strike: S.strike, stance: S.stance, count: R.count, sec: Math.round(sec), ...(R.fb && { gk: R.fb.guard.kept, go: R.fb.guard.of, out: R.fb.speed.out, ret: R.fb.speed.ret }), ...(R.chinFb?.of && { ck: R.chinFb.ok, co: R.chinFb.of }) });
-  return { files, blob, sec };
+  return { files, sec };
 }
 // ---------- מאמן קורא מכות (עדן 23.12.2026) ----------
 // האפליקציה קוראת מכה באוזניות, ובודקת אם המונה של אותה מכה זיהה אותה בחלון הזמן. כל ששת המונים רצים במקביל (שתי הידיים).
@@ -946,7 +1056,7 @@ function gCue(k, tag) {
 }
 function gRun(part) {
   const lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
-  return new GuideRun(part, (k) => ARM[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = performance.now(); } beep(ok ? 1200 : 300, ok ? 70 : 120); } });
+  return new GuideRun(part, (k) => ARM[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = clk(); } beep(ok ? 1200 : 300, ok ? 70 : 120); } });
 }
 function newGuide() {
   const sides = ["rear", "lead"].filter((x) => S.guideHand === "both" || hand(SIDE[x][0]) === S.guideHand), parts = program(sides, S.guideTest); // קודם היד האחורית: שם יש הכי הרבה בלבול
@@ -972,7 +1082,7 @@ async function guideNext() { // החלק נגמר: שומרים, ועוברים 
   await keepSet(true);
   if (last) return endTraining();
   G.i++; G.run = gRun(G.parts[G.i]); G.chinAt = []; S.strike = G.run.p.k;
-  R = setState(R, true); R.guide = G; R.phase = "guard"; R.restUntil = performance.now() + ms + 1000;
+  R = setState(R, true); R.guide = G; R.phase = "guard"; R.restUntil = clk() + ms + 1000;
 }
 function guideOver() { if (R?.guide) { S.strike = R.guide.back; paintLearn(); } } // המכה שנבחרה במסך הבית חוזרת להיות מה שהייתה
 // 5.0: מסוף הקריאה, לא מתחילתה. ב-24.12 עדן זרק 1.4-2.5 שנ׳ אחרי תחילת הקריאה, וכמעט הכל נרשם כפספוס (cur.ms = אורך הקריאה)
@@ -1120,7 +1230,7 @@ function openMenu(kind) {
     opts = SIDE[side].map((k, i) => ({ g: ["L", "R", "B"][i], act: "strike", k, label: SHORT(k), words: SAYS[k] }));
     key = "repeat_" + side; text = `על מה לחזור? ${opts.map((o) => `${o.label}: ${GEST[o.g]}`).join(". ")}`;
   }
-  R.phase = "menu"; R.menu = { kind, opts, key, text, at: performance.now(), g: null, gSince: 0, said: performance.now(), armed: false };
+  R.phase = "menu"; R.menu = { kind, opts, key, text, at: clk(), g: null, gSince: 0, said: clk(), armed: false };
   setStatus(MENU_Q[kind]);
   speak(key, text);
 }
@@ -1149,6 +1259,7 @@ function menuStep(lm, b, now) {
   if (o && now - m.gSince > 900) { beep(990, 120); m.g = null; pick(o); }
 }
 function endTraining() {
+  dropPause();
   const sets = R.chain.sets;
   R.phase = "stopped";
   stopTracks();
@@ -1167,7 +1278,7 @@ function endTraining() {
     if (!unsent.length) return;
     const fs = unsent.splice(0), b = $("saveLog");
     b.hidden = false; b.textContent = `💾 לשמור ${fs.length} קבצים שלא עלו לדרייב`;
-    b.onclick = async () => { for (const f of fs) await shareOrDownload(f); };
+    b.onclick = () => shareOrDownload(...fs);
   });
 }
 // כמה הגוף מסובב מול המצלמה: 0° = פנים למצלמה, 90° = צד, כשהיד הקדמית קרובה למצלמה. נמדד 21.12: הג'ב נספר טוב עד ~77°
@@ -1239,17 +1350,24 @@ async function autoUpload(files, quiet = false) {
   return ok;
 }
 function stamp() { const d = new Date(), p2 = (n) => String(n).padStart(2, "0"); return `${d.getMonth() + 1}-${d.getDate()}_${d.getHours()}${p2(d.getMinutes())}${p2(d.getSeconds())}`; } // עם שניות: בהמשכים יש כמה סטים בדקה
-async function shareOrDownload(file) {
-  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+async function shareOrDownload(...files) { // לחיצה אחת = חלון שיתוף אחד, לכן כל הקבצים ביחד
+  if (navigator.canShare?.({ files })) { try { await navigator.share({ files }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  for (const file of files) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); }
+}
+let partUrl = null;
+function playParts(vs, i = 0) { // סט שהייתה בו שיחה = כמה קטעים. הנגן עובר לבד לבא
+  const pb = $("playback"); if (partUrl) URL.revokeObjectURL(partUrl);
+  partUrl = vs[i] ? URL.createObjectURL(vs[i]) : null; if (!partUrl) return pb.removeAttribute("src");
+  pb.src = partUrl; pb.onended = i + 1 < vs.length ? () => { playParts(vs, i + 1); pb.play().catch(() => {}); } : null;
 }
 function show(id) { for (const s of ["home", "run", "done", "stats"]) $(s).hidden = s !== id; }
 
 $("start").onclick = () => start();
 $("coachBtn").onclick = () => start(true);
 $("guideBtn").onclick = () => start("guide");
-$("stop").onclick = stop;
-function again() { $("playback").removeAttribute("src"); $("saveLog").hidden = false; paintLearn(); show("home"); }
+$("stop").onclick = $("stop2").onclick = stop;
+$("pause").onclick = () => pause(); $("resume").onclick = resume;
+function again() { playParts([]); $("saveLog").hidden = false; paintLearn(); show("home"); }
 $("again").onclick = () => { stopVoiceCmds(); again(); }; // במסך הבית לא מקשיבים
 
 // ---------- פקודות קול (ניסוי): "עצור" באמצע סט, "עוד סט" בסוף. באייפון דורש שסירי פעילה ואישור מיקרופון ----------
@@ -1266,7 +1384,7 @@ function paintMic(on) { for (const id of ["micRun", "micDone"]) { const el = $(i
 let micDenied = false; // סירבו למיקרופון: לא שואלים שוב בכל לחיצה (רק אחרי כיבוי והדלקה של פקודות קול)
 $("vcmd").addEventListener("change", () => { micDenied = false; });
 document.addEventListener("click", () => { if (S.vcmd && !recog && !micDenied && (!$("run").hidden || !$("done").hidden)) startVoiceCmds(); }, true);
-document.addEventListener("visibilitychange", () => vl(document.hidden ? "hidden" : "visible"));
+document.addEventListener("visibilitychange", () => { vl(document.hidden ? "hidden" : "visible"); if (document.hidden) interrupt("hidden"); });
 let recog = null;
 function startVoiceCmds() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1280,6 +1398,9 @@ function startVoiceCmds() {
     if (Date.now() - lastCmd < 2500) return;
     if ((actx && actx.currentTime < curEnd + 0.4) || speechSynthesis?.speaking) return; // לא להגיב לקול של האפליקציה עצמה (למשל "תגיד: עוד סט" מהרמקול)
     if (R?.phase === "closing") return;
+    if (PA && !PA.back && /ממשיכים|תמשיך|להמשיך/.test(t)) { lastCmd = Date.now(); return resume(); }
+    if (PA) { if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); stop(); } return; } // בהפסקה מדברים עם אנשים: רק להמשיך או לעצור
+    if (!PA && /פאוזה/.test(t)) { lastCmd = Date.now(); return pause(); }
     if (R?.phase === "menu") {
       if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return pick({ act: "finish" }); }
       // מה שנשמע מיד אחרי שהאפליקציה דיברה הוא כנראה השאלה עצמה מהרמקול (בה יש "כן", "הוקים"). בודקים רק את 4 המילים האחרונות
@@ -1299,7 +1420,7 @@ function startVoiceCmds() {
   try { r.start(); } catch (e) { vl("startFail", e.message); recog = null; }
 }
 function stopVoiceCmds() { const r = recog; recog = null; if (r) { r.onend = null; try { r.stop(); } catch {} } }
-window.__bag = { get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, TEXT, pick, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
+window.__bag = { get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
 </script>
 </body>
 </html>
