@@ -1,0 +1,30 @@
+// בדיקת ההרשמה בשרת (server/Code.gs) מול דרייב מדומה: node qa/signup_server.mjs
+import fs from "node:fs"; import vm from "node:vm"; import crypto from "node:crypto"; import assert from "node:assert";
+const files = {}, props = {}, perms = []; let n = 0, shareCode = 200;
+const mk = (o) => { const id = "f" + ++n; files[id] = { id, ...o }; return wrap(id); };
+const wrap = (id) => ({ getId: () => id, createFolder: (name) => mk({ name, parent: id, dir: 1 }), createFile: (name, text) => mk({ name, text, parent: id }), setContent: (t) => { files[id].text = t; }, getBlob: () => ({ getDataAsString: () => files[id].text }), getOwner: () => ({ getEmail: () => "Owner@x.com" }) });
+const ctx = { console: { log() {} }, JSON, Date, Math, Object, String, encodeURIComponent,
+  DriveApp: { getFolderById: wrap, getFileById: wrap }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, ScriptApp: { getOAuthToken: () => "t" },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; }, setProperties: (o) => Object.assign(props, o) }) },
+  ContentService: { MimeType: {}, createTextOutput: (t) => ({ setMimeType: () => JSON.parse(t) }) },
+  Utilities: { getUuid: () => crypto.randomUUID(), DigestAlgorithm: {}, computeDigest: (_, t) => [...crypto.createHash("sha256").update(t).digest()].map((b) => (b > 127 ? b - 256 : b)), formatDate: (d) => d.toISOString().slice(0, 10) },
+  UrlFetchApp: { fetch: (u, o) => { if (/permissions/.test(u)) { perms.push([u, JSON.parse(o.payload)]); return { getResponseCode: () => shareCode, getContentText: () => "" }; } files.last = JSON.parse(o.payload); return { getResponseCode: () => 200, getAllHeaders: () => ({ Location: "https://up" }) }; } } };
+vm.runInNewContext(fs.readFileSync(new URL("../server/Code.gs", import.meta.url), "utf8") + ";this.doPost=doPost", ctx);
+const post = (m) => ctx.doPost({ postData: { contents: JSON.stringify(m) } });
+const A = { action: "register", first: "דנה", last: "כהן", age: 30, weight: 60, email: " Dana@Gmail.com ", phone: "050-1234567", terms: "2026-12-25", device: "android" };
+const up = { action: "start", name: "jab.json", mime: "application/json", size: 10 };
+const a = post(A); assert(a.ok && a.shared && a.token.length === 64);
+assert.equal(perms.length, 1); assert.deepEqual(perms[0][1], { role: "reader", type: "user", emailAddress: "dana@gmail.com" }); // צפייה בלבד
+assert(post({ ...up, token: a.token, app: "v4" }).uri); assert.equal(files.last.parents[0], a.folder.split("/").pop()); // לתיקייה שלו
+assert(post(up).uri); assert.equal(files.last.parents[0], "1i28At7V3dPqpBn-wJ1QcmP6BPyOqtJaO"); // v3 כמו תמיד
+assert(post({ ...up, app: "v4" }).error); assert(post({ ...up, token: "x" }).error); assert(post({ ...up, token: "0".repeat(64) }).error);
+const b = post({ ...A, phone: "+972 50 123 4567" }); assert(b.ok && b.folder === a.folder && b.token !== a.token); assert.equal(perms.length, 1); // מכשיר שני: אותה תיקייה, בלי מייל נוסף
+assert(post({ ...up, token: a.token }).uri); assert(post({ ...A, phone: "0509999999" }).error);
+for (const bad of [{ age: 17 }, { age: "" }, { weight: 5 }, { email: "a@b" }, { phone: "12" }, { first: "" }, { last: "=1" }, { terms: "old" }]) assert(post({ ...A, email: "z@z.com", ...bad }).error, JSON.stringify(bad));
+shareCode = 400; const c = post({ ...A, email: "c@c.com" }); assert(c.ok && !c.shared); shareCode = 200; assert(post({ ...A, email: "c@c.com" }).shared); // שיתוף שנפל: ניסיון חוזר
+const k = perms.length; assert(post({ ...A, email: "owner@x.com" }).shared); assert.equal(perms.length, k); // בעל הדרייב: בלי שיתוף
+assert(post({ action: "accept", token: a.token, terms: "2026-12-25" }).ok); assert(post({ action: "forget", token: a.token }).ok); assert(post({ action: "forget", token: a.token }).ok);
+assert.equal(Object.values(files).filter((f) => f.parent === "1qTu5bC9iGTQH4kYodHJInWd1fEZLLN14").length, 1);
+assert(!files[props.REG].text.includes(a.token)); assert(files[props.REG_CSV].text.includes("dana@gmail.com"));
+for (let i = 0; i < 60; i++) post({ ...A, email: `u${i}@c.com` }); assert(post({ ...A, email: "last@c.com" }).error); assert.equal(+props.regN, 40);
+console.log("✓ הרשמה, שיתוף לצפייה, תיקייה אישית, v3 ללא שינוי");
