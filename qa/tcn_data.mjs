@@ -24,7 +24,7 @@ for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) &&
       const sure = []; for (const x of c.reps) { const by = {}, need = {}; for (const h of x.hits) (by[h[2]] ||= []).push(h[1]); for (const k of c.combo) (need[side(LEAD.includes(k)) === "L" ? 15 : 16] ||= []).push(k);
         if (![15, 16].every((i) => (by[i]?.length || 0) === (need[i]?.length || 0))) continue; const T = x.hits.map((h) => h[1]); sure.push([Math.min(...T) - 400, Math.max(...T) + 400]);
         for (const i of [15, 16]) (need[i] || []).forEach((k, j) => W.push({ arm: i === 15 ? "L" : "R", kind: KIND[k], n: 1, a: by[i][j] - 250, b: by[i][j] + 250, combo: c.combo.length })); }
-      let from = c.t - 300; for (const [a, b] of sure.sort((x, y) => x[0] - y[0])) { if (a > from) ignore.push([from, a]); from = Math.max(from, b); } ignore.push([from, (c.end ?? nx(c)) + 300]); continue;
+      let from = Math.min(c.t, ...c.reps.flatMap((x) => x.hits.map((h) => h[1]))) - 400; for (const [a, b] of sure.sort((x, y) => x[0] - y[0])) { if (a > from) ignore.push([from, a]); from = Math.max(from, b); } ignore.push([from, (c.end ?? nx(c)) + 300]); continue;
     }
     if (c.k) W.push({ arm: side(LEAD.includes(c.k)), kind: KIND[c.k], n: 1, a: c.t - 100, b: nx(c) - 100, call: true });
     else if (c.do?.startsWith("fast:")) W.push({ arm: side(LEAD.includes(c.key)), kind: KIND[c.key], n: c.n, a: c.t + 800, b: nx(c), fast: true });

@@ -253,7 +253,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 6.6;
+const VER = 6.7;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
@@ -651,7 +651,6 @@ function step(res, now) {
   // הרשת רואה כל פריים שבו רואים את אותו אדם, לשתי הידיים. R.hits = מכות שזוהו בשנייה האחרונה ועוד לא נלקחו
   R.hits = (R.hits || []).filter((h) => now - h.t < 1200);
   if (lm && world && t.same && b.core && (R.knn || R.guide || R.coach) && !(R.restUntil && now < R.restUntil)) for (const id of [15, 16]) for (const h of R.nets[id].push(world, lm, now)) {
-    if (vis(lm, id) < 0.3) continue;
     const k = netStrike(id, h.kind); R.hits.push({ arm: id, t: h.t, k, sc: h.p }); if (R.phase === "go" || R.phase === "finished") R.netAll.push([Math.round(h.t - R.tC), id, h.kind, +h.p.toFixed(2)]);
   }
   if (R.phase === "menu") return menuStep(R.same ? lm : null, b, now);

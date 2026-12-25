@@ -6,11 +6,12 @@ const MIR = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13], USE = [0, 1, 2, 
 export const TK = ["none", "straight", "hook", "upper"];
 export class MotionNet {
   constructor(net, arm) { this.n = net; this.right = arm === 16; this.h = net.i.b.length; this.reset(); }
-  reset() { this.x = []; this.P = []; this.C = null; this.tor = []; this.prev = null; this.next = null; this.last = -1e9; this.lastKind = 0; this.lo = 1; this.k = 0; }
+  reset() { this.x = []; this.P = []; this.C = null; this.tor = []; this.prev = null; this.next = null; this.last = -1e9; this.lastKind = 0; this.lo = 1; this.k = 0; this.V = []; }
   // w = 33 נקודות עולם, v = נראות. מחזיר מכות שזוהו עכשיו: [{ t, kind, p }] (באיחור של כ-0.3 שנ')
   push(w, lm, now) {
     const f = { t: now, p: TPTS.map((_, i) => { const q = w[TPTS[this.right ? MIR[i] : i]]; return [this.right ? -q.x : q.x, q.y, q.z]; }), v: [5, 6].map((i) => lm[TPTS[this.right ? MIR[i] : i]].visibility ?? 1) };
     if (this.prev && now - this.prev.t > 500) this.reset();
+    this.V.push([now, f.v[0]]); while (this.V[0][0] < now - 1200) this.V.shift();
     if (!this.prev) { this.prev = f; this.next = now; return []; }
     const out = [], a0 = this.prev;
     while (this.next <= now) { const a = (this.next - a0.t) / Math.max(now - a0.t, 1); this.tick(a0.p.map((q, i) => q.map((c, j) => c * (1 - a) + f.p[i][j] * a)), f.v, this.next); const h = this.peak(); if (h) out.push(h); this.next += 1000 / HZ; }
@@ -40,6 +41,7 @@ export class MotionNet {
     const P = this.P, n = P.length; if (n < 6) return null;
     const q = (i) => [1, 2, 3].map((k) => 0.25 * P[i - 1].p[k] + 0.5 * P[i].p[k] + 0.25 * P[i + 1].p[k]), top = (i) => Math.max(...q(i)), i = n - 4, s = top(i); this.lo = Math.min(this.lo, s);
     if (s < th || top(i + 1) > s || top(i + 2) > s || top(i - 1) > s || P[i].t - this.last < 300) return null;
+    if (!this.V.some(([t, v]) => Math.abs(t - P[i].t) < 150 && v >= 0.3)) return null; // 6.7: היד נבדקת ברגע המכה. עד 6.6 ברגע האישור, 0.3 שנ' אחרי, כשהיא כבר חזרה והוסתרה: 8 מכות מ-150 נזרקו
     const kind = q(i).indexOf(s) + 1;
     if (P[i].t - this.last < 480 && kind === this.lastKind && this.lo > 0.15) { this.last = P[i].t; return null; } // עדיין אותה מכה, גם בדרך חזרה. // אפרקט איטי נתן שני שיאים (25.12: 4 נספרו כ-6). מכה חדשה מאותו סוג = הזיהוי ירד באמת ביניהן
     this.last = P[i].t; this.lastKind = kind; this.lo = 1; return { t: P[i].t, kind: TK[kind], p: s };

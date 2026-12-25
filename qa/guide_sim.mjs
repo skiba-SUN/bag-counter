@@ -47,6 +47,15 @@ r = run(program([], "combo")[2], { cutAt: (g) => g.cur?.combo && g.cur.reps.leng
 ok(r.said.filter((x) => x === "g_cmb_1234").length === 2, "אחרי הפסקה מזכירים את הקומבינציה");
 r = run(program([], "combo")[1], { drop: 1 }); ok(r.g.done && r.sec < 120, `רואים רק מכה אחת מכל שלוש: לא נתקעים (${r.sec})`);
 r = run(program(["rear"], "angles")[1], { cutAt: (g) => g.cur?.k && g.n === 2, cut2: (g) => g.cur?.again }); ok(r.g.done && r.g.ok === 6 && r.g.n === 6, `שתי הפסקות ברצף: ${r.g.ok}/6 ${r.g.n}`);
+{ // 6.7: מה נספר ומה לא. c.t = 2000, הקומבינציה ג'ב-קרוס-הוק
+  const A = { jab: 15, cross: 16, lhook: 15, rhook: 16, lupper: 15 }, go = (early, late) => { const b = [], g = new GuideRun(program([], "combo")[1], armOf, { say: () => 100, cue: () => 0, seen: (o) => b.push(o) }), H = (l) => l.map(([k, t]) => ({ arm: A[k], k, t })); g.i = g.p.steps.findIndex((s) => s.combo) - 1; g.at = 2000; g.update(base, 1990, true, false, () => true, false, H(early)); g.update(base, 2000, true, false, () => true, false, []); for (let t = 2033; t < 6000; t += 33) g.update(base, t, true, false, () => true, false, H(late.filter(([, x]) => x + 330 <= t && x + 330 > t - 33))); return [g.n, g.ok, b.length].join(); };
+  ok(go([["jab", 700], ["cross", 1100], ["lhook", 1500]], []) === "1,1,1", "קומבינציה שלמה בזמן שהקול מסיים לדבר: נספרת");
+  ok(go([["jab", 1600]], [["cross", 2100], ["lhook", 2500]]) === "1,1,1", "התחילה לפני הזמן ונגמרה אחריו: נספרת כאחת");
+  ok(go([], [["jab", 1900], ["cross", 2300]]) === "1,0,1", "התחילה רגע לפני הזמן ונתפסה חלקית: נספרת בצפצוף אמצעי");
+  ok(go([["jab", 700], ["cross", 1100]], []) === "0,0,0", "תנועה חלקית לפני הזמן: לא נספרת");
+  ok(go([], [["rhook", 2500], ["lupper", 2900]]) === "0,0,0", "תנועות שלא שייכות לקומבינציה: לא נספרות");
+  ok(go([], [["rhook", 2500], ["lupper", 2900], ["rhook", 3300]]) === "1,0,1", "קומבינציה שלמה שכל הסוגים בה שגויים: נספרת בצפצוף אמצעי");
+}
 r = run(program([], "combo")[0], { net: false }); ok(r.g.done, "קומבינציה שאף מכה בה לא זוהתה: לא נתקעים");
 // הפסקה באמצע (עדן 25.12): ממשיכים מאותה נקודה, בלי לאבד ובלי לספור פעמיים, ואומרים שוב את שם המכה
 for (const [name, part, cut] of [["רצף", program(["rear"])[0], (g) => g.cur?.burst && g.cur.hits.length === 3], ["צא", program(["rear"], "go")[0], (g) => g.cur?.go && g.n === 7], ["בין קריאות", program(["rear"], "go")[0], (g) => !g.cur && g.n === 7], ["מתחלפות", p0, (g) => g.cur?.rep !== undefined || (g.cur?.k && g.n === 5)], ["זווית", program(["rear"], "angles")[1], (g) => g.cur?.k && g.n === 2], ["בלי מכות", program(["rear"], "none")[0], (g) => g.i === 2 && g.cur?.do]]) {
