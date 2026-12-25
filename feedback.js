@@ -89,6 +89,16 @@ export function analyzeSet(frames, hits, arm, W, H, opts = {}) {
   return summarize(res, o);
 }
 
+// מהירות לכל סוג מכה כשיש כמה סוגים בסט (מאמן, סט מודרך). hits = [{ t: שיא, k, arm: 15|16 }]. מחזיר את אותן מכות עם out/ret (מ"ש) ו-t0 = הרגע שהיד יצאה
+export function timeHits(frames, hits, W, H) {
+  const by = Object.fromEntries([ARM.L, ARM.R].map((a) => { const T = hits.filter((h) => h.arm === a[2]).map((h) => h.t); return [a[2], T.length ? analyzeSet(frames, T, a, W, H).per : []]; }));
+  return hits.map((h) => { const x = by[h.arm].find((q) => q.t === h.t); return { ...h, out: x?.out ?? null, ret: x?.ret ?? null, t0: x?.t0 ?? null, lead: x?.t0 != null ? x.tp - x.t0 : null }; });
+}
+const mid = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? Math.round((s[(n - 1) >> 1] + s[n >> 1]) / 2) : null; };
+export function speedRows(timed) { // חציון לכל סוג מכה: מכה אחת שנמדדה מוזר לא קובעת
+  return [...new Set(timed.map((x) => x.k))].map((k) => { const M = timed.filter((x) => x.k === k), T = M.filter((x) => x.out != null); return { k, n: T.length, of: M.length, out: mid(T.map((x) => x.out)), ret: mid(T.map((x) => x.ret)), lead: mid(T.map((x) => x.lead)) }; }).filter((r) => r.n);
+}
+
 function summarize(res, o) {
   const per = res.per, tm = per.filter((x) => x.out != null), gd = per.filter((x) => x.guard != null);
   res.guard = { kept: gd.filter((x) => x.guard).length, of: gd.length, drops: gd.filter((x) => !x.guard).map((x) => x.drop ?? x.t) };

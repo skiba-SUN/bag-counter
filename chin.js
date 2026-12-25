@@ -78,17 +78,21 @@ export function analyzeChin(frames, hits, W, H) {
 }
 export function chinLines(c) {
   if (!c || c.of < 3) return [];
-  const L = [`🙂 סנטר: ${c.ok} מתוך ${c.of} מכות תקין · עלה בממוצע ${c.avg}°, הכי הרבה ${c.max}°`], bad = c.of - c.ok, k = c.phases.indexOf(Math.max(...c.phases));
+  const L = [`🙂 סנטר: ${c.ok} מתוך ${c.of} מכות תקין${c.ok < c.of ? ` · עלה בממוצע ${c.avg}°, הכי הרבה ${c.max}°` : ", האף לא פנה לתקרה"}`], bad = c.of - c.ok, k = c.phases.indexOf(Math.max(...c.phases));
   if (bad >= 4 && c.phases[k] >= bad / 2) L.push(`💡 כשהוא עולה, זה בדרך כלל ${PHASE[k]} (${c.phases[k]} מתוך ${bad})`);
   return L;
 }
-// לכל סוג מכה שבו הסנטר עלה: המכה הכי גבוהה שיש לה צילום. shots = [{ t, up, cv }] שצולמו בזמן הסט
-export function worstShots(c, shots) {
+// עד max צילומים (עדן 25.12: גם כשהסנטר תקין, כדי לראות את עצמנו). קודם מכות שבהן הוא עלה, אחת לכל סוג, ואז הגבוהות מהשאר, סוג אחר בכל פעם
+export const pickShots = (P, max = 4) => {
+  const R = [...P].sort((a, b) => b.lv - a.lv || b.up - a.up), first = R.filter((x, i) => R.findIndex((y) => y.k === x.k) === i), bad = first.filter((x) => x.lv > 0);
+  return [...bad, ...[...first.filter((x) => !x.lv), ...R.filter((x) => !first.includes(x))].slice(0, Math.max(0, max - bad.length))];
+};
+export function worstShots(c, shots) { // shots = [{ t, up, cv }] שצולמו בזמן הסט. צילום אחד לא חוזר בשתי מכות
   if (!c) return [];
-  return [...new Set(c.per.map((x) => x.k))].flatMap((k) => {
-    const M = c.per.filter((x) => x.k === k && x.up != null), bad = M.filter((x) => x.lv > 0).sort((a, b) => b.up - a.up);
-    for (const x of bad) { const s = shots.filter((s) => Math.abs(s.t - x.at) <= 300).sort((a, b) => Math.abs(a.t - x.at) - Math.abs(b.t - x.at))[0]; if (s) return [{ k, up: x.up, lv: x.lv, ph: x.phAt, cv: s.cv }]; }
-    return [];
-  });
+  const used = new Set();
+  return pickShots(c.per.filter((x) => x.up != null).sort((a, b) => b.lv - a.lv || b.up - a.up).flatMap((x) => {
+    const s = shots.filter((s) => !used.has(s) && Math.abs(s.t - x.at) <= 300).sort((a, b) => Math.abs(a.t - x.at) - Math.abs(b.t - x.at))[0]; if (!s) return [];
+    used.add(s); return [{ k: x.k, up: x.up, lv: x.lv, ph: x.phAt, cv: s.cv }];
+  }));
 }
 export const chinMeta = (c) => c && { ...c, per: c.per.map((x) => [x.t, x.up, x.lv ?? null, x.phase ?? null, x.by ?? null, x.nose ?? null, x.sh ?? null]) };

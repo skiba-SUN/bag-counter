@@ -41,7 +41,7 @@
   .mic{font-size:14px;color:#9aa4b2;text-align:center;margin:8px 0}
   .mic.on{color:#3fb950;font-weight:700}
   #micRun{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin:0;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:14px}
-  #upStatus{font-size:15px;text-align:center;margin:10px 0;color:#cfd8e3}
+  #upStatus{font-size:16px;font-weight:600;text-align:center;margin:12px 0;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
   .runbar{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:12px;right:12px;display:flex;gap:12px;justify-content:center}
   .runbar button{flex:0 1 170px;min-height:60px;border-radius:30px;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:19px;font-weight:700}
   .runbar button:active,#pauseBox button:active{transform:scale(.97)}
@@ -237,11 +237,11 @@
     <div><b id="donePace">0</b><span>מכות לדקה</span></div>
     <div><b id="doneStrike">ג'ב</b><span>מכה</span></div>
   </div>
+  <div id="upStatus" role="status" hidden></div>
   <div id="coachSum" class="card" hidden></div>
   <div id="doneFb" class="note" style="font-size:16px;line-height:1.7" hidden></div>
   <div id="doneChin" class="card" style="margin-top:12px" hidden></div>
   <video id="playback" controls playsinline hidden></video>
-  <div id="upStatus" hidden></div>
   <button class="go" id="save" hidden>💾 לשמור את הסרטון</button>
   <button class="ghost" id="saveLog">📊 קובץ נתונים לכיול (לשלוח לקלוד)</button>
   <div id="micDone" class="mic" hidden></div>
@@ -252,14 +252,14 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 6.1;
+const VER = 6.2;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
-import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
+import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
 import { TCN } from "./tcn_net.js";
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
 import { GuideRun, program, TEXT } from "./guide.js"; // סט מודרך
-import { analyzeSet, rawFrames, feedbackLines, fbMeta } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
+import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
   lite: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
@@ -452,6 +452,7 @@ async function start(coach = false) { // true = מאמן קורא מכות, "gui
   npWant = NP_FIXED || 2;
 
   cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
+  for (const [f, x] of UP) if (x.st !== "run") UP.delete(f); // אימון חדש. מה שעוד עולה מהקודם נשאר בספירה
   rec = null; PA = null; clkStop = null; wd = { at: performance.now(), n: 0 }; paintPause();
   const G = coach === "guide" ? newGuide() : null;
   R = setState(null, !!G); R.guide = G;
@@ -893,7 +894,7 @@ function chinShot(lm, b, now) {
   if (G.up == null || R.ring.length < 3) return;
   const mid = R.ring.reduce((a, x) => (Math.abs(x.t - R.ft[0]) < Math.abs(a.t - R.ft[0]) ? x : a)), up = G.setUp, take = (into) => { if (into.t === mid.t) { into.up = up; return into; } const c = into.cv; into.cv = mid.cv; mid.cv = c || headCrop(lm, b); into.t = mid.t; into.up = up; return into; }; // מחליפים תמונות במקום להעתיק
   if (Math.abs(up) < 3 && !G.lv && mid.g && (!R.shot0 || Math.abs(up) < Math.abs(R.shot0.up) - 0.3)) { R.shot0 = take(R.shot0 || {}); return; }
-  if (up < SHOT.from && !(G.lv > 0)) return;
+  if (mid.g && up < SHOT.from && !(G.lv > 0)) return; // יד בחוץ = באמצע מכה: מצלמים בכל מקרה
   const k = calledK(), near = R.shots.find((x) => Math.abs(x.t - mid.t) < 300);
   if (near) { if (up > near.up) take(near); return; }
   const same = R.shots.filter((x) => x.k === k), low = same.length >= SHOT.max && same.reduce((a, x) => (x.up < a.up ? x : a)); // מכסה לכל סוג מכה
@@ -901,13 +902,11 @@ function chinShot(lm, b, now) {
   R.shots.push(take({ k }));
 }
 const chinCol = (p) => (p.lv > 1 ? "#ff7b72" : "#f0b429");
-function paintChin(sets) { // צילום אחד לכל סוג מכה: הכי גבוה מכל הסטים
-  const by = {}, el = $("doneChin");
-  for (const p of sets.flatMap((x) => x.pics || [])) { const o = by[p.k]; if (!o || p.up > o.up) by[p.k] = { ...p }; }
-  for (const p of Object.values(by)) { const M = sets.flatMap((x) => x.chin?.per || []).filter((x) => x.k === p.k && x.up != null); p.of = M.length; p.n = M.filter((x) => x.lv > 0).length; } // מכל הסטים, גם אלה שהסנטר בהם היה תקין
-  const P = Object.values(by).sort((a, b) => b.up - a.up); el.hidden = !P.length;
+function paintChin(sets) { // עד 4 צילומים מכל הסטים (יותר רק אם הסנטר עלה ביותר מ-4 סוגי מכות)
+  const el = $("doneChin"), P = pickShots(sets.flatMap((x) => x.pics || [])); el.hidden = !P.length;
   const im = (c, t) => (c ? `<figure><img src="${c.toDataURL("image/jpeg", 0.85)}" alt="${t}"><figcaption>${t}</figcaption></figure>` : "");
-  el.innerHTML = P.length ? `<h2>🙂 מתי הסנטר עלה</h2>` + P.map((p) => `<div class="chinp"><p><b>${STRIKE_NAME[p.k]}</b>: עלה ב-${p.n} מתוך ${p.of} מכות. בצילום: <b style="color:${chinCol(p)}">${p.up}°</b>, ${PHASE[p.ph]}</p><div>${im(p.base, "הראש הרגיל שלך")}${im(p.cv, "כשהסנטר עלה")}</div></div>`).join("") : "";
+  const line = (p) => { if (!p.lv) return `<span style="color:var(--ok)">תקין</span> (${Math.max(0, p.up)}° מעל הרגיל)`; const M = sets.flatMap((x) => x.chin?.per || []).filter((x) => x.k === p.k && x.up != null); return `עלה ב-${M.filter((x) => x.lv > 0).length} מתוך ${M.length} מכות. בצילום: <b style="color:${chinCol(p)}">${p.up}°</b>, ${PHASE[p.ph]}`; }; // מכל הסטים, גם אלה שהסנטר בהם היה תקין
+  el.innerHTML = P.length ? `<h2>🙂 הסנטר שלך בזמן מכות</h2>` + P.map((p) => `<div class="chinp"><p><b>${STRIKE_NAME[p.k]}</b>: ${line(p)}</p><div>${im(p.base, "הראש הרגיל שלך")}${im(p.cv, p.lv ? "כשהסנטר עלה" : "בזמן המכה")}</div></div>`).join("") : "";
 }
 function calledK() { // המכה שנקראה עכשיו, או האחרונה שנקראה (סט מודרך, מאמן), אחרת המכה שנבחרה
   const g = R.guide?.run.cur, c = R.coach?.cur, k = g?.k || g?.key || c?.k[0]; if (k) R.lastK = k;
@@ -952,7 +951,7 @@ async function stop() {
   $("donePace").textContent = sec > 3 ? Math.round((R.count / sec) * 60) : "–";
   $("doneStrike").textContent = R.guide ? "סט מודרך" : R.coach ? "מאמן" : STRIKE_NAME[S.strike];
   coachSummary();
-  paintFb([{ strike: S.strike, fb: R.fb, chin: R.chinFb, pics: R.chinPics }]);
+  paintFb([{ strike: S.strike, fb: R.fb, chin: R.chinFb, pics: R.chinPics, speed: R.guide && R.speed, react: R.goReact }]);
   $("doneTitle").textContent = !R.t0 ? (R.phase0 === "learn" ? "עצרת באמצע הלימוד" : "עצרת לפני שהתחלנו") : R.phase0 === "finished" ? "סיימת 💪" : "עצרת באמצע";
   const pb = $("playback"), sv = $("save"), [jf, vf] = files;
   if (vf) { playParts(files.slice(1)); pb.hidden = false; sv.hidden = false; sv.onclick = () => shareOrDownload(...files.slice(1)); }
@@ -976,6 +975,7 @@ async function closeSet() {
     cols: knnM ? ["ms", "peakConf", "peakDist", "elbow", "state", "count", "armInGuard"] : ["ms", "elbowAngle", "reach", "state", "count", "armInGuard"],
     rejects: R.rejects, frames: R.log, rawCols: ["ms", "phase F/G/L/C/O/E", "lm[x,y,vis]", "world[x,y,z]"], raw: R.raw };
   try { R.fb = R.t0 && R.fbHits?.length ? analyzeSet(rawFrames(R.raw), R.fbHits, R.arm, cv.width, cv.height) : null; } catch (e) { console.warn("feedback", e); R.fb = null; } // משוב סוף סט (feedback.js). תקלה בו לא עוצרת את שמירת הסט
+  if (R.t0 && !R.speed && (R.coach || R.guide)) try { measureSpeed(); } catch (e) { console.warn("speed", e); }
   try { const F = R.t0 ? rawFrames(R.raw) : [], cs = R.guide?.run.log.find((c) => c.chin); R.chinFb = F.length ? analyzeChin(cs ? F.filter((f) => f.t < cs.t - R.tC) : F, chinHits(), cv.width, cv.height) : null; } catch (e) { console.warn("chin", e); R.chinFb = null; }
   try { R.chinPics = worstShots(R.chinFb, R.shots).map((p) => ({ ...p, base: R.shot0?.cv })); } catch (e) { console.warn("chin pics", e); }
   R.shots = []; R.ring = []; R.pool = []; // משחרר זיכרון: נשארים רק הצילומים שנבחרו
@@ -986,7 +986,7 @@ async function closeSet() {
   meta.tilt = R.tilt ?? null; // בתחילת הסט, לפני שנוגעים בטלפון
   meta.chin = chinMeta(R.chinFb); meta.footWrong = !!R.footWarned; // האם האזהרה על הרגל הופיעה מתישהו בסט
   meta.feedback = fbMeta(R.fb);
-  if (R.guide) meta.guide = { idx: R.guide.i + 1, of: R.guide.parts.length, ...R.guide.run.meta(R.tC), chinAt: R.guide.chinAt }; // מה נאמר ומתי: ספירת אמת
+  if (R.guide) meta.guide = { idx: R.guide.i + 1, of: R.guide.parts.length, ...R.guide.run.meta(R.tC), speed: R.speed, react: R.goReact, chinAt: R.guide.chinAt }; // מה נאמר ומתי: ספירת אמת
   if (R.coach) meta.coach = coachMeta(); // כל קריאה עם הזמן שלה: ספירת אמת לבדיקת הזיהוי
   window.__bag.lastMeta = meta;
   files.push(new File([JSON.stringify(meta)], `${setName}_data_${st}.json`, { type: "application/json" }));
@@ -1024,9 +1024,9 @@ function coachStep(lm, world, b, now) {
   if (R.phase !== "go") return;
   const cur = C.cur;
   if (cur) {
-    const need = [...cur.k], got = [];
+    const need = [...cur.k], got = [], hs = (cur.hits = []);
     // פחות מ-100ms אחרי הקריאה זו לא תגובה, אלא מכה שכבר הייתה באוויר
-    for (const h of C.hits) if (h.t > cur.t + 100 && need.includes(h.k)) { need.splice(need.indexOf(h.k), 1); got.push(h.t); }
+    for (const h of C.hits) if (h.t > cur.t + 100 && need.includes(h.k)) { need.splice(need.indexOf(h.k), 1); got.push(h.t); hs.push({ k: h.k, t: h.t, arm: h.arm }); }
     if (!need.length) { // נתפס
       cur.ok = true; cur.rt = Math.round(Math.min(...got) - cur.t); R.count++; R.flash = now; beep(1200, 50);
       C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid);
@@ -1036,8 +1036,9 @@ function coachStep(lm, world, b, now) {
   if (now < C.nextAt) return;
   if (C.calls.length >= S.target) { // סוף הסט
     R.phase = "finished"; R.tEnd = now; R.doneAt = now;
-    const ok = C.calls.filter((c) => c.ok), rt = avg(ok.map((c) => c.rt));
-    say(T(`סיימנו. תפסתי ${ok.length} מתוך ${C.calls.length}${ok.length ? `. זמן תגובה ממוצע ${(rt / 1000).toFixed(1)} שניות` : ""}`, `done. ${ok.length} of ${C.calls.length}`));
+    try { measureSpeed(); } catch (e) { console.warn("speed", e); }
+    const ok = C.calls.filter((c) => c.ok), rs = ok.map((c) => c.react).filter((x) => x != null), rt = Math.max(0, avg(rs)); // אותו מספר כמו במסך
+    say(T(`סיימנו. תפסתי ${ok.length} מתוך ${C.calls.length}${rs.length ? `. זמן תגובה ממוצע ${(rt / 1000).toFixed(1)} שניות` : ""}`, `done. ${ok.length} of ${C.calls.length}`));
     const r = R; setTimeout(() => R === r && stop(), 4500);
     return;
   }
@@ -1049,6 +1050,10 @@ function coachStep(lm, world, b, now) {
 // ---------- סט מודרך (עדן 23.12.2026): guide.js מחליט מה הצעד הבא, כאן הקול, המסך והמעבר בין חלקים ----------
 const guideTitle = (p) => p.title || (p.mix ? "מתחלפות" : STRIKE_NAME[p.k]);
 const clipMs = (key, text) => CLIPS[key] ? CLIPS[key].duration * 1000 : text.length * 85;
+const spokenMs = (key, text) => { // סוף הדיבור בפועל: בקבצים יש שקט בסוף, ועליו לא מודדים תגובה
+  const b = CLIPS[key]; if (!b) return clipMs(key, text); if (b.spoke) return b.spoke;
+  const d = b.getChannelData(0); let i = d.length - 1; while (i > 0 && Math.abs(d[i]) < 0.02) i--; return (b.spoke = (i / b.sampleRate) * 1000);
+};
 const gSay = (key, interrupt = true) => { if (key.startsWith("fast:")) key = "g_d_" + learnClip(key.slice(5)).replace("learn_", ""); const t = TEXT[key] || "תרים ידיים לפנים"; speak(key, t, interrupt); return clipMs(key, t); };
 function gCue(k, tag) {
   const c = learnClip(k).replace("learn_", ""), key = tag ? `g_c_${c}_${tag}` : "call_" + c;
@@ -1090,11 +1095,11 @@ const rnd = ([a, b]) => a + Math.random() * (b - a);
 const avg = (xs) => (xs.length ? xs.reduce((n, x) => n + x, 0) / xs.length : 0);
 function coachMeta() {
   const C = R.coach;
-  return { pace: S.pace, hand: S.coachHand, calls: C.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.tC), ok: c.ok, rt: c.rt })), detected: C.hits.length };
+  return { pace: S.pace, hand: S.coachHand, calls: C.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.tC), ok: c.ok, rt: c.rt, react: c.react, hits: c.hits?.map((h) => [h.k, Math.round(h.t - R.tC)]) })), speed: R.speed, detected: C.hits.length };
 }
 function coachRows() { // לכל קריאה: כמה נקראו, כמה נתפסו, זמן תגובה ממוצע
   const by = {};
-  for (const c of R.coach.calls) { if (c.ok === null) continue; const n = callName(c.k), x = (by[n] ||= { n, calls: 0, ok: 0, rts: [] }); x.calls++; if (c.ok) { x.ok++; x.rts.push(c.rt); } }
+  for (const c of R.coach.calls) { if (c.ok === null) continue; const n = callName(c.k), x = (by[n] ||= { n, calls: 0, ok: 0, rts: [] }); x.calls++; if (c.ok) x.ok++; if (c.react != null) x.rts.push(c.react); if (c.k.length > 1) { x.of = (x.of || 0) + c.k.length; x.got = (x.got || 0) + (c.hits?.length || 0); } }
   return Object.values(by);
 }
 function coachSummary() {
@@ -1103,10 +1108,29 @@ function coachSummary() {
   const rows = coachRows(), done = R.coach.calls.filter((c) => c.ok !== null), ok = done.filter((c) => c.ok);
   const slow = rows.filter((r) => r.rts.length).sort((a, b) => avg(b.rts) - avg(a.rts))[0], miss = rows.filter((r) => r.ok < r.calls).sort((a, b) => (a.ok / a.calls) - (b.ok / b.calls))[0];
   $("doneCount").textContent = `${ok.length}/${done.length}`;
+  const rts = rows.flatMap((r) => r.rts);
   el.innerHTML = `<h2>🗣️ מאמן קורא מכות</h2>
-    <p>זמן תגובה ממוצע: <b>${ok.length ? (avg(ok.map((c) => c.rt)) / 1000).toFixed(2) + " שנ׳" : "–"}</b> (מהרגע שהתחלתי לקרוא)</p>
-    <table class="ctab"><tr><th>קריאה</th><th>נתפסו</th><th>תגובה</th></tr>${rows.map((r) => `<tr><td>${r.n}</td><td>${r.ok}/${r.calls}</td><td>${r.rts.length ? (avg(r.rts) / 1000).toFixed(2) + " שנ׳" : "–"}</td></tr>`).join("")}</table>
-    ${slow ? `<p class="note">הכי איטי: ${slow.n}.${miss ? ` הכי הרבה פספוסים: ${miss.n}.` : ""} פספוס יכול להיות גם זיהוי שלי שלא תפס, במיוחד בהוק ובאפרקט.</p>` : ""}`;
+    <p>זמן תגובה ממוצע: <b>${rts.length ? s2(avg(rts)) : "–"}</b></p>
+    <p class="note" style="margin-top:0">מהרגע שסיימתי לקרוא, עד שהיד יוצאת מהגארד.</p>
+    <table class="ctab"><tr><th>קריאה</th><th>נתפסו</th><th>תגובה</th></tr>${rows.map((r) => `<tr><td>${r.n}</td><td>${r.ok}/${r.calls}${r.of && r.got < r.of ? `<br><small>${r.got}/${r.of} מכות</small>` : ""}</td><td>${r.rts.length ? s2(avg(r.rts)) : "–"}</td></tr>`).join("")}</table>
+    ${slow || miss ? `<p class="note">${slow ? `הכי איטי: ${slow.n}. ` : ""}${miss ? `הכי הרבה פספוסים: ${miss.n}. ` : ""}פספוס יכול להיות גם זיהוי שלי שלא תפס, במיוחד בצירופים.</p>` : ""}${speedTable(R.speed)}`;
+}
+const s2 = (ms) => (Math.max(0, ms) / 1000).toFixed(2) + " שנ׳";
+function speedTable(S0) { // עדן 25.12: כמה מהר היד מגיעה, וכמה מהר היא חוזרת לגארד
+  if (!S0?.length) return "";
+  return `<h2 style="margin-top:16px">⚡ מהירות המכה</h2><table class="ctab"><tr><th>מכה</th><th>יציאה</th><th>חזרה</th></tr>${S0.map((r) => `<tr><td>${STRIKE_NAME[r.k]}</td><td>${s2(r.out)}</td><td>${s2(r.ret)}</td></tr>`).join("")}</table>
+    <p class="note">יציאה: מהגארד עד הפגיעה. חזרה: מהפגיעה עד הגארד. נמדד מ-10% עד 90% מהדרך, בדיוק של כ-0.03 שנ׳.</p>`;
+}
+// מהירות ותגובה, בסוף סט של מאמן או סט מודרך. הזמנים כמו ב-R.raw
+function measureSpeed() {
+  const rel = (t) => Math.round(t - R.tC), id = (k) => ARM[(STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R"][2], calls = R.coach ? R.coach.calls : R.guide.run.log.filter((c) => c.k);
+  const hs = R.coach ? calls.flatMap((c) => c.hits || []) : calls.flatMap((c) => (c.burst ? c.hits.map((h) => ({ k: c.k, t: h.peak })) : c.ok ? [{ k: c.k, t: c.peak }] : []));
+  const T = timeHits(rawFrames(R.raw), hs.map((h) => ({ k: h.k, t: rel(h.t), arm: id(h.k) })), cv.width, cv.height);
+  R.speed = speedRows(T);
+  for (const c of calls) { if (!(R.coach ? c.ok : c.go && c.ok)) continue; const first = R.coach ? Math.min(...c.hits.map((h) => h.t)) : c.peak, x = T.find((q) => q.t === rel(first)); // היד יצאה = נמדד, ואם לא נמדד: השיא פחות הזמן הרגיל מהגארד לשיא באותה מכה
+    const lead = R.speed.find((r) => r.k === x?.k)?.lead, out = x?.t0 ?? (lead != null ? rel(first) - lead : null);
+    const r = out == null ? null : Math.round(out - rel(c.t) - (R.coach ? spokenMs(callClip(c.k), callName(c.k)) : 0)); if (r != null && r > -300) c.react = r; } // "צא" היא מילה קצרה ומגיבים כבר לתחילתה. יד שיצאה הרבה לפני סוף הקריאה: זו לא תגובה אליה
+  if (R.guide) { const g = calls.map((c) => c.react).filter((x) => x != null); R.goReact = g.length ? { ms: Math.round(avg(g)), n: g.length } : null; }
 }
 function coachHistory(sec) { // נכנס ל"הנתונים שלי" כמו סטים רגילים, לפי המכות שנתפסו
   callsHistory(R.coach.calls.filter((c) => c.ok).flatMap((c) => c.k), sec);
@@ -1122,7 +1146,9 @@ function paintFb(sets) {
   paintChin(sets);
   const el = $("doneFb"), multi = sets.length > 1;
   const rows = sets.flatMap((x) => { const L = [...feedbackLines(x.fb, { straight: STRAIGHT_K.has(x.strike) }), ...chinLines(x.chin)]; return L.length ? [multi ? `<b>${x.name || STRIKE_NAME[x.strike]}</b>` : "", ...L].filter(Boolean) : []; });
-  el.innerHTML = rows.map((r) => `<div>${r}</div>`).join(""); el.hidden = !rows.length;
+  const sp = sets.flatMap((x) => x.speed || []), re = sets.map((x) => x.react).filter(Boolean), reN = re.reduce((n, x) => n + x.n, 0); // סט מודרך: תגובה ל"צא" וטבלת מהירות מכל החלקים
+  const merged = [...new Set(sp.map((r) => r.k))].map((k) => { const M = sp.filter((r) => r.k === k), n = M.reduce((a, r) => a + r.n, 0), w = (f) => M.reduce((a, r) => a + r[f] * r.n, 0) / n; return { k, n, out: w("out"), ret: w("ret") }; });
+  el.innerHTML = rows.map((r) => `<div>${r}</div>`).join("") + (re.length ? `<div>⏱️ תגובה ל"צא": <b>${s2(re.reduce((n, x) => n + x.ms * x.n, 0) / reN)}</b> (מתחילת המילה עד שהיד יוצאת)</div>` : "") + speedTable(merged); el.hidden = !el.innerHTML;
 }
 // ---------- הנתונים שלי (עדן 22.12.2026): כמה מכות מכל סוג, היום ובשבוע האחרון, ומה לתרגל ----------
 const HIST = "baghistory";
@@ -1180,11 +1206,19 @@ importHistory(); addEventListener("hashchange", importHistory);
 $("ver").textContent = `גרסה ${VER} · ספירה בלי כיול · אימון בהמשכים · העלאה לדרייב`;
 
 // סטים בהמשכים עולים אחד אחרי השני. קובצי הנתונים בתור נפרד, כך שהם לא מחכים לסרטונים (24.12: ברשת איטית המסך נסגר, ו-3 קבצים לא הגיעו)
-let upQ = Promise.resolve(), dataQ = Promise.resolve(), upLeft = 0, upBad = 0;
+let upQ = Promise.resolve(), dataQ = Promise.resolve();
+const UP = new Map(); // כל הקבצים של האימון: { sent, st: run/ok/bad }. אחוז אחד לכולם, ו"הכל עלה" רק כשבאמת הכל עלה
+function paintUp() {
+  const F = [...UP], run = F.filter(([, x]) => x.st === "run"), bad = F.filter(([, x]) => x.st === "bad"), el = $("upStatus"), sum = (f) => F.reduce((n, x) => n + f(x), 0); el.hidden = !F.length;
+  const pct = Math.min(99, Math.floor((100 * sum(([f, x]) => (x.st === "run" ? x.sent * f.size : f.size))) / (sum(([f]) => f.size) || 1)));
+  el.textContent = run.length ? `☁️ מעלה לדרייב… ${pct}%${run.length > 1 ? ` · נשארו ${run.length} קבצים` : ""}${bad.length ? ` · ⚠️ ${bad.length} לא עלו` : ""} (לא לסגור את המסך)`
+    : bad.length ? `⚠️ ${bad.length} קבצים לא עלו (${bad[0][1].err}). אפשר לשמור אותם בכפתור למטה` : "✓ הכל עלה לדרייב. אפשר לסגור";
+}
 function upload(files, quiet = false) { // מחזיר את הקבצים שלא עלו
+  if (S.upload) { for (const f of files) UP.set(f, { sent: 0, st: "run" }); } paintUp(); // מופיע מהרגע הראשון, גם ב-0% (עדן 25.12): 30 שניות בלי סימן נראו כאילו לא עולה כלום
   if (!quiet) return (upQ = upQ.then(() => autoUpload(files))).then((ok) => (ok ? [] : files));
-  const isData = (f) => /json/.test(f.type), one = (f) => { if (!upLeft) upBad = 0; upLeft++; return () => autoUpload([f], true).then((ok) => { upLeft--; if (!ok) upBad++; if (!upLeft && S.upload) $("upStatus").textContent = upBad ? `⚠️ ${upBad} קבצים לא עלו. אפשר לשמור אותם בכפתור למטה` : "✓ הכל עלה לדרייב. אפשר לסגור"; return ok ? [] : [f]; }); };
-  return Promise.all(files.map((f) => { const run = one(f); return isData(f) ? (dataQ = dataQ.then(run)) : (upQ = upQ.then(run)); })).then((r) => r.flat());
+  const one = (f) => () => autoUpload([f], true).then((ok) => (ok ? [] : [f]));
+  return Promise.all(files.map((f) => (/json/.test(f.type) ? (dataQ = dataQ.then(one(f))) : (upQ = upQ.then(one(f)))))).then((r) => r.flat());
 }
 
 // ---------- אימון בהמשכים (עדן 21.12.2026): בסוף כל סט שואלים אם להמשיך ולאן, בקול או בהרמת יד ----------
@@ -1204,7 +1238,7 @@ async function keepSet(counted) { // סוגר את הסט, מעלה אותו ב�
     while (unsent.reduce((n, f) => n + f.size, 0) > 300e6) { const i = unsent.findIndex((f) => !/json/.test(f.type)); if (i < 0) break; unsent.splice(i, 1); } // זיכרון הטלפון: סרטונים ישנים יוצאים, קבצי הנתונים נשארים
   });
   if (!counted) return;
-  R.chain.sets.push({ strike: S.strike, ...(R.guide && { name: guideTitle(R.guide.run.p) }), count: R.count, sec: R.t0 ? Math.round((R.tEnd - R.t0) / 1000) : 0, fb: R.fb, chin: R.chinFb, pics: R.chinPics });
+  R.chain.sets.push({ strike: S.strike, ...(R.guide && { name: guideTitle(R.guide.run.p) }), count: R.count, sec: R.t0 ? Math.round((R.tEnd - R.t0) / 1000) : 0, fb: R.fb, chin: R.chinFb, pics: R.chinPics, speed: R.speed, react: R.goReact });
   if (!R.chain.done.includes(S.strike)) R.chain.done.push(S.strike);
 }
 const SHORT = (k) => k === "jab" ? "ג'בים" : k === "cross" ? "קרוסים" : /hook/.test(k) ? "הוקים" : "אפרקטים";
@@ -1299,8 +1333,9 @@ async function upApi(body) {
   const r = await fetch(UP_URL, { method: "POST", body: JSON.stringify(body) }); // text/plain: בלי בקשת הרשאה מקדימה
   const j = await r.json(); if (j.error) throw new Error(j.error); return j;
 }
-function xhrPut(uri, blob, range) {
+function xhrPut(uri, blob, range, onSent) {
   return new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open("PUT", uri); x.setRequestHeader("Content-Range", range);
+    if (onSent) x.upload.onprogress = (e) => onSent(e.loaded);
     x.onload = () => ok({ status: x.status, text: x.responseText, range: x.getResponseHeader("Range") }); x.onerror = () => no(new Error("network")); x.send(blob); });
 }
 const b64of = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
@@ -1311,12 +1346,13 @@ async function uploadFile(file, onProg) {
     if (direct) {
       const end = Math.min(off + CH, total);
       try {
-        const r = await xhrPut(uri, file.slice(off, end), `bytes ${off}-${end - 1}/${total}`);
+        const r = await xhrPut(uri, file.slice(off, end), `bytes ${off}-${end - 1}/${total}`, (n) => onProg(Math.min(1, (off + n) / total)));
         if (r.status === 308) { off = r.range ? +r.range.split("-")[1] + 1 : end; fails = 0; onProg(off / total); continue; } // הדרייב אומר כמה באמת נשמר
         if (r.status >= 200 && r.status < 300) return JSON.parse(r.text).id;
         throw new Error("status " + r.status);
       } catch (e) { // ניתוק או חסימה: שואלים איפה עצרנו. פעמיים ברצף = ממשיכים דרך השרת
         if (++fails >= 2) direct = false;
+        await new Promise((ok) => setTimeout(ok, 2500)); // ייתכן שהקובץ הגיע ורק התשובה אבדה. בלי ההמתנה הוא נשלח שוב ונשמר פעמיים (25.12)
         const s = await upApi({ action: "status", uri, total }); if (s.done) return s.id; off = s.next;
       }
     } else {
@@ -1331,21 +1367,14 @@ async function uploadFile(file, onProg) {
   throw new Error("הקובץ לא עלה במלואו");
 }
 async function autoUpload(files, quiet = false) {
-  const el = $("upStatus");
-  if (!S.upload || !files.length) { el.hidden = true; return; }
-  if (!UP_URL) { el.hidden = false; el.textContent = "ההעלאה לדרייב עוד לא מחוברת. אפשר לשמור עם הכפתורים למטה."; return; }
-  el.hidden = false;
-  let lock = null; try { lock = await navigator.wakeLock?.request("screen"); } catch {} // מסך כבוי באמצע = ההעלאה נעצרת
-  const total = files.reduce((n, f) => n + f.size, 0); let done = 0, ok = false;
-  try {
-    for (const f of files) {
-      await uploadFile(f, (p) => (el.textContent = `☁️ מעלה לדרייב… ${Math.round(((done + p * f.size) / total) * 100)}%${quiet && upLeft > 1 ? ` · נשארו ${upLeft} קבצים` : ""} (לא לסגור את המסך)`));
-      done += f.size;
-    }
-    if (quiet) el.textContent = `✓ ${files[0].name.replace(/_data.*/, "")} עלה לדרייב${upLeft > 1 ? ` · נשארו ${upLeft - 1} קבצים, לא לסגור את המסך` : ""}`; // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
-    else { el.textContent = "✓ הסרטון וקובץ הנתונים עלו לדרייב (מאמן מכות). לא צריך לשלוח כלום."; $("save").hidden = true; $("saveLog").hidden = true; speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false); }
-    ok = true;
-  } catch (e) { el.textContent = "ההעלאה לדרייב נכשלה (" + (e.message || e) + ")" + (quiet ? ". בסוף האימון יהיה כפתור לשמור" : ". אפשר לשמור עם הכפתורים למטה."); }
+  if (!S.upload || !files.length) return;
+  let lock = null, ok = true; try { lock = await navigator.wakeLock?.request("screen"); } catch {} // מסך כבוי באמצע = ההעלאה נעצרת
+  for (const f of files) {
+    const x = UP.get(f) || {};
+    try { await uploadFile(f, (p) => { x.sent = p; paintUp(); }); x.st = "ok"; } catch (e) { x.st = "bad"; x.err = e.message || e; ok = false; }
+    paintUp();
+  }
+  if (ok && !quiet) { $("save").hidden = true; $("saveLog").hidden = true; speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false); } // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
   try { await lock?.release(); } catch {}
   return ok;
 }
