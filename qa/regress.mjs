@@ -12,6 +12,9 @@ const CASES = [ // [מה תוקן, קובץ, יד 15 שמאל/16 ימין, סו�
   ["רצף מהיר: 10 קרוסים", "guided1_fast_rear_data_12-25_93632.json", 16, "straight", 0, 999, 9, 11],
   ["רצף מהיר: 10 הוקים ימין", "guided1_fast_rear_data_12-25_93632.json", 16, "hook", 0, 999, 9, 11],
   ["צא, יד שמאל: 6 ג'בים", "guided2_go_lead_data_12-25_142526.json", 15, "straight", 0, 999, 6, 6],
+  ["קרוס ישר מול המצלמה, בקומבינציה: 7", "guided1_combo12_data_12-25_145427.json", 16, "straight", 47.9, 67.2, 7, 7],
+  ["ג'ב ישר מול המצלמה, בקומבינציה: 7", "guided1_combo12_data_12-25_145427.json", 15, "straight", 47.9, 67.2, 7, 7],
+  ["ג'ב קרוס הוק אפרקט, 8 מלפנים: 8 אפרקטים ימין", "guided3_combo1234_data_12-25_145852.json", 16, "upper", 38, 69, 8, 8],
   ["אדם אחר (אולגה): 38 ג'בים", "jab_data_12-21_1026.json", 15, "straight", 0, 999, 37, 40],
 ];
 let bad = 0; const cache = {}, frames = (f) => (cache[f] ||= rawFrames(JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")).raw, "OE"));

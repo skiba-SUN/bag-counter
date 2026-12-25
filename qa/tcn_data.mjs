@@ -19,6 +19,7 @@ for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) &&
   if (g) for (const c of C) {
     if (c.cut) { ignore.push([c.t, c.end ?? nx(c)]); continue; } // נקטע בהפסקה
     if (c.go && c.peak == null && c.t > fr.at(-1).t - 1500) continue; // הסט נעצר לפני שהיה זמן לזרוק
+    if (c.combo && T._combo?.[set]) continue; // יש סימון ידני
     if (c.combo) { // הסוג לפי מה שביקשנו, הרגע לפי מה שזוהה. מספר מכות לא תואם באחת הידיים = לא יודעים מה היה שם, וכל מה שבין הקומבינציות לא נחשב "בלי מכה"
       const sure = []; for (const x of c.reps) { const by = {}, need = {}; for (const h of x.hits) (by[h[2]] ||= []).push(h[1]); for (const k of c.combo) (need[side(LEAD.includes(k)) === "L" ? 15 : 16] ||= []).push(k);
         if (![15, 16].every((i) => (by[i]?.length || 0) === (need[i]?.length || 0))) continue; const T = x.hits.map((h) => h[1]); sure.push([Math.min(...T) - 400, Math.max(...T) + 400]);
@@ -27,10 +28,11 @@ for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) &&
     }
     if (c.k) W.push({ arm: side(LEAD.includes(c.k)), kind: KIND[c.k], n: 1, a: c.t - 100, b: nx(c) - 100, call: true });
     else if (c.do?.startsWith("fast:")) W.push({ arm: side(LEAD.includes(c.key)), kind: KIND[c.key], n: c.n, a: c.t + 800, b: nx(c), fast: true });
-    else if (c.burst) W.push({ arm: side(LEAD.includes(c.burst)), kind: KIND[c.burst], n: Math.max(c.n, c.hits.length), a: c.t - 300, b: c.end ?? nx(c), fast: true });
+    else if (c.burst) W.push({ arm: side(LEAD.includes(c.burst)), kind: KIND[c.burst], n: T._n?.[set]?.[c.burst + ":" + c.tag] ?? Math.max(c.n, c.hits.length), a: c.t - 300, b: c.end ?? nx(c), fast: true });
     else if (c.do) W.push({ kind: "none", a: c.t, b: nx(c) });
     else if (c.chin) end = c.t;
   }
+  if (T._combo?.[set]) { for (const [s, k] of T._combo[set].hits) W.push({ arm: side(LEAD.includes(k)), kind: KIND[k], n: 1, a: s * 1000 - 280, b: s * 1000 + 280, t: s * 1000, combo: true }); ignore.push(...T._combo[set].ignore.map(([a, b]) => [a * 1000, b * 1000])); }
   for (const x of T._extra?.[set] || []) W.push({ arm: side(LEAD.includes(x.k)), kind: KIND[x.k], n: 1, a: x.t * 1000 - 400, b: x.t * 1000 + 400, t: x.t * 1000 }); // מכות אמיתיות בלי קריאה (נראו בסרטון)
   if (co) for (const c of C) for (const k of c.k) W.push({ arm: side(LEAD.includes(k)), kind: KIND[k], n: 1, a: c.t + 200, b: nx(c) + 200, coach: c.k.length });
   const det = { "4.9": [], "5.6": [] };
@@ -39,6 +41,6 @@ for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) &&
     c.start(fr[0].t);
     for (const { f, b } of gated(fr, ARM[a], m.video.w, m.video.h)) if (c.update(f.w, f.t, vis(f.lm, 27) > 0.5 && vis(f.lm, 28) > 0.5, guardArm(f.lm, ARM[a][2], b.torso, m.video.w, m.video.h))) det[v].push([a, k, Math.round(c.hitT ?? f.t)]);
   }
-  sets.push({ set, ver: m.ver, orth, W, ignore, end, det, t: fr.map((f) => f.t), w: fr.map((f) => PTS.flatMap((i) => [f.w[i].x, f.w[i].y, f.w[i].z].map((x) => +x.toFixed(4)))), v: fr.map((f) => PTS.map((i) => +f.lm[i].visibility.toFixed(2))) });
+  sets.push({ set, ver: m.ver, orth, W, ignore, end, det, t: fr.map((f) => f.t), w: fr.map((f) => PTS.flatMap((i) => [f.w[i].x, f.w[i].y, f.w[i].z].map((x) => +x.toFixed(4)))), q: fr.map((f) => { const L = f.lm, a = m.video.h / m.video.w, X = (i) => [L[i].x, L[i].y * a], s = [11, 12, 23, 24].map(X), o = [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2], k = Math.hypot(o[0] - (s[2][0] + s[3][0]) / 2, o[1] - (s[2][1] + s[3][1]) / 2) || 1; return [0, 11, 12, 13, 14, 15, 16].flatMap((i) => { const p = X(i); return [+((p[0] - o[0]) / k).toFixed(3), +((p[1] - o[1]) / k).toFixed(3)]; }); }), v: fr.map((f) => PTS.map((i) => +f.lm[i].visibility.toFixed(2))) });
 }
 fs.writeFileSync(out, JSON.stringify(sets)); console.log(sets.length, "סטים", sets.map((s) => `${s.set.replace("_data", "")}:${s.W.length}`).join(" "));

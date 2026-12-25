@@ -27,8 +27,11 @@ export class MotionNet {
     this.x.push({ t, x: Float32Array.from(x) }); if (this.x.length > R + 1) this.x.shift();
     this.P.push({ t: this.x[Math.max(0, this.x.length - 1 - LA)].t, p: this.forward() }); if (this.P.length > 24) this.P.shift();
   }
-  forward() {
-    const N = this.n, H = this.h; let L = []; for (let i = 0; i <= R; i++) { const x = this.x[Math.max(0, this.x.length - 1 - R + i)].x, o = new Float32Array(H); for (let h = 0; h < H; h++) { let s = N.i.b[h]; const w = N.i.w[h]; for (let j = 0; j < x.length; j++) s += w[j] * x[j]; o[h] = s; } L.push(o); }
+  forward() { // כמה רשתות שאומנו מהתחלה שונה (n.more): ממוצע ההצבעות. זיוף של רשת אחת נופל
+    const A = [this.n, ...(this.n.more || [])].map((n) => this.one(n)); return A[0].map((_, k) => A.reduce((s, p) => s + p[k], 0) / A.length);
+  }
+  one(N) {
+    const H = this.h; let L = []; for (let i = 0; i <= R; i++) { const x = this.x[Math.max(0, this.x.length - 1 - R + i)].x, o = new Float32Array(H); for (let h = 0; h < H; h++) { let s = N.i.b[h]; const w = N.i.w[h]; for (let j = 0; j < x.length; j++) s += w[j] * x[j]; o[h] = s; } L.push(o); }
     let need = [R]; const plan = []; for (let q = DIL.length - 1; q >= 0; q--) { plan.unshift(need); const s = new Set(); for (const i of need) { s.add(i); s.add(i - DIL[q]); s.add(i - 2 * DIL[q]); } need = [...s]; } // רק הנקודות שמשפיעות על הפלט
     DIL.forEach((D, q) => { const C = N.c[q], M = []; for (const i of plan[q]) { const o = new Float32Array(H), a = L[i - 2 * D], b = L[i - D], e = L[i]; for (let h = 0; h < H; h++) { let s = C.b[h]; const w = C.w[h]; for (let j = 0; j < H; j++) s += w[0][j] * a[j] + w[1][j] * b[j] + w[2][j] * e[j]; o[h] = e[h] + Math.max(0, s); } M[i] = o; } L = M; });
     const z = N.o.b.map((b, k) => b + N.o.w[k].reduce((s, w, j) => s + w * L[R][j], 0)), m = Math.max(...z), e = z.map((q) => Math.exp(q - m)), S = e.reduce((a, b) => a + b, 0); return e.map((q) => q / S);
