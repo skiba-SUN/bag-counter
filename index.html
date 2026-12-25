@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#000">
 <title>סופר מכות · שק</title>
 <style>
-  :root{--bg:#0d1117;--card:#161b22;--line:#2b3440;--txt:#e6edf3;--mute:#8b98a5;--acc:#4AAAE1;--ok:#3fb950;--warn:#f0b429}
+  @font-face{font-family:Assistant;src:url(img/assistant.woff) format("woff");font-weight:200 800;font-display:swap}
+  :root{--bg:#000;--card:#111315;--line:#34383c;--txt:#ECE8E0;--mute:#aaa69f;--acc:#4AAAE1;--ok:#4AAAE1;--warn:#E0342B} /* צבעי המותג, כמו בגרסת הבודקים: תכלת = תקין, אדום = לתקן */
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:Assistant,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
   button{font-family:inherit}
   section{min-height:100%;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
   [hidden]{display:none!important}
@@ -19,12 +20,12 @@
   .q{font-weight:700;margin-bottom:10px;font-size:16px}
   .seg{display:flex;gap:8px;flex-wrap:wrap}
   .ctab{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px} .ctab th{color:var(--mute);font-weight:600;text-align:right;padding:4px 6px} .ctab td{padding:6px;border-top:1px solid var(--line);white-space:nowrap} .ctab td:first-child{white-space:normal}
-  .seg button{flex:1 1 0;min-width:90px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:#0f141a;color:var(--txt);font-size:16px;font-weight:600;padding:8px}
+  .seg button{flex:1 1 0;min-width:90px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:#000;color:var(--txt);font-size:16px;font-weight:600;padding:8px}
   .seg button small{display:block;font-weight:400;color:var(--mute);font-size:12px;margin-top:2px}
   .seg button.on{border-color:var(--acc);background:rgba(74,170,225,.16);color:#fff}
   .seg button:active{transform:scale(.97)}
   .stepper{display:flex;align-items:center;gap:12px;justify-content:center}
-  .stepper button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:#0f141a;color:var(--txt);font-size:26px}
+  .stepper button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:#000;color:var(--txt);font-size:26px}
   .stepper output{font-size:34px;font-weight:800;min-width:70px;text-align:center}
   .go{width:100%;min-height:60px;border:0;border-radius:14px;background:var(--acc);color:#04121c;font-size:21px;font-weight:800;margin-top:6px}
   .go:active{transform:scale(.98)}
@@ -39,18 +40,18 @@
   #cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   #vid{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;top:0;left:0}
   .mic{font-size:14px;color:#9aa4b2;text-align:center;margin:8px 0}
-  .mic.on{color:#3fb950;font-weight:700}
+  .mic.on{color:var(--acc);font-weight:700}
   #micRun{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin:0;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:14px}
   #upStatus{font-size:16px;font-weight:600;text-align:center;margin:12px 0;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
   .runbar{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:12px;right:12px;display:flex;gap:12px;justify-content:center}
   .runbar button{flex:0 1 170px;min-height:60px;border-radius:30px;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:19px;font-weight:700}
   .runbar button:active,#pauseBox button:active{transform:scale(.97)}
   #pauseBox{position:absolute;inset:0;background:rgba(5,9,14,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
-  #pauseBox h2{font-size:34px;margin:0}#pauseBox p{margin:0;font-size:18px;color:#cfd8e3;line-height:1.5}#pauseBox .go{max-width:380px;min-height:84px;font-size:25px}#pauseBox .ghost{max-width:380px}
+  #pauseBox h2{font-size:34px;margin:0}#pauseBox p{margin:0;font-size:18px;color:var(--txt);line-height:1.5}#pauseBox .go{max-width:380px;min-height:84px;font-size:25px}#pauseBox .ghost{max-width:380px}
   #status{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;text-align:center;font-size:20px;font-weight:700;color:#fff;pointer-events:none;border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.6)}
   #status:empty{display:none}
-  #status.ok{background:rgba(46,160,67,.85)}
-  #status.bad{background:rgba(200,60,50,.85)}
+  #status.ok{background:var(--acc);color:#000}
+  #status.bad{background:var(--warn);color:#fff}
   .big{font-size:64px;font-weight:900;text-align:center;margin:10px 0 0}
   .stats{display:flex;justify-content:space-around;text-align:center;margin:8px 0 4px}
   .stats b{display:block;font-size:22px}
@@ -58,7 +59,7 @@
   #playback{width:100%;border-radius:12px;background:#000;margin-top:10px;max-height:50vh}
   .chinp{margin:10px 0 14px}.chinp p{margin:0 0 8px;font-size:15px;line-height:1.5}.chinp>div{display:flex;gap:8px}.chinp figure{margin:0;flex:1;text-align:center;font-size:13px;color:var(--mute)}.chinp img{width:100%;border-radius:10px;display:block;margin-bottom:4px}
   .note{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.5}
-  .err{color:#ff7b72;font-size:15px;margin-top:10px;line-height:1.5}
+  .err{color:var(--txt);border-inline-start:4px solid var(--warn);padding-inline-start:10px;font-size:15px;margin-top:10px;line-height:1.5}
   .ver{color:var(--mute);font-size:12px;text-align:center;margin-top:16px}
   .tot{display:flex;justify-content:space-around;text-align:center}
   .tot b{display:block;font-size:30px;font-weight:900}
@@ -254,14 +255,14 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 6.8;
+const VER = 6.9;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
 import { TCN } from "./tcn_net.js";
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
 import { GuideRun, program, TEXT } from "./guide.js"; // סט מודרך
-import { FreeRun } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
+import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -812,43 +813,32 @@ function draw(now) {
     for (const [a, b] of BONES) {
       if ((lm[a].visibility ?? 1) < 0.3 || (lm[b].visibility ?? 1) < 0.3) continue;
       const hot = act.includes(a) && act.includes(b), out = R.ctr?.state === "out", front = leg.includes(a) && leg.includes(b);
-      ctx.strokeStyle = hot ? (out ? "#3fb950" : "#4AAAE1") : front && R.phase !== "frame" ? (R.foot.wrong ? "#ff7b72" : "#f0b429") : (R.phase === "frame" ? (R.bodyOk ? "#3fb950" : "#ff7b72") : "rgba(255,255,255,.55)");
+      ctx.strokeStyle = hot ? (out ? BR.acc : "#4AAAE1") : front && R.phase !== "frame" ? (R.foot.wrong ? BR.red : BR.txt) : (R.phase === "frame" ? (R.bodyOk ? BR.acc : BR.red) : "rgba(255,255,255,.55)");
       ctx.lineWidth = hot || (front && R.phase !== "frame") ? Math.max(6, W / 160) : Math.max(3, W / 300);
       ctx.beginPath(); ctx.moveTo(X(lm[a].x), lm[a].y * H); ctx.lineTo(X(lm[b].x), lm[b].y * H); ctx.stroke();
     }
   }
   if (lm && R.phase !== "frame" && R.gauge.up != null) { // קו מהאוזניים דרך האף (עדן 24.12): לאן האף פונה, ליריב או לתקרה
     const ex = (X(lm[7].x) + X(lm[8].x)) / 2, ey = ((lm[7].y + lm[8].y) / 2) * H, nx = X(lm[0].x), ny = lm[0].y * H, l = Math.hypot(nx - ex, ny - ey) || 1, k = 1 + (W * 0.05) / l;
-    ctx.strokeStyle = ["#3fb950", "#f0b429", "#ff7b72"][R.gauge.lv]; ctx.lineWidth = Math.max(4, W / 220); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + (nx - ex) * k, ey + (ny - ey) * k); ctx.stroke();
+    ctx.strokeStyle = [BR.acc, BR.red, BR.red][R.gauge.lv]; ctx.lineWidth = Math.max(4, W / 220); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + (nx - ex) * k, ey + (ny - ey) * k); ctx.stroke();
   }
   // הבזק ירוק בכל ספירה
-  if (now - R.flash < 180) { ctx.strokeStyle = "rgba(63,185,80,.9)"; ctx.lineWidth = W / 60; ctx.strokeRect(0, 0, W, H); }
+  if (now - R.flash < 180) { ctx.strokeStyle = BR.acc; ctx.lineWidth = W / 60; ctx.strokeRect(0, 0, W, H); }
   // מונה
-  const U = Math.min(W, H), pad = U / 25, boxW = U * 0.36, boxH = U * 0.4;
+  const U = Math.min(W, H), pad = U / 25;
   if (R.phase === "menu" || R.phase === "closing") return drawMenu(W, H, U, pad, now);
   if (R.phase === "frame" || R.phase === "guard") return;
-  ctx.fillStyle = "rgba(0,0,0,.55)"; roundRect(W - boxW - pad, pad, boxW, boxH, W / 80); ctx.fill();
-  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const cx = W - pad - boxW / 2;
-  if (R.phase === "learn") {
-    ctx.font = `900 ${boxH * 0.45}px system-ui`; ctx.fillText(`${R.cal.done}/${R.cal.reps}`, cx, pad + boxH * 0.42);
-    ctx.font = `600 ${boxH * 0.13}px system-ui`; ctx.fillStyle = "#cfd8e3"; ctx.fillText("כיול", cx, pad + boxH * 0.82);
-  } else if (R.phase === "countdown") {
-    const k = Math.max(0, Math.floor((now - R.cdStart) / 1000));
-    ctx.font = `900 ${boxH * 0.6}px system-ui`; ctx.fillText(String(3 - Math.min(k, 2)), cx, pad + boxH * 0.5);
-  } else {
-    ctx.font = `900 ${boxH * 0.55}px system-ui`; ctx.fillText(String(R.count), cx, pad + boxH * 0.45);
-    ctx.font = `600 ${boxH * 0.13}px system-ui`; ctx.fillStyle = "#cfd8e3";
-    ctx.fillText(R.guide ? R.guide.run.cur?.k ? `${STRIKE_NAME[R.guide.run.cur.k]} · ${R.guide.run.n}/${R.guide.run.total}` : R.guide.run.total ? `${R.guide.run.n}/${R.guide.run.total}` : guideTitle(R.guide.run.p) : R.coach ? `${R.coach.cur ? callName(R.coach.cur.k) : "…"} · ${R.coach.calls.length}/${S.target}` : `${STRIKE_NAME[S.strike]} · ${R.count}/${S.target}`, cx, pad + boxH * 0.85);
-  }
-  // שעון
-  if (R.t0) {
-    const sec = Math.floor(((R.tEnd || now) - R.t0) / 1000);
-    ctx.textAlign = "left"; ctx.font = `700 ${U * 0.07}px system-ui`; ctx.fillStyle = "#fff";
-    ctx.fillText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, pad, pad + U * 0.05);
-  }
+  const free = R.guide?.run.p.free, sec = R.t0 ? Math.floor(((R.tEnd || now) - R.t0) / 1000) : null;
+  let n = R.count, big = "", hot = false;
+  if (R.phase === "learn") { n = `${R.cal.done}/${R.cal.reps}`; big = "כיול"; }
+  else if (R.phase === "countdown") { n = ""; big = String(3 - Math.min(2, Math.max(0, Math.floor((now - R.cdStart) / 1000)))); }
+  else if (free) { const r = R.guide.run; [big, hot] = freeWords(r); n = r.n ? `${r.ok}/${r.n}` : ""; }
+  else if (R.guide) { const r = R.guide.run, c = r.cur; big = c?.k ? STRIKE_NAME[c.k] : c?.combo ? c.combo.map((k) => STRIKE_NAME[k].split(" ")[0]).join(" ") : guideTitle(r.p); if (r.total) n = `${r.n}/${r.total}`; }
+  else if (R.coach) { big = R.coach.cur ? callName(R.coach.cur.k) : "…"; n = `${R.coach.calls.length}/${S.target}`; }
+  else { big = STRIKE_NAME[S.strike]; n = `${R.count}/${S.target}`; }
+  drawTop(W, U, pad, n, big, hot || now - R.flash < 220, sec);
   drawChin(W, H, U, pad);
-  if (R.menu) drawMenu(W, H, U, pad, now); else if (R.guide?.run.p.free) drawFree(W, H, U);
+  if (R.menu) drawFreeMenu(W, H, U, pad, now);
   // מד לכיול: זווית מרפק (שיטה ישנה) או דמיון לשיא המכה (שיטת הדוגמאות)
   if (R.shown && R.ctr) {
     const knnM = R.ctr instanceof KnnCounter, U2 = U, bw = U2 * 0.6, bh = U2 * 0.03, bx = pad, by = H - pad - bh - U2 * 0.16;
@@ -857,28 +847,50 @@ function draw(now) {
     const mark = knnM ? R.ctr.enter / 10 : cyc ? 0.5 : (R.ctr.th.ext - 40) / 140;
     ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(bx - 6, by - U2 * 0.07, bw + 12, bh + U2 * 0.09);
     ctx.fillStyle = "#333"; ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = R.ctr.state === "out" ? "#3fb950" : "#4AAAE1"; ctx.fillRect(bx, by, bw * val, bh);
-    ctx.fillStyle = "#f0b429"; ctx.fillRect(bx + bw * mark - 2, by - 4, 4, bh + 8);
-    ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.font = `600 ${U2 * 0.04}px system-ui`;
+    ctx.fillStyle = R.ctr.state === "out" ? BR.acc : "#4AAAE1"; ctx.fillRect(bx, by, bw * val, bh);
+    ctx.fillStyle = BR.txt; ctx.fillRect(bx + bw * mark - 2, by - 4, 4, bh + 8);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.font = `600 ${U2 * 0.04}px Assistant, system-ui`;
     ctx.fillText(knnM ? `דמיון לשיא ${R.ctr.conf.toFixed(1)}/10` : cyc ? `${/hook/.test(S.strike) ? "רוחב" : "ירידה"} ${Math.round(R.ctr.prog * 100)}% מהסף` : `מרפק ${Math.round(R.ctr.angleS)}° · הושטה ${Math.round(R.ctr.reach * 100)}%`, bx, by - U2 * 0.025);
   }
 }
+const BR = { acc: "#4AAAE1", red: "#E0342B", txt: "#ECE8E0", cell: "#1b1e21" }; // המותג על הקנבס
+const MARK = new Image(); MARK.src = "img/mark.png"; document.fonts?.load("800 40px Assistant"); // נטען מראש, כי הקנבס לא מחכה לפונט
 const MENU_Q = { more: "להמשיך?", where: "לאן ממשיכים?", sideEnd: "סיימת את היד", repeat: "על מה לחזור?" };
-function drawFree(W, H, U) { // בגדול, למי שלא שמע: כמה מכות, או "צא!"
-  const r = R.guide.run, t = r.st === "think" ? (r.again ? "אותה קומבינציה" : `${r.size} מכות`) : r.st === "go" ? "צא!" : ""; if (!t || R.phase !== "go") return;
-  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `900 ${U * (r.st === "go" ? 0.2 : 0.12)}px system-ui`; const y = H * 0.65; ctx.lineWidth = U * 0.02; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.strokeText(t, W / 2, y); ctx.fillStyle = r.st === "go" ? "#3fb950" : "#fff"; ctx.fillText(t, W / 2, y);
+const freeWords = (r) => (r.st === "think" ? [r.again ? "אותה קומבינציה" : `${r.size} מכות`, false] : r.st === "go" ? ["צא!", true] : ["", false]);
+function fitText(t, x, y, w, size, weight = 800) { let f = size; do ctx.font = `${weight} ${f}px Assistant, system-ui`; while (ctx.measureText(t).width > w && (f *= 0.94) > 8); ctx.fillText(t, x, y); }
+// פס עליון שחור, כמו בגרסת הבודקים: מה זורקים עכשיו בגדול, והמונה לידו. נצבע תכלת כשהמכה נתפסה וב"צא!"
+function drawTop(W, U, pad, n, big, hot, sec) {
+  const h = U * 0.27; ctx.fillStyle = hot ? BR.acc : "#000"; ctx.fillRect(0, 0, W, h); ctx.textBaseline = "middle"; ctx.direction = "rtl"; ctx.fillStyle = hot ? "#000" : BR.txt;
+  const side = U * 0.25; ctx.textAlign = "right"; fitText(big, W - pad, h * 0.54, W - side - 2.5 * pad, U * 0.21);
+  ctx.direction = "ltr"; ctx.textAlign = "left"; if (n !== "") fitText(String(n), pad, h * 0.42, side, U * 0.13);
+  if (sec != null) { ctx.font = `600 ${U * 0.05}px Assistant, system-ui`; ctx.fillText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, pad, h * 0.8); }
+  ctx.direction = "inherit"; if (MARK.naturalWidth) { const w = U * 0.1; ctx.globalAlpha = 0.9; ctx.drawImage(MARK, W - pad - w, h + pad * 0.6, w, (w * MARK.naturalHeight) / MARK.naturalWidth); ctx.globalAlpha = 1; }
+}
+// קומבינציה חופשית: מה זיהיתי, ושתי תשובות. בחצי התחתון, כדי שהפנים והידיים המורמות ייראו
+function drawFreeMenu(W, H, U, pad, now) {
+  const m = R.menu, ph = U * 0.72, g = pad * 0.5, inW = W - 2 * pad;
+  if (m.lift == null) { const c = cv.getBoundingClientRect(), k = Math.min(c.width / W, c.height / H) || 1, end = c.top + (c.height + H * k) / 2; m.lift = Math.max(0, Math.min(U * 0.25, (end - document.querySelector(".runbar").getBoundingClientRect().top) / k + pad * 0.4)); } // הכפתורים של העצירה לא מסתירים את התשובות
+  const y0 = H - ph - m.lift; ctx.fillStyle = "#000"; ctx.fillRect(0, y0, W, H - y0); ctx.fillStyle = m.note || m.ok === false ? BR.red : BR.acc; ctx.fillRect(0, y0, W, U * 0.012);
+  ctx.direction = "rtl"; ctx.textBaseline = "middle"; ctx.textAlign = "right"; ctx.fillStyle = BR.txt; ctx.font = `800 ${U * 0.085}px Assistant, system-ui`; ctx.fillText(m.title, W - pad, y0 + U * 0.085);
+  if (m.note) { ctx.textAlign = "left"; ctx.fillStyle = BR.txt; ctx.font = `600 ${U * 0.05}px Assistant, system-ui`; ctx.fillText(m.note, pad, y0 + U * 0.088); }
+  const c = m.words.length || 1, cw = (inW - g * (c - 1)) / c, cy = y0 + U * 0.15, ch = U * 0.17; ctx.textAlign = "center"; // המכות שזוהו, מימין לשמאל
+  (m.words.length ? m.words : ["אף מכה"]).forEach((t, i) => { const x = W - pad - cw - i * (cw + g), [a, b] = c > 3 ? t.split(" ") : [t]; ctx.fillStyle = m.ok ? BR.acc : BR.cell; ctx.fillRect(x, cy, cw, ch); ctx.fillStyle = m.ok ? "#000" : BR.txt; fitText(a, x + cw / 2, cy + ch * (b ? 0.36 : 0.52), cw * 0.9, U * 0.09); if (b) fitText(b, x + cw / 2, cy + ch * 0.74, cw * 0.9, U * 0.055, 600); });
+  const bw = (inW - g) / 2, by = cy + ch + pad * 0.7, bh = U * 0.23;
+  m.opts.forEach((o, i) => { const x = W - pad - bw - i * (bw + g), on = m.g === o.g ? Math.min(1, (now - m.gSince) / 900) : 0; ctx.lineWidth = U * 0.006; ctx.strokeStyle = BR.txt; roundRect(x, by, bw, bh, U * 0.025); if (on) { ctx.save(); ctx.clip(); ctx.fillStyle = BR.acc; ctx.fillRect(x + bw * (1 - on), by, bw * on, bh); ctx.restore(); roundRect(x, by, bw, bh, U * 0.025); } ctx.stroke();
+    ctx.fillStyle = on > 0.5 ? "#000" : BR.txt; fitText(o.label, x + bw / 2, by + bh * 0.4, bw * 0.88, U * 0.115); ctx.font = `600 ${U * 0.048}px Assistant, system-ui`; ctx.fillText(GEST[o.g] + " למעלה", x + bw / 2, by + bh * 0.8); });
+  if (m.back) { ctx.fillStyle = m.g === "X" ? BR.acc : "#aaa69f"; ctx.font = `600 ${U * 0.045}px Assistant, system-ui`; ctx.fillText('התחרטת? תגיד "אחורה", או ידיים באיקס מעל הראש', W / 2, by + bh + U * 0.05); }
+  ctx.direction = "inherit";
 }
 function drawMenu(W, H, U, pad, now) { // גדול, כדי שאפשר לקרוא מ-3 מטר
-  const m = R.menu, extra = m?.sub ? 1 : 0, rows = m ? m.opts.length + extra : 0, rh = U * 0.13, ph = rh * (rows + 1.3), y0 = (H - ph) / 2; // באמצע: למטה המסך חותך בחלק מהטלפונים
-  ctx.fillStyle = "rgba(0,0,0,.72)"; roundRect(pad, y0, W - 2 * pad, ph, W / 60); ctx.fill();
+  const m = R.menu, rows = m ? m.opts.length : 0, rh = U * 0.13, ph = rh * (rows + 1.3), y0 = (H - ph) / 2; // באמצע: למטה המסך חותך בחלק מהטלפונים
+  ctx.fillStyle = "#000"; roundRect(pad, y0, W - 2 * pad, ph, W / 60); ctx.fill();
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
-  ctx.font = `800 ${rh * 0.55}px system-ui`; ctx.fillText(m ? m.title || MENU_Q[m.kind] : "שומר את הסט…", W / 2, y0 + rh * 0.65);
+  ctx.font = `800 ${rh * 0.55}px Assistant, system-ui`; ctx.fillText(m ? MENU_Q[m.kind] : "שומר את הסט…", W / 2, y0 + rh * 0.65);
   if (!m) return;
-  if (extra) { let f = rh * 0.6; do ctx.font = `800 ${(f *= 0.95)}px system-ui`; while (ctx.measureText(m.sub).width > W - 4 * pad); ctx.fillStyle = "#4AAAE1"; ctx.fillText(m.sub, W / 2, y0 + rh * 1.65); }
   m.opts.forEach((o, i) => {
-    const y = y0 + rh * (1.4 + i + extra), on = m.g === o.g;
-    if (on) { ctx.fillStyle = "rgba(74,170,225,.45)"; roundRect(pad * 2, y - rh * 0.1, (W - 4 * pad) * Math.min(1, (now - m.gSince) / 900), rh * 0.8, W / 80); ctx.fill(); }
-    ctx.fillStyle = "#fff"; ctx.font = `700 ${rh * 0.42}px system-ui`;
+    const y = y0 + rh * (1.4 + i), on = m.g === o.g;
+    if (on) { ctx.fillStyle = BR.acc; roundRect(pad * 2, y - rh * 0.1, (W - 4 * pad) * Math.min(1, (now - m.gSince) / 900), rh * 0.8, W / 80); ctx.fill(); }
+    ctx.fillStyle = "#fff"; ctx.font = `700 ${rh * 0.42}px Assistant, system-ui`;
     ctx.fillText(`✋ ${GEST[o.g]}: ${o.label}`, W / 2, y + rh * 0.3);
   });
 }
@@ -909,7 +921,7 @@ function chinShot(lm, b, now) {
   if (low) { if (up > low.up) take(low); return; }
   R.shots.push(take({ k }));
 }
-const chinCol = (p) => (p.lv > 1 ? "#ff7b72" : "#f0b429");
+const chinCol = (p) => (p.lv > 0 ? BR.red : BR.acc);
 function paintChin(sets) { // עד 4 צילומים מכל הסטים (יותר רק אם הסנטר עלה ביותר מ-4 סוגי מכות)
   const el = $("doneChin"), P = pickShots(sets.flatMap((x) => x.pics || [])); el.hidden = !P.length;
   const im = (c, t) => (c ? `<figure><img src="${c.toDataURL("image/jpeg", 0.85)}" alt="${t}"><figcaption>${t}</figcaption></figure>` : "");
@@ -921,14 +933,15 @@ function calledK() { // המכה שנקראה עכשיו, או האחרונה ש
   return k || R.lastK || S.strike;
 }
 function drawChin(W, H, U, pad) {
+  if (R.menu && R.guide?.run.p.free) return; // הפס התחתון תפוס בשאלה
   const up = R.gauge.up, w = U * 0.6, h = U * 0.03, x = pad, y = H - pad - h - U * 0.3, max = 35, a = CHIN.up, b = CHIN.high;
   if (R.phase !== "go" && R.phase !== "finished") return;
   ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(x - 6, y - U * 0.07, w + 12, h + U * 0.09);
-  [[0, a, "#23512f"], [a, b, "#6b5316"], [b, max, "#6b2a26"]].forEach(([p, q, c]) => { ctx.fillStyle = c; ctx.fillRect(x + (w * p) / max, y, (w * (q - p)) / max, h); });
-  if (up != null) { ctx.fillStyle = ["#3fb950", "#f0b429", "#ff7b72"][R.gauge.lv]; ctx.fillRect(x, y, w * Math.max(0.01, Math.min(1, up / max)), h); }
-  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = `600 ${U * 0.04}px system-ui`;
+  [[0, a, "#1d3f52"], [a, b, "#4a1a17"], [b, max, "#6b1d18"]].forEach(([p, q, c]) => { ctx.fillStyle = c; ctx.fillRect(x + (w * p) / max, y, (w * (q - p)) / max, h); });
+  if (up != null) { ctx.fillStyle = [BR.acc, BR.red, BR.red][R.gauge.lv]; ctx.fillRect(x, y, w * Math.max(0.01, Math.min(1, up / max)), h); }
+  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = `600 ${U * 0.04}px Assistant, system-ui`;
   ctx.fillText(up == null ? "סנטר: לא רואים את הפנים" : `סנטר ${Math.max(0, Math.round(up))}° מעל הרגיל`, x, y - U * 0.025);
-  if (R.foot.wrong) { ctx.fillStyle = "rgba(0,0,0,.7)"; ctx.fillRect(x - 6, y - U * 0.15, U * 0.78, U * 0.07); ctx.fillStyle = "#ff7b72"; ctx.fillText("הרגל הקדמית לא מתאימה לעמידה שבחרת", x, y - U * 0.1); }
+  if (R.foot.wrong) { ctx.fillStyle = "rgba(0,0,0,.7)"; ctx.fillRect(x - 6, y - U * 0.15, U * 0.78, U * 0.07); ctx.fillStyle = BR.red; ctx.fillText("הרגל הקדמית לא מתאימה לעמידה שבחרת", x, y - U * 0.1); }
 }
 function chinHits() { // כל מכה עם הסוג והזמנים שלה (על בסיס הזמן של R.raw)
   const t = (x) => Math.round(x - R.tC);
@@ -1069,9 +1082,19 @@ function gCue(k, tag) {
   speak(key, TEXT[key] || STRIKE_NAME[k]); return clipMs(key, STRIKE_NAME[k]);
 }
 const gTell = (keys, interrupt = true) => keys.reduce((ms, k, i) => { const st = STRIKES[k], key = st ? "call_" + learnClip(k).replace("learn_", "") : k, t = st ? STRIKE_NAME[k] : TEXT[k]; speak(key, t, interrupt && !i); return ms + spokenMs(key, t) + 120; }, 0);
-function freeMenu(m) { R.menu = m && { ...m, text: TEXT[m.full], at: clk(), said: clk(), g: null, gSince: 0, armed: false }; }
+const ear = new Ear();
+function freeMenu(m) { R.menu = m && { ...m, text: TEXT[m.full], opts: m.opts.map((o) => ({ ...o, act: "free" })), at: clk(), said: clk(), g: null, gSince: 0, armed: false }; ear.mark(); }
+const freePick = (v, how) => { const ok = R.guide.run.answer(v, clk()) !== false; vl("pick", `free:${v}:${how}${ok ? "" : ":no"}`); ear.mark(); return ok; };
+let earLater = 0;
+function freeVoice(e) { // בתרגול החופשי: צדקת / טעית / עוד פעם / תמשיך / אחורה / סיום
+  clearTimeout(earLater); if (!R?.guide?.run.p.free || R.phase !== "go" || PA) { ear.hear(e.results); return ear.mark(); } // מה שנאמר בהפסקה לא פקודה
+  const left = Math.max(actx ? curEnd + 0.2 - actx.currentTime : 0, 0); if (left) { earLater = setTimeout(() => freeVoice(e), left * 1000 + 30); return; } // האפליקציה מדברת: בודקים כשהיא מסיימת, ולא זורקים תשובה מהירה
+  const W = Ear.own(ear.hear(e.results), R.menu?.text || ""); if (!W.length) return;
+  const t = W.join(" "); if (/עצור|סטופ|סיום|מסיימים|\bstop\b/i.test(t)) { ear.mark(); stop(); return speak("stopped", T("עצרתי", "stopped")); } if (/פאוזה/.test(t)) { ear.mark(); return pause(); }
+  const v = freeWord(W, R.menu ? (R.menu.kind === "right" ? ["yes", "no"] : ["again", "new", "back"]) : ["back"]); if (v && freePick(v, "voice")) beep(990, 120);
+}
 function gRun(part, prev) {
-  if (part.free) return new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { if (ok) { R.count++; R.flash = clk(); } beep(ok ? 1200 : 660, ok ? 70 : 150); } });
+  if (part.free) return new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) R.flash = clk(); beep(ok === true ? 1200 : ok === "undo" ? 440 : 660, ok === true ? 70 : 150); } });
   const lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
   return new GuideRun(part, (k) => ARM[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = clk(); } beep(ok ? 1200 : 300, ok ? 70 : 120); } });
 }
@@ -1284,7 +1307,7 @@ function openMenu(kind) {
   speak(key, text);
 }
 function pick(o) {
-  if (o?.act === "free") { if (!R?.menu) return; vl("pick", "free:" + o.v); return R.guide.run.answer(o.v, clk()); }
+  if (o?.act === "free") return R?.menu && freePick(o.v, "hand");
   if (!o || !R || (R.phase !== "menu" && o.act !== "strike")) return;
   vl("pick", o.act + (o.k ? ":" + o.k : ""));
   if (o.act === "where") return openMenu("where");
@@ -1299,13 +1322,13 @@ function pick(o) {
 function menuStep(lm, b, now) {
   const m = R.menu;
   if (now - m.said > 20000) { m.said = now; speak(m.full || m.key, m.text); } // אין תשובה: שואלים שוב
-  if (!lm || !R.same || now - m.at < (m.full ? 300 : 1500)) { m.g = null; return; }
+  if (!lm || !R.same || now - m.at < (m.opts[0].act === "free" ? 300 : 1500)) { m.g = null; return; }
   const top = lm[0].y - 0.35 * (b.torso / cv.height), up = (i) => (lm[i].visibility ?? 1) > 0.5 && lm[i].y < top;
-  const L = up(15), Rt = up(16), one = m.opts[0].g === "1", g = L && Rt ? "B" : L ? (one ? "1" : "L") : Rt ? (one ? "1" : "R") : null;
+  const L = up(15), Rt = up(16), one = m.opts[0].g === "1", x = L && Rt && m.back && (lm[15].x - lm[16].x) * (lm[11].x - lm[12].x) < 0 && Math.abs(lm[15].x - lm[16].x) * cv.width > 0.12 * b.torso, g = x ? "X" : L && Rt ? "B" : L ? (one ? "1" : "L") : Rt ? (one ? "1" : "R") : null;
   if (!g) m.armed = true; // יד שנשארה למעלה מהתפריט הקודם לא בוחרת: קודם מורידים
   if (!m.armed) return;
   if (g !== m.g) { m.g = g; m.gSince = now; return; }
-  const o = g && m.opts.find((x) => x.g === g);
+  const o = g === "X" ? { act: "free", v: "back" } : g && m.opts.find((x) => x.g === g);
   if (o && now - m.gSince > 900) { beep(990, 120); m.g = null; pick(o); }
 }
 function endTraining() {
@@ -1435,9 +1458,11 @@ function startVoiceCmds() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!S.vcmd || !SR || recog) return;
   recog = new SR(); recog.lang = "he-IL"; recog.continuous = true; recog.interimResults = true;
-  recog.onstart = () => { vl("start"); paintMic(true); };
+  recog.onstart = () => { ear.reset(); vl("start"); paintMic(true); };
   let lastCmd = 0;
   recog.onresult = (e) => {
+    if (R?.guide?.run.p.free && R.phase === "go" && !PA) { vl("heard", [...e.results].slice(e.resultIndex).map((r) => r[0].transcript).join(" ").trim()); return freeVoice(e); }
+    if (R?.guide?.run.p.free) { ear.hear(e.results); ear.mark(); }
     let t = ""; for (let k = e.resultIndex; k < e.results.length; k++) t += e.results[k][0].transcript + " ";
     vl("heard", t.trim());
     if (Date.now() - lastCmd < 2500) return;
@@ -1446,9 +1471,8 @@ function startVoiceCmds() {
     if (PA && !PA.back && /ממשיכים|תמשיך|להמשיך/.test(t)) { lastCmd = Date.now(); return resume(); }
     if (PA) { if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); stop(); } return; } // בהפסקה מדברים עם אנשים: רק להמשיך או לעצור
     if (!PA && /פאוזה/.test(t)) { lastCmd = Date.now(); return pause(); }
-    if (R?.guide?.run.p.free && /סיום|מסיימים/.test(t)) { lastCmd = Date.now(); return stop(); }
-    if (R?.phase === "menu" || (R?.phase === "go" && R.menu)) {
-      if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return R.phase === "menu" ? pick({ act: "finish" }) : stop(); }
+    if (R?.phase === "menu") {
+      if (/עצור|סטופ|\bstop\b/i.test(t)) { lastCmd = Date.now(); return pick({ act: "finish" }); }
       // מה שנשמע מיד אחרי שהאפליקציה דיברה הוא כנראה השאלה עצמה מהרמקול (בה יש "כן", "הוקים"). בודקים רק את 4 המילים האחרונות
       // (21.12: "כן כן אני רוצה להמשיך" נפסל כי היה ארוך, ולא קרה כלום)
       if (actx && actx.currentTime < curEnd + 1.5) return;
@@ -1466,7 +1490,7 @@ function startVoiceCmds() {
   try { r.start(); } catch (e) { vl("startFail", e.message); recog = null; }
 }
 function stopVoiceCmds() { const r = recog; recog = null; if (r) { r.onend = null; try { r.stop(); } catch {} } }
-window.__bag = { get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
+window.__bag = { get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); curEnd = 0; stopSpeech(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
 </script>
 </body>
 </html>
