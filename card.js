@@ -43,31 +43,32 @@ export async function drawCard(d) {
   const [logo, word, mark] = await loadAssets(), c = cv(W, H), g = c.getContext("2d"); g.direction = "rtl"; g.textBaseline = "alphabetic";
   const T = (t, x, y, px, o = {}) => { g.font = `${o.w || 800} ${px}px ${F}`; g.textAlign = o.a || "right"; g.fillStyle = o.c || C.w; if (o.max) while (g.measureText(t).width > o.max && px > 20) g.font = `${o.w || 800} ${--px}px ${F}`; g.fillText(t, x, y); return g.measureText(t).width; };
   g.fillStyle = C.k; g.fillRect(0, 0, W, H);
-  const top = 330, floor = d.days ? 1290 : 1420; // המתאמן עומד בין הכותרת לנתונים
-  if (d.photo && !d.person) { const k = Math.max(W / d.photo.width, (floor - 120) / d.photo.height), p = d.color ? d.photo : toBW(d.photo); g.drawImage(p, (W - p.width * k) / 2, 120, p.width * k, p.height * k); const f = g.createLinearGradient(0, 120, 0, floor); f.addColorStop(0, "#000"); f.addColorStop(0.25, "#0006"); f.addColorStop(0.65, "#0006"); f.addColorStop(1, "#000"); g.fillStyle = f; g.fillRect(0, 100, W, H); }
-  // המספר הגדול, מאחורי המתאמן
-  const big = String(d.big); let bp = 900; g.font = `800 ${bp}px ${F}`; while (g.measureText(big).width > W - 70) g.font = `800 ${(bp -= 10)}px ${F}`;
-  const by = top + bp * 0.66 + Math.max(0, (900 - bp) * 0.35); g.textAlign = "center"; g.fillStyle = C.b; g.fillText(big, W / 2, by);
+  // סטורי באינסטגרם מכסה כ-250 נקודות למעלה ולמטה, לכן כל מה שחשוב יושב בין 260 ל-1660
+  const floor = d.days ? 1200 : 1390, big = String(d.big), numW = big.length > 2 ? 600 : 540;
+  if (d.photo && !d.person) { const k = Math.max(W / d.photo.width, floor / d.photo.height), p = d.color ? d.photo : toBW(d.photo); g.drawImage(p, (W - p.width * k) / 2, 0, p.width * k, p.height * k); const f = g.createLinearGradient(0, 0, 0, floor); f.addColorStop(0, "#000"); f.addColorStop(0.3, "#0008"); f.addColorStop(0.7, "#0008"); f.addColorStop(1, "#000"); g.fillStyle = f; g.fillRect(0, 0, W, H); }
+  // המספר מימין, שלם וקריא, והמילה צמודה אליו
+  let bp = 700; g.font = `800 ${bp}px ${F}`; while (g.measureText(big).width > numW) g.font = `800 ${(bp -= 10)}px ${F}`;
+  const by = 480 + bp * 0.68; g.textAlign = "right"; g.fillStyle = C.b; g.fillText(big, W - 50, by);
+  // המתאמן משמאל, מהכותרת עד הרצפה. מותר לו לגעת במספר, לא להסתיר אותו
   if (d.person) {
-    const p = d.color ? d.person : toBW(d.person), k = Math.min((floor + 60 - top - 90) / p.height, (W * 0.94) / p.width), w = p.width * k, h = p.height * k, x = (W - w) / 2, y = floor + 60 - h, s = tint(d.person, C.k);
-    for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; g.drawImage(s, x + Math.cos(a) * 11, y + Math.sin(a) * 11, w, h); } // קו שחור מסביב, כמו מדבקה: מפריד מהמספר
+    const p = d.color ? d.person : toBW(d.person), k = Math.min((floor + 40 - 440) / p.height, (W - 60 - numW + 130) / p.width), w = p.width * k, h = p.height * k, x = Math.max(24, (W - 50 - numW + 70 - w) / 2), y = floor + 40 - h, s = tint(d.person, C.k);
+    for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; g.drawImage(s, x + Math.cos(a) * 9, y + Math.sin(a) * 9, w, h); } // קו שחור מסביב, כמו מדבקה: מפריד מהמספר
     g.drawImage(p, x, y, w, h);
-  } else if (!d.photo) { g.globalAlpha = 0.9; g.drawImage(mark, W / 2 - 230, floor - 520, 460, (460 * mark.height) / mark.width); g.globalAlpha = 1; }
-  const fg = g.createLinearGradient(0, floor - 260, 0, floor + 20); fg.addColorStop(0, "#0000"); fg.addColorStop(1, "#000"); g.fillStyle = fg; g.fillRect(0, floor - 260, W, 281); g.fillStyle = C.k; g.fillRect(0, floor + 20, W, H);
+  } else if (!d.photo) g.drawImage(mark, 60, floor - 520, 380, (380 * mark.height) / mark.width);
+  const fg = g.createLinearGradient(0, floor - 90, 0, floor + 40); fg.addColorStop(0, "#0000"); fg.addColorStop(1, "#000"); g.fillStyle = fg; g.fillRect(0, floor - 90, W, 131); g.fillStyle = C.k; g.fillRect(0, floor + 40, W, H);
+  T(d.bigLabel, W - 60, by + 104, 96, { max: numW });
+  if (d.score != null) { const rr = 104, x = W - 60 - rr - 8, y = Math.min(floor - 120, by + 290); g.beginPath(); g.arc(x, y, rr, 0, 7); g.fillStyle = C.k; g.fill(); g.lineWidth = 16; g.strokeStyle = "#ECE8E033"; g.stroke(); g.beginPath(); g.arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (d.score / 100)); g.strokeStyle = C.r; g.stroke(); T(String(d.score), x, y + 24, 92, { a: "center" }); T("ציון", x, y + 62, 32, { a: "center", w: 700 }); }
   // כותרת מימין, לוגו משמאל
   g.fillStyle = C.b; g.fillRect(0, 0, W, 18); g.fillRect(0, H - 18, W, 18);
-  const lw = 250; g.drawImage(logo, 60, 78, lw, (lw * logo.height) / logo.width);
-  T(d.title, W - 60, 150, 76, { max: W - lw - 170 }); T([d.name, d.date].filter(Boolean).join(", "), W - 60, 212, 42, { w: 600, max: W - lw - 170 });
-  // תיאור המספר, והציון
-  T(d.bigLabel, W - 60, floor + 6, 92);
-  if (d.score != null) { const x = 175, y = floor - 40, r = 112; g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = C.k; g.fill(); g.lineWidth = 16; g.strokeStyle = "#ECE8E033"; g.stroke(); g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (d.score / 100)); g.strokeStyle = C.r; g.stroke(); T(String(d.score), x, y + 26, 100, { a: "center" }); T("ציון", x, y + 66, 34, { a: "center", w: 700 }); }
-  let y = floor + 70;
+  const lw = 230; g.drawImage(logo, 60, 256, lw, (lw * logo.height) / logo.width);
+  T(d.title, W - 60, 330, 76, { max: W - lw - 170 }); T([d.name, d.date].filter(Boolean).join(", "), W - 60, 392, 42, { w: 600, max: W - lw - 170 });
+  let y = floor + 40;
   if (d.days) { // שבוע: עמודה לכל יום
-    const mx = Math.max(1, ...d.days.map((q) => q.n)), bw = (W - 120) / 7, hh = 170; d.days.forEach((q, i) => { const x = W - 60 - bw * (i + 1), h = q.n ? Math.max(10, (q.n / mx) * hh) : 6; g.fillStyle = q.n ? C.b : "#ECE8E040"; g.fillRect(x + 12, y + hh - h, bw - 24, h); T(q.d, x + bw / 2, y + hh + 46, 36, { a: "center", w: 700 }); }); y += hh + 86;
+    const mx = Math.max(1, ...d.days.map((q) => q.n)), bw = (W - 120) / 7, hh = 130; d.days.forEach((q, i) => { const x = W - 60 - bw * (i + 1), h = q.n ? Math.max(10, (q.n / mx) * hh) : 6; g.fillStyle = q.n ? C.b : "#ECE8E040"; g.fillRect(x + 12, y + hh - h, bw - 24, h); T(q.d, x + bw / 2, y + hh + 42, 34, { a: "center", w: 700 }); }); y += hh + 66;
   }
   const st = d.stats.slice(0, 4), sw = (W - 120) / st.length; // קו דק בין הנתונים
-  st.forEach(([v, l], i) => { const x = W - 60 - sw * i; if (i) { g.fillStyle = "#ECE8E040"; g.fillRect(x + 1, y + 8, 2, 130); } T(v, x - sw / 2, y + 86, 84, { a: "center", max: sw - 24 }); T(l, x - sw / 2, y + 134, 36, { a: "center", w: 600, max: sw - 20 }); });
-  const ww = 300; g.drawImage(word, 60, H - 98, ww, (ww * word.height) / word.width); T("סופר מכות", W - 60, H - 66, 42, { w: 700 });
+  st.forEach(([v, l], i) => { const x = W - 60 - sw * i; if (i) { g.fillStyle = "#ECE8E040"; g.fillRect(x + 1, y + 8, 2, 122); } T(v, x - sw / 2, y + 80, 82, { a: "center", max: sw - 24 }); T(l, x - sw / 2, y + 126, 36, { a: "center", w: 600, max: sw - 20 }); });
+  const ww = 270; g.drawImage(word, 60, 1624, ww, (ww * word.height) / word.width); T("סופר מכות", W - 60, 1652, 40, { w: 700 });
   return c;
 }
 export const blobOf = (c, type = "image/jpeg") => new Promise((ok) => c.toBlob(ok, type, 0.92));
