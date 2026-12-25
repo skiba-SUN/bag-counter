@@ -9,7 +9,7 @@ const T = JSON.parse(fs.readFileSync(new URL("./truth.json", import.meta.url), "
 export const PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 7, 8];
 const sets = [];
 for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)).sort()) {
-  const t = T[set], g = /^guided/.test(set), co = /^coach/.test(set); if (!t && !g && !co) continue;
+  const t = T[set], g = /^guided/.test(set), co = /^coach/.test(set); if ((!t && !g && !co) || /knee/.test(set)) continue; // ברכיים: נתונים לרשת הרגליים, לא לזו של הידיים
   const m = JSON.parse(fs.readFileSync(`${dir}/${set}`, "utf8")); if (!m.raw) continue;
   const orth = m.settings.stance === "orth", side = (lead) => (orth === lead ? "L" : "R"), W = [], ignore = (t?.ignore || []).map(([a, b]) => [a * 1000, b * 1000]);
   const fr = loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"); if (fr.length < 50) continue;
