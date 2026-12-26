@@ -36,14 +36,14 @@ function fit(box, spans, gap = 0) { // המילה הכי גדולה שנכנסת
   box.style.fontSize = Math.floor(Math.min((W / w) * 100, H / (cells ? (cols < spans.length ? 2.4 : 1.9) : 1.02))) + "px";
 }
 const pulse = (c, ms) => { el.h.classList.remove(c); void el.h.offsetWidth; el.h.classList.add(c); clearTimeout(timers[c]); timers[c] = setTimeout(() => el.h.classList.remove(c), ms); };
-export function hit(info = "") { pulse("hit", 420); note(info); }
+export function hit(info = "") { pulse("hit", 420); if (info) note(info); } // המהירות של המכה הקודמת נשארת על המסך גם כשבאה מכה חדשה
 export function note(t, ms = 1300) { el.info.textContent = t; clearTimeout(timers.info); if (t) timers.info = setTimeout(() => (el.info.textContent = ""), ms); }
 
 // s = { msg, bad, words: [{ t, on }], side, n, of, cd, chin: { lv, up, seen }, foot, menu }
 export function paintHud(s) {
   set("msg", s.msg || "", (v) => { const [a, b] = v.split("\n"); el.msg.textContent = b ? "" : v; if (b) for (const [t, x] of [["b", a], ["span", b]]) el.msg.appendChild(document.createElement(t)).textContent = x; }); // שתי שורות = מנוחה: השעון גדול, ומתחתיו השלב הבא
   el.h.classList.toggle("say", !!s.msg); el.h.classList.toggle("bad", !!s.msg && !!s.bad); el.h.classList.toggle("good", !!s.msg && s.bad === false);
-  el.h.classList.toggle("multi", s.words.length > 1); el.h.classList.toggle("four", s.words.length > 3);
+  el.h.classList.toggle("multi", s.words.length > 1); el.h.classList.toggle("four", s.words.length > 3); el.h.classList.toggle("timed", !!s.timed);
   const key = s.words.map((w) => w.t).join("|") + "/" + s.side;
   const fresh = set("words", key, () => { el.words.innerHTML = s.words.map((w) => `<span><b>${w.t}</b></span>`).join(""); fit(el.words, [...el.words.children], 14); el.side.textContent = s.side || ""; });
   set("on", s.words.map((w) => +!!w.on).join(""), () => [...el.words.children].forEach((x, i) => x.classList.toggle("on", !!s.words[i].on))); if (fresh) last.on = null;

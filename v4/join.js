@@ -7,7 +7,7 @@ const Q = new URLSearchParams(location.search), NAME = { iphone: "אייפון",
 export const phone = ["iphone", "android"].includes(Q.get("phone")) ? Q.get("phone") : realPhone || "iphone";
 const linkFor = (p) => { const q = new URLSearchParams(location.search); q.set("phone", p); return location.pathname + "?" + q; };
 export const user = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
-const setUser = (u) => localStorage.setItem(KEY, JSON.stringify(u));
+export const setUser = (u) => localStorage.setItem(KEY, JSON.stringify(u));
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export const TERMS_HTML = `

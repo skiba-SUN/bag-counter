@@ -10,7 +10,7 @@ export function score(d) {
   const P = [[40, d.of ? Math.min(1, d.done / d.of) : null], [30, d.chinOf >= 3 ? d.chinOk / d.chinOf : null], [30, d.guardOf >= 3 ? d.guardOk / d.guardOf : null]].filter(([, v]) => v != null);
   const w = P.reduce((n, [x]) => n + x, 0); return w ? Math.round((100 * P.reduce((n, [x, v]) => n + x * v, 0)) / w) : null;
 }
-export const scoreText = (d) => "הציון: כמה מהסט הושלם" + (d.chinOf >= 3 ? ", סנטר" : "") + (d.guardOf >= 3 ? ", יד שנייה בגארד" : "") + ".";
+export const scoreText = (d) => { const L = [d.of && "כמה מהסט הושלם", d.chinOf >= 3 && "סנטר", d.guardOf >= 3 && "יד שנייה בגארד"].filter(Boolean); return L.length ? "הציון: " + L.join(", ") + "." : ""; };
 // המכה המהירה: חציון של שלוש המהירות ביותר, ורק מ-5 מכות שנמדדו. מכה בודדת היא לפעמים רעש של המדידה (כ-0.03 שנ')
 export function fastest(outs) { const s = outs.filter((x) => x > 0).sort((a, b) => a - b); return s.length >= 5 ? s[1] : null; }
 
