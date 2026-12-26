@@ -6,7 +6,7 @@ const MIR = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13], USE = [0, 1, 2, 
 export const TK = ["none", "straight", "hook", "upper"];
 export class MotionNet {
   constructor(net, arm) { this.n = net; this.right = arm === 16; this.h = net.i.b.length; this.reset(); }
-  reset() { this.x = []; this.P = []; this.C = null; this.tor = []; this.prev = null; this.next = null; this.last = -1e9; this.lastKind = 0; this.lo = 1; this.k = 0; this.V = []; }
+  reset() { this.x = []; this.P = []; this.C = null; this.tor = []; this.prev = null; this.next = null; this.last = -1e9; this.lastKind = 0; this.lo = 1; this.k = 0; this.V = []; this.hold = null; }
   // w = 33 נקודות עולם, v = נראות. מחזיר מכות שזוהו עכשיו: [{ t, kind, p }] (באיחור של כ-0.3 שנ')
   push(w, lm, now) {
     const f = { t: now, p: TPTS.map((_, i) => { const q = w[TPTS[this.right ? MIR[i] : i]]; return [this.right ? -q.x : q.x, q.y, q.z]; }), v: [5, 6].map((i) => lm[TPTS[this.right ? MIR[i] : i]].visibility ?? 1) };
@@ -37,13 +37,20 @@ export class MotionNet {
     DIL.forEach((D, q) => { const C = N.c[q], M = []; for (const i of plan[q]) { const o = new Float32Array(H), a = L[i - 2 * D], b = L[i - D], e = L[i]; for (let h = 0; h < H; h++) { let s = C.b[h]; const w = C.w[h]; for (let j = 0; j < H; j++) s += w[0][j] * a[j] + w[1][j] * b[j] + w[2][j] * e[j]; o[h] = e[h] + Math.max(0, s); } M[i] = o; } L = M; });
     const z = N.o.b.map((b, k) => b + N.o.w[k].reduce((s, w, j) => s + w * L[R][j], 0)), m = Math.max(...z), e = z.map((q) => Math.exp(q - m)), S = e.reduce((a, b) => a + b, 0); return e.map((q) => q / S);
   }
-  peak(th = this.n.th ?? 0.5) { // שיא מקומי, אחרי ששני פריימים ירדו ממנו
+  peak(th = this.n.th ?? 0.6) { // שיא מקומי, אחרי ששני פריימים ירדו ממנו
     const P = this.P, n = P.length; if (n < 6) return null;
-    const q = (i) => [1, 2, 3].map((k) => 0.25 * P[i - 1].p[k] + 0.5 * P[i].p[k] + 0.25 * P[i + 1].p[k]), top = (i) => Math.max(...q(i)), i = n - 4, s = top(i); this.lo = Math.min(this.lo, s);
+    const q = (i) => [1, 2, 3].map((k) => 0.25 * P[i - 1].p[k] + 0.5 * P[i].p[k] + 0.25 * P[i + 1].p[k]), top = (i) => Math.max(...q(i)), kind = (i) => q(i).indexOf(top(i)) + 1, i = n - 4, s = top(i);
+    if (this.hold) { const h = this.hold; if (top(n - 2) > 0.3 && P[n - 2].t - h.t < 270) return null; this.hold = null; return this.emit(h.t, h.p, top); } // 7.2: התנועה עוד לא נגמרה והסוג מתחלף באמצע
+    this.lo = Math.min(this.lo, s);
     if (s < th || top(i + 1) > s || top(i + 2) > s || top(i - 1) > s || P[i].t - this.last < 300) return null;
     if (!this.V.some(([t, v]) => Math.abs(t - P[i].t) < 150 && v >= 0.3)) return null; // 6.7: היד נבדקת ברגע המכה. עד 6.6 ברגע האישור, 0.3 שנ' אחרי, כשהיא כבר חזרה והוסתרה: 8 מכות מ-150 נזרקו
-    const kind = q(i).indexOf(s) + 1;
-    if (P[i].t - this.last < 480 && kind === this.lastKind && this.lo > (kind === 1 ? 0.4 : 0.15)) { this.last = P[i].t; return null; } // עדיין אותה מכה, גם בדרך חזרה. // אפרקט איטי נתן שני שיאים (25.12: 4 נספרו כ-6). מכה חדשה מאותו סוג = הזיהוי ירד באמת ביניהן
-    this.last = P[i].t; this.lastKind = kind; this.lo = 1; return { t: P[i].t, kind: TK[kind], p: s };
+    if ([n - 3, n - 2].some((j) => top(j) > 0.4 && kind(j) !== kind(i))) { this.hold = { t: P[i].t, p: s }; return null; }
+    return this.emit(P[i].t, s, top);
+  }
+  emit(t, p, top) { // הסוג לפי כל התנועה ולא לפי הרגע החזק: קרוס שמתחיל כמו הוק (26.12) נקרא "הוק ימין"
+    const P = this.P, i = P.findIndex((x) => x.t === t); let a = i, b = i; while (a > 1 && top(a - 1) > 0.3 && P[a - 1].t > Math.max(this.last + 170, t - 300)) a--; while (b < P.length - 2 && top(b + 1) > 0.3 && P[b + 1].t < t + 270) b++; // לא נכנסים לתוך המכה שלפני ולא לזו שאחרי
+    const S = [1, 2, 3].map((k) => P.slice(a, b + 1).reduce((n, x) => n + x.p[k], 0)), kind = S.indexOf(Math.max(...S)) + 1;
+    if (t - this.last < 480 && kind === this.lastKind && this.lo > (kind === 1 ? 0.4 : 0.15)) { this.last = t; return null; } // עדיין אותה מכה, גם בדרך חזרה. // אפרקט איטי נתן שני שיאים (25.12: 4 נספרו כ-6). מכה חדשה מאותו סוג = הזיהוי ירד באמת ביניהן
+    this.last = t; this.lastKind = kind; this.lo = 1; return { t, kind: TK[kind], p };
   }
 }
