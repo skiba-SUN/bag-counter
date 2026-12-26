@@ -17,7 +17,7 @@ export class FreeRun {
     if (this.st === "think") { this.early.push(...hits); if (now >= this.at) { this.st = "go"; const c = this.cur; c.go = c.last = now; hits = null; c.yaw = Math.round(yawOf(world)); this.say(["g_go"], true); } return; }
     if (this.st === "go") {
       const c = this.cur;
-      for (const h of [...this.early.splice(0), ...hits].sort((a, b) => a.t - b.t)) if (h.t > c.go - EARLY) { c.saw.push({ k: h.k, t: h.t, arm: h.arm }); c.last = Math.max(c.last, h.t); }
+      for (const h of [...this.early.splice(0), ...hits].sort((a, b) => a.t - b.t)) if (h.t > c.go - EARLY) { c.saw.push({ k: h.k, t: h.t, arm: h.arm }); c.last = Math.max(c.last, h.t); c.saw.sort((a, b) => a.t - b.t); } // ברך מזוהה מהר יותר מאגרוף
       if (now - c.last > (!c.saw.length ? 6000 : c.saw.length >= c.n ? 1100 : 1750)) this.tell(now); // הזיהוי מגיע כ-0.33 שנ' אחרי המכה
       return;
     }

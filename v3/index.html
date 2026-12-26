@@ -74,6 +74,10 @@
   .days div b{color:var(--txt);font-size:12px}
   .tip{border-color:var(--warn)}
   .card h2{margin:0 0 10px;font-size:18px}
+  #opening{position:fixed;inset:0;background:#000;display:grid;place-content:center;justify-items:center;gap:18px;z-index:9;font-size:26px} #opening img{width:84px;animation:op 1.2s ease-in-out infinite alternate} @keyframes op{from{opacity:.35}to{opacity:1}}
+  #statsBtn,#guideBtn{margin-bottom:12px} .tiles{display:grid;gap:8px} .tile{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;text-align:right;min-height:64px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#000;color:var(--txt)}
+  .tile b{font-size:19px;font-weight:800} .tile small{grid-row:2;color:var(--mute);font-size:14px} .tile i{grid-row:1/3;grid-column:2;font-style:normal;color:var(--acc);font-size:14px;font-weight:700} .tile:active{transform:scale(.98)} .tile.on{border-color:var(--acc)}
+  .sub2{border-top:1px solid var(--line);margin-top:12px} .sub2 summary{min-height:52px;font-size:17px} .tiles+.seg{margin-top:12px}
 </style>
 </head>
 <body>
@@ -91,7 +95,43 @@
     </div>
   </div>
 
+  <button class="go" id="guideBtn" hidden></button>
+  <div class="err" id="homeErr" hidden></div>
+  <div class="card" id="guideCard">
+    <div class="q">ללמד את האפליקציה</div>
+    <div class="tiles">
+      <button class="tile" data-test="free"><b>קומבינציה חופשית</b><small>אתה ממציא, אני אומר מה זיהיתי</small><i>כמה שבא לך</i></button>
+      <button class="tile" data-test="knee"><b>ברכיים</b><small>הכלי החדש</small><i>6 דק׳</i></button>
+      <button class="tile" data-test="none"><b>בלי מכות</b><small>סנטר, הגנות ותזוזה. שלא אספור סתם</small><i>4 דק׳</i></button>
+    </div>
+  </div>
   <div class="card">
+    <div class="q">להתאמן</div>
+    <div class="tiles">
+      <button class="tile" data-test="combo"><b>קומבינציות</b><small>ג'ב-קרוס, הוק, אפרקט. 5 מכל זווית</small><i>5 דק׳</i></button>
+      <button class="tile" data-test="go"><b>צא!</b><small>תזמון: זורקים רק על ״צא״</small><i>4 דק׳</i></button>
+    </div>
+    <p class="note" style="margin:10px 0 6px">ב"צא!" עובדים עם:</p>
+    <div class="seg" data-key="guideHand">
+      <button data-v="ימין">רק ימין</button>
+      <button data-v="שמאל">רק שמאל</button>
+      <button data-v="both">שתי הידיים</button>
+    </div>
+    <details class="sub2"><summary>🗣️ מאמן קורא מכות</summary>
+    <p class="note" style="margin:0 0 8px">אני קורא מכה באוזניות ("ג'ב", "הוק שמאל"), אתה זורק. בסוף: כמה תפסת וכמה מהר הגבת. מספר הקריאות = "כמה חזרות".</p>
+    <div class="seg" data-key="coachHand" style="margin-bottom:8px">
+      <button data-v="שמאל">רק שמאל</button>
+      <button data-v="ימין">רק ימין</button>
+      <button data-v="both">שתי הידיים<small>כולל אחת-שתיים</small></button>
+    </div>
+    <div class="seg" data-key="pace">
+      <button data-v="easy">קל<small>כל 3–4 שנ׳</small></button>
+      <button data-v="mid">בינוני<small>כל 2–3 שנ׳</small></button>
+      <button data-v="fast">מהיר<small>כל 1.5–2 שנ׳</small></button>
+    </div>
+    <button class="ghost" id="coachBtn" style="margin-top:10px;border-color:var(--acc);font-weight:700">🗣️ התחל מאמן</button>
+    </details>
+    <details class="sub2"><summary>🥊 סט של מכה אחת</summary>
     <div class="q">איזו מכה?</div>
     <div class="seg" data-key="strike" style="flex-wrap:wrap">
       <button data-v="jab">ג'ב</button>
@@ -101,17 +141,17 @@
       <button data-v="lupper">אפרקט</button>
       <button data-v="rupper">אפרקט</button>
     </div>
-  </div>
-
-  <div class="card">
-    <div class="q">כמה חזרות?</div>
+    <div class="q" style="margin-top:12px">כמה חזרות? <small style="font-weight:400;color:var(--mute)">(גם למאמן)</small></div>
     <div class="stepper">
       <button id="minus" aria-label="פחות">−</button>
       <output id="tgt">20</output>
       <button id="plus" aria-label="יותר">+</button>
     </div>
+    <p class="note" id="learnInfo"></p>
+  <button class="go" id="start">התחל</button>
+    </details>
   </div>
-
+  <button class="ghost" id="statsBtn">📊 הנתונים שלי: היום והשבוע</button>
   <details class="card">
     <summary>📱 איך להעמיד את הטלפון</summary>
     <ul class="tips">
@@ -169,49 +209,19 @@
     <p class="note">קול באייפון: אם הספירה באוזניות נחלשת או נעלמת כשמקליטים קול, תכבה את "להקליט גם קול".</p>
   </details>
 
-  <p class="note" id="learnInfo"></p>
-  <button class="go" id="start">התחל</button>
-  <div class="err" id="homeErr" hidden></div>
-  <div class="card coach" id="guideCard" style="margin-top:14px">
-    <div class="q">🎯 סט מודרך (לשיפור הזיהוי)</div>
-    <p class="note" style="margin:0 0 8px">אני אומר בקול כל מכה, מחכה לראות אותה וממשיך לבד. בין חלקים יש מנוחה, ומרימים גארד כדי להמשיך. בסוף הכל עולה לדרייב. אימון צל, כל הגוף בפריים.</p>
-    <div class="seg" data-key="guideTest" style="flex-wrap:wrap;margin-bottom:8px">
-      <button data-v="angles">זוויות<small>אני אומר לאן להסתובב</small></button>
-      <button data-v="none">בלי מכות<small>שלא אספור סתם</small></button>
-      <button data-v="fast">רצף מהיר<small>5 מכות ברצף</small></button>
-      <button data-v="punches">מכה-מכה<small>הסט הרגיל</small></button>
-      <button data-v="go">צא!<small>תזמון: זורקים רק על "צא"</small></button>
-      <button data-v="combo">קומבינציות<small>שתי הידיים, 5 מכל זווית</small></button>
-      <button data-v="free">קומבינציה חופשית<small>אתה ממציא, אני אומר מה זיהיתי</small></button>
-      <button data-v="knee">ברכיים<small>חדש: מלמדים אותי לזהות</small></button>
-      <button data-v="chin">סנטר<small>ללמד אותי מה גבוה</small></button>
+  <details class="card">
+    <summary>🗂️ תרגילים ישנים</summary>
+    <p class="note" style="margin:0 0 8px">קומבינציה חופשית מחליפה אותם. נשארו למקרה שנצטרך להשוות.</p>
+    <div class="tiles">
+      <button class="tile" data-test="punches"><b>מכה-מכה</b><small>12 חזרות מכל מכה</small><i>6 דק׳</i></button>
+      <button class="tile" data-test="angles"><b>זוויות</b><small>כל מכה פעמיים מכל זווית</small><i>5 דק׳</i></button>
+      <button class="tile" data-test="fast"><b>רצף מהיר</b><small>5 מכות ברצף</small><i>2 דק׳</i></button>
     </div>
-    <div class="seg" data-key="guideHand">
-      <button data-v="ימין">רק ימין</button>
-      <button data-v="שמאל">רק שמאל</button>
-      <button data-v="both">שתי הידיים</button>
-    </div>
-    <button class="ghost" id="guideBtn" style="margin-top:10px;border-color:var(--acc);font-weight:700">🎯 התחל סט מודרך</button>
-  </div>
-  <div class="card coach">
-    <div class="q">🗣️ מאמן קורא מכות</div>
-    <p class="note" style="margin:0 0 8px">אני קורא מכה באוזניות ("ג'ב", "הוק שמאל"), אתה זורק. בסוף: כמה תפסת וכמה מהר הגבת. מספר הקריאות = "כמה חזרות".</p>
-    <div class="seg" data-key="coachHand" style="margin-bottom:8px">
-      <button data-v="שמאל">רק שמאל</button>
-      <button data-v="ימין">רק ימין</button>
-      <button data-v="both">שתי הידיים<small>כולל אחת-שתיים</small></button>
-    </div>
-    <div class="seg" data-key="pace">
-      <button data-v="easy">קל<small>כל 3–4 שנ׳</small></button>
-      <button data-v="mid">בינוני<small>כל 2–3 שנ׳</small></button>
-      <button data-v="fast">מהיר<small>כל 1.5–2 שנ׳</small></button>
-    </div>
-    <button class="ghost" id="coachBtn" style="margin-top:10px;border-color:var(--acc);font-weight:700">🗣️ התחל מאמן</button>
-  </div>
-  <button class="ghost" id="statsBtn">📊 הנתונים שלי: היום והשבוע</button>
+  </details>
   <div class="ver" id="ver"></div>
 </section>
 
+<div id="opening" role="status" hidden><img src="img/mark.png" alt=""><b></b></div>
 <!-- אימון -->
 <section id="run" hidden>
   <canvas id="cv"></canvas>
@@ -256,14 +266,14 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 7.0;
+const VER = 7.1;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
 import { TCN } from "./tcn_net.js";
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
 import { GuideRun, program, TEXT } from "./guide.js"; // סט מודרך
-import { KneeWatch, LEG, isKnee } from "./knee.js"; // ברכיים, שלב ההקלטה (עדן 25.12)
+import { Knees, LEG, isKnee } from "./knee.js"; // ברכיים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -425,10 +435,11 @@ function askTilt() { // באייפון חייבים לבקש אישור מתוך
   if (DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((r) => r === "granted" && on(), () => {}); else on();
 }
 const openCam = () => navigator.mediaDevices.getUserMedia({ video: { facingMode: S.cam, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: S.rec && S.mic });
+const opening = (t) => { $("opening").hidden = !t; $("opening").querySelector("b").textContent = t; }; // מהלחיצה ועד שהמצלמה על המסך: תמיד רואים מה קורה
 async function start(coach = false) { // true = מאמן קורא מכות, "guide" = סט מודרך
   if ($("start").disabled || !$("run").hidden) return; // כבר נפתח (למשל פקודת קול שנאמרה פעמיים)
   $("homeErr").hidden = true; askTilt();
-  const btn = $("start"); btn.disabled = true; btn.textContent = "פותח מצלמה…";
+  const btn = $("start"); btn.disabled = true; btn.textContent = "פותח מצלמה…"; opening("פותח מצלמה…");
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     actx.resume();
@@ -439,7 +450,7 @@ async function start(coach = false) { // true = מאמן קורא מכות, "gui
     stream = await openCam();
     video.srcObject = stream;
     await video.play();
-    btn.textContent = "טוען זיהוי תנועה…";
+    btn.textContent = "טוען זיהוי תנועה…"; opening("טוען זיהוי תנועה…");
     await getLandmarker();
     await Promise.race([clipsP, new Promise((ok) => setTimeout(ok, coach === "guide" ? 20000 : 4000))]); // רשת איטית: לא מחכים יותר מ-4 שנ' (עד אז קול המערכת)
     speak("start", T("מתחילים. תתרחק עד שכל הגוף בפריים", "starting"));
@@ -448,13 +459,14 @@ async function start(coach = false) { // true = מאמן קורא מכות, "gui
     console.error(e);
     stopTracks();
     $("homeErr").hidden = false;
+    $("homeErr").scrollIntoView({ block: "center" });
     $("homeErr").textContent = /Permission|NotAllowed/i.test(e.name + e.message)
       ? "אין גישה למצלמה. צריך לאשר מצלמה לאתר הזה בהגדרות הדפדפן ולנסות שוב."
       : "משהו נכשל בפתיחה: " + (e.message || e);
-    btn.disabled = false; btn.textContent = "התחל";
+    btn.disabled = false; btn.textContent = "התחל"; opening("");
     return;
   }
-  btn.disabled = false; btn.textContent = "התחל";
+  btn.disabled = false; btn.textContent = "התחל"; opening("");
   npWant = NP_FIXED || 2;
 
   cv.width = video.videoWidth || 1280; cv.height = video.videoHeight || 720;
@@ -594,7 +606,7 @@ function backStep(res, real) { // חוזרים למקום: רואים את הג�
 function backDone(b) {
   dropPause(); setStatus("");
   try { if (rec?.state === "paused") rec.resume(); } catch (e) { console.warn("rec resume", e); }
-  const now = clk(); R.lastNag = now; R.lastSeen = now; R.lostSaid = false; R.hits = []; for (const n of Object.values(R.nets)) n.reset(); for (const x of R.guide?.run.knees || []) x.w.reset(); // התנועה לפני ההפסקה לא מתחברת לזו שאחריה
+  const now = clk(); R.lastNag = now; R.lastSeen = now; R.lostSaid = false; R.hits = []; for (const n of Object.values(R.nets)) n.reset(); R.guide?.run.knees?.reset(); // התנועה לפני ההפסקה לא מתחברת לזו שאחריה
   if (R.phase === "countdown") { R.phase = "guard"; R.cdSaid = -1; }
   else if (R.phase === "menu") { R.menu.said = now; R.menu.g = null; speak(R.menu.key, R.menu.text); }
   else if (R.phase === "learn") R.learnStart = now;
@@ -689,7 +701,7 @@ function step(res, now) {
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
     if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world && inGuard(lm, b.torso) && Math.min(vis(lm, 15), vis(lm, 16)) > 0.4) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
     else { R.guardSince = 0; if (now - R.lastNag > 7000 && (handLow(lm, b.torso, cv.height) || (now - R.lastNag > 15000 && [15, 16].some((i) => vis(lm, i) > 0.6 && !guardArm(lm, i, b.torso))))) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
-    if (world && !(R.guide && ["angles", "combo", "free", "knee"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
+    if (world && !(R.guide && ["angles", "combo", "free", "knee", "none", "chin"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
       if (S.rec && !rec) startRecording();
@@ -1098,10 +1110,10 @@ function freeVoice(e) { // בתרגול החופשי: צדקת / טעית / עו
   for (let k = 0; k < 2; k++) { const x = freeWord(W, run.wants); if (!x || !freePick(x[0], "voice")) break; if (!k) beep(990, 120); W = x[1]; }
 }
 function gRun(part, prev) {
-  if (part.free) return new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) R.flash = clk(); beep(ok === true ? 1200 : ok === "undo" ? 440 : 660, ok === true ? 70 : 150); } });
+  if (part.free) return Object.assign(new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) R.flash = clk(); beep(ok === true ? 1200 : ok === "undo" ? 440 : 660, ok === true ? 70 : 150); } }), { knees: new Knees() }); // ברכיים נספרות גם בתרגול החופשי
   const lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
   const run = new GuideRun(part, (k) => (isKnee(k) ? LEG : ARM)[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = clk(); } beep(ok ? 1200 : 300, ok ? 70 : 120); } });
-  if (part.legs) run.knees = [["L", lead === "L" ? "lknee" : "rknee"], ["R", lead === "R" ? "lknee" : "rknee"]].map(([s, k]) => ({ k, id: LEG[s][2], w: new KneeWatch(LEG[s]) }));
+  if (part.legs) run.knees = new Knees();
   return run;
 }
 function newGuide() {
@@ -1118,7 +1130,7 @@ function guideStep(lm, world, b, now) {
   const G = R.guide, chin = R.chin.update(lm, b, cv.height, now);
   if (chin) { R.chinSaid++; G.chinAt.push(Math.round(now - R.tC)); if (G.run.cur?.chin) speak("chin_up", T("שים לב, הסנטר גבוה", "chin down")); } // באמצע מכות רק נרשם, כדי לא לדבר על ההוראות
   if (R.phase !== "go") return;
-  for (const x of G.run.knees || []) { if ([23, 24, 25, 26].some((i) => vis(lm, i) < 0.5)) { x.w.reset(); continue; } /* ברך מוסתרת: הזיהוי מנחש איפה היא */ const e = x.w.update(world, now); if (e) { R.hits.push({ arm: x.id, t: e.t, k: x.k }); (G.kneeLog ||= []).push([Math.round(e.t - R.tC), x.k]); } }
+  if (G.run.knees) { if ([23, 24, 25, 26].some((i) => vis(lm, i) < 0.5)) G.run.knees.hide(); /* ברך מוסתרת: הזיהוי מנחש איפה היא */ { const e = G.run.knees.update(world, now), k = e && ((e.side === "L") === (S.stance === "orth") ? "lknee" : "rknee"); if (e) (G.kneeLog ||= []).push([Math.round(e.t - R.tC), k, e.check ? "check" : "knee"]); if (e && !e.check) R.hits.push({ arm: LEG[e.side][2], t: e.t, k }); } }
   G.run.update(world, now, guardSeen(lm, b.torso, cv.width, cv.height), chin, (i) => vis(lm, i) > 0.4, handLow(lm, b.torso, cv.height), R.hits.splice(0));
   if (R.menu) menuStep(R.same ? lm : null, b, now);
   if (G.run.done) { if (G.run.p.free) G.parts.push(G.run.p); /* התרגול נגמר רק כשהמתאמן מסיים */ R.phase = "finished"; R.tEnd = now; guideNext(); }
@@ -1246,7 +1258,6 @@ function importHistory() {
 }
 $("statsBtn").onclick = () => { renderStats(); show("stats"); };
 $("statsBack").onclick = () => show("home");
-if (ASK === S.guideTest) $("guideCard").scrollIntoView({ block: "center" });
 importHistory(); addEventListener("hashchange", importHistory);
 $("ver").textContent = `גרסה ${VER.toFixed(1)} · ספירה בלי כיול · אימון בהמשכים · העלאה לדרייב`;
 
@@ -1439,7 +1450,9 @@ function show(id) { for (const s of ["home", "run", "done", "stats"]) $(s).hidde
 
 $("start").onclick = () => start();
 $("coachBtn").onclick = () => start(true);
-$("guideBtn").onclick = () => start("guide");
+$("guideBtn").onclick = () => { S.guideTest = ASK; save(); start("guide"); };
+document.querySelectorAll(".tile").forEach((b) => (b.onclick = () => { S.guideTest = b.dataset.test; save(); start("guide"); })); // לחיצה אחת ומתחילים
+{ const b = ASK && document.querySelector(`.tile[data-test="${ASK}"]`); b?.classList.add("on"); if (b || ASK === "chin") { $("guideBtn").hidden = false; $("guideBtn").textContent = `▶ להתחיל: ${b ? b.querySelector("b").textContent : "סנטר"}`; } } // קישור ישיר: כפתור אחד גדול
 $("stop").onclick = $("stop2").onclick = stop;
 $("pause").onclick = () => pause(); $("resume").onclick = resume;
 function again() { playParts([]); $("saveLog").hidden = false; paintLearn(); show("home"); }
