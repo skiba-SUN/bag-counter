@@ -96,7 +96,7 @@ def detect(P, g, v, th):  # שיא מקומי מעל הסף
         if s[i] < th: break
         if all(abs(i - j) > 9 for j, _ in out): out.append((i, int(q[i, 1:].argmax()) + 1))
     return sorted((g[i], K[k], float(s[i])) for i, k in out)
-def export(net, path, th=.5):  # משקלים לדפדפן
+def export(net, path, th=.6):  # משקלים לדפדפן
     r = lambda t: np.round(t.detach().numpy().astype(float), 4).tolist(); L = lambda m: dict(w=r(m.weight[:, :, 0]) if m.weight.shape[2] == 1 else np.round(m.weight.detach().numpy().transpose(0, 2, 1).astype(float), 4).tolist(), b=r(m.bias))
     d = dict(th=th, mu=r(net.mu), sd=r(net.sd), i=L(net.i), c=[L(c) for c in net.c], o=L(net.o)); open(path, 'w', encoding='utf8', newline='\n').write('// נוצר ב-qa/tcn_train.py --final. לא לערוך ידנית\nexport const TCN = ' + json.dumps(d, separators=(',', ':')) + ';\n')
 if __name__ == '__main__' and '--final' in sys.argv:  # כל הסטים חוץ מהמאמן, שנשאר מבחן

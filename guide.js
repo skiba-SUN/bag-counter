@@ -64,7 +64,23 @@ const combos = () => COMBOS.map(([id, title, ks], i) => ({ k: "jab", name: "comb
 const knees = () => [...[["rknee", "ברך אחורית", "g_in_kr"], ["lknee", "ברך קדמית", "g_in_kl"]].map(([k, title, intro]) => ({ k: "jab", name: k, title, intro, legs: true, steps: FACE.slice(0, 3).flatMap(([say, yaw]) => [{ face: yaw, say }, { say: "g_kn5" }, burst(k, 5, "")]) })),
   { k: "jab", name: "knee_combo", title: "ג'ב קרוס ברך", intro: "g_in_kc", legs: true, steps: FACE.slice(0, 3).flatMap(([say, yaw], j) => [{ face: yaw, say }, ...(j ? [] : [{ say: "g_cmb_12k", hold: 1 }]), { combo: ["jab", "cross", "rknee"], id: "12k", n: 5 }]) },
   { k: "jab", name: "knee_none", title: "בלי ברכיים", intro: "g_in_kn", legs: true, steps: FACE.slice(0, 2).flatMap(([say, yaw]) => [{ face: yaw, say }, doing("g_n_check", 12000, { big: "רגל להגנה" }), doing("g_n_step", 10000, { big: "צעדים" }), doing("g_n_duck", 8000, { big: "למטה ולמעלה" })]) }];
+// ברך בין אגרופים (26.12): בתרגול החופשי כל הברכיים נתפסו, והאגרופים סביבן נפלו. בסט הראשון הוקלט רק ג'ב-קרוס-ברך, בלי הוק, בלי אפרקטים ובלי מכה אחרי הברך
+const mixed = (id, name, title, intro, ks, n = 4) => ({ k: "jab", name, title, intro, legs: true, steps: FACE.slice(0, 3).flatMap(([say, yaw], j) => [{ face: yaw, say }, ...(j ? [] : [{ say: "g_cmb_" + id, hold: 1 }]), { combo: ks, id, n }]) });
+const kneeMix = () => [mixed("65k3", "knee_combo_a", "אפרקטים, ברך, הוק", "g_in_km", ["rupper", "lupper", "rknee", "lhook"]), mixed("123k", "knee_combo_b", "ג'ב קרוס הוק ברך", "g_next_cmb", ["jab", "cross", "lhook", "rknee"]), mixed("2j2", "knee_combo_c", "קרוס, ברך קדמית, קרוס", "g_next_cmb", ["cross", "lknee", "cross"])];
+// טיפים (עדן 26.12): תאילנדי ויפני, כל אחד בתחנה משלו. כל רגל 4 פעמים מ-4 זוויות, כי מהצד רואים הכי טוב איך הרגל נשלחת.
+// בתחנה השנייה הם מתחלפים באקראי באותה עמידה: אחרת הרשת יכולה ללמוד "הסט השני" במקום "טיפ יפני"
+// דומה לטיפ ולא טיפ: ברך (אותה הרמה, בלי לשלוח), הטעיה (מרים ומחזיר), רגל להגנה, צעד גדול, לואו קיק
+const teepMain = (k, title, intro) => ({ k: "jab", name: k, title, intro, legs: true, steps: FACE.flatMap(([say, yaw], i) => [{ face: yaw, say }, ...(i ? [] : [{ say: "g_x4" }]), { name: "r" + k }, burst("r" + k, 4, ""), { name: "l" + k }, burst("l" + k, 4, "")]) });
+const teeps = () => [teepMain("teep", "טיפ", "g_in_teep"),
+  mixed("12t", "teep_combo_a", "ג'ב קרוס טיפ", "g_in_tc", ["jab", "cross", "rteep"], 3), mixed("t23", "teep_combo_b", "טיפ קדמי, קרוס, הוק", "g_next_cmb", ["lteep", "cross", "lhook"], 3),
+  { k: "jab", name: "teep_like", title: "דומה, אבל לא טיפ", intro: "g_in_tn", legs: true, steps: FACE.slice(0, 2).flatMap(([say, yaw], i) => [{ face: yaw, say }, { name: "rknee" }, burst("rknee", 3, ""), doing("g_n_tfake", 9000, { big: "להרים ולהחזיר" }), doing("g_n_check", 8000, { big: "רגל להגנה" }), ...(i ? [doing("g_n_kick", 8000, { big: "בעיטות נמוכות" })] : [doing("g_n_lunge", 7000, { big: "צעד גדול" })])]) }];
+const TMIX = [["rteep", "rjteep", "ljteep", "lteep", "rjteep", "rteep", "lteep", "ljteep"], ["rteep", "ljteep", "lteep", "rjteep", "ljteep", "rteep", "rjteep", "lteep"], ["ljteep", "lteep", "rjteep", "rteep", "ljteep", "lteep", "rteep", "rjteep"]];
+const jteeps = () => [teepMain("jteep", "טיפ יפני", "g_in_jteep"),
+  { k: "jab", name: "teep_mix", title: "מתחלפים", intro: "g_in_tm", legs: true, steps: FACE.slice(0, 3).flatMap(([say, yaw], i) => [{ face: yaw, say }, ...TMIX[i].map((k) => ({ rep: k, tag: /j/.test(k) ? "" : "thai" }))]) }];
 export function program(sides, test = "punches") {
+  if (test === "kneemix") return kneeMix();
+  if (test === "teep") return teeps();
+  if (test === "jteep") return jteeps();
   if (test === "knee") return knees();
   if (test === "combo") return combos();
   if (test === "free") return [freePart()];
@@ -202,6 +218,10 @@ export const TEXT = { ...FREE_TEXT,
   g_in_kr: "ברכיים עם הרגל האחורית. ברך ישרה קדימה, וחזרה לעמידה. חמש מכל זווית", g_in_kl: "ברכיים עם הרגל הקדמית. ברך ישרה קדימה, וחזרה לעמידה. חמש מכל זווית", g_kn5: "חמש ברכיים, בקצב שלך",
   g_in_kc: "ברך בתוך קומבינציה", g_cmb_12k: "ג'ב, קרוס, ברך אחורית. חמש פעמים",
   g_in_kn: "חלק אחרון, בלי ברכיים. אני אומר מה לעשות, ולומד מה לא לספור", g_n_check: "תרים רגל להגנה, כמו מול בעיטה. פעם אחת ימין, פעם אחת שמאל", g_n_step: "צעדים בגארד, ותחליף רגל קדמית", g_n_duck: "תרד למטה בברכיים, ותעלה",
+  g_in_teep: "טיפ תאילנדי. אני אומר איזו רגל, ואתה זורק ארבע פעמים, בקצב שלך. אחרי כל טיפ חוזרים לעמידה", g_in_jteep: "טיפ יפני. אני אומר איזו רגל, ואתה זורק ארבע פעמים, בקצב שלך. אחרי כל טיפ חוזרים לעמידה", g_x4: "כל רגל ארבע פעמים",
+  g_in_tc: "טיפ בתוך קומבינציה", g_cmb_12t: "ג'ב, קרוס, טיפ ברגל האחורית. שלוש פעמים", g_cmb_t23: "טיפ ברגל הקדמית, קרוס, הוק. שלוש פעמים", g_in_km: "ברך בין אגרופים", g_cmb_65k3: "אפרקט אחורי, אפרקט קדמי, ברך אחורית, הוק. ארבע פעמים", g_cmb_123k: "ג'ב, קרוס, הוק, ברך אחורית. ארבע פעמים", g_cmb_2j2: "קרוס, ברך קדמית, קרוס. ארבע פעמים",
+  g_in_tn: "חלק אחרון. תנועות שדומות לטיפ, כדי שאדע להבדיל", g_n_tfake: "תרים את הברך כאילו אתה נותן טיפ, ותחזיר בלי לבעוט", g_n_lunge: "צעד גדול קדימה, וצעד גדול אחורה",
+  g_in_tm: "עכשיו מתחלפים. תקשיב טוב, כל פעם אני אומר טיפ תאילנדי או טיפ יפני, ואיזו רגל", g_c_teep_right_thai: "טיפ תאילנדי, ימין", g_c_teep_left_thai: "טיפ תאילנדי, שמאל",
   p_paused: "עצרנו רגע. הכל שמור", p_back: "חוזרים. תעמוד במקום, ותרים גארד",
   g_end: "זהו, סיימנו הכל. עבודה טובה. אל תסגור את המסך עד שהקבצים עולים",
   g_c_hook_right_low: "הוק ימין, לסנטר", g_c_hook_right_high: "הוק ימין, גבוה", g_c_hook_left_low: "הוק שמאל, לסנטר", g_c_hook_left_high: "הוק שמאל, גבוה",
