@@ -45,3 +45,33 @@ export class LegLifts {
     const { t, side } = this.c; this.c = null; this.last = t; return { t, side };
   }
 }
+// ברך או טיפ (26.12.2026): LegLifts מוצא את הרמת הרגל, ורשת קטנה מחליטה לפי שנייה של תנועה מה זו הייתה. אימון: qa/leg_data.mjs ואז qa/leg_train.py
+const LT = Array.from({ length: 12 }, (_, i) => -500 + 75 * i), LP = [24, 26, 28, 32, 23, 25, 27, 12, 11, 0], TAIL = 340;
+const med = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+export function legFeat(F, side, asp) { // F = [{ t: יחסית לשיא, w, lm }]. רגל שמאל = שיקוף, כאילו תמיד ימין. מחזיר { x, yaw, send }
+  const R = side === "R", ii = LP.map((i) => (R || !i ? i : i % 2 ? i + 1 : i - 1)), sg = R ? 1 : -1, t = F.map((f) => f.t), P = F.map((f) => ii.map((i) => [sg * f.w[i].x, f.w[i].y, f.w[i].z])), L = F.map((f) => ii.map((i) => [sg * f.lm[i].x * asp, f.lm[i].y]));
+  let b = t.map((_, i) => i).filter((i) => t[i] < -450); if (b.length <= 4) b = t.map((_, i) => i).filter((i) => t[i] < t[0] + 300); if (!b.length) return null;
+  const avg = (p, i, j) => p[i].map((v, k) => (v + p[j][k]) / 2), size = (p) => { const h = avg(p, 0, 4), s = avg(p, 7, 8); return Math.hypot(...s.map((v, k) => v - h[k])); };
+  const yaw = Math.atan2(med(b.map((i) => P[i][0][2] - P[i][4][2])), -med(b.map((i) => P[i][0][0] - P[i][4][0]))), c = Math.cos(yaw), s = Math.sin(yaw), T = med(b.map((i) => size(P[i]))) + 1e-6, T2 = med(b.map((i) => size(L[i]))) + 1e-6, H0 = [0, 1].map((k) => med(b.map((i) => avg(L[i], 0, 4)[k])));
+  const rows = P.map((p, i) => { const h = avg(p, 0, 4), q = p.map((v) => { const [x, y, z] = v.map((n, k) => (n - h[k]) / T); return [x * c + z * s, y, z * c - x * s]; }), l = L[i], g = avg(l, 0, 4), at = (n) => l[n].map((v, k) => (v - g[k]) / T2); return [...[1, 2, 3, 5, 6].flatMap((n) => q[n]), ...[0, 1, 2].map((k) => (q[7][k] + q[8][k] + q[9][k]) / 3), ...[1, 2, 3, 6].flatMap(at), ...g.map((v, k) => (v - H0[k]) / T2)]; });
+  const x = LT.flatMap((at) => { let j = t.findIndex((v) => v >= at); if (j < 0) return rows.at(-1); if (!j) return rows[0]; const a = (at - t[j - 1]) / (t[j] - t[j - 1] || 1); return rows[j].map((v, k) => rows[j - 1][k] * (1 - a) + v * a); });
+  const [h, , a] = LEG[side], sc = F.filter((f) => f.t > -450 && f.t < 350).map((f) => (Math.hypot(f.w[a].x - f.w[h].x, f.w[a].z - f.w[h].z) - (f.w[a].y - f.w[h].y)) / (Math.hypot(...torso(f.w)) || 1));
+  return { x: [...x, s, c], yaw: (yaw * 180) / Math.PI, send: Math.max(...sc.map((_, i) => Math.min(...sc.slice(Math.max(0, i - 1), i + 2)))) }; // send = כמה כף הרגל נשלחה קדימה ולמעלה, הרגע הכי חזק ב-3 פריימים
+}
+export function legProb(nets, x) { // [אחר, ברך, טיפ]
+  const A = nets.map((n) => { const v = x.map((q, i) => (q - n.mu[i]) / n.sd[i]), h = n.a.map((w, k) => Math.max(0, w.reduce((s, q, i) => s + q * v[i], n.ab[k]))), z = n.b.map((w, k) => w.reduce((s, q, i) => s + q * h[i], n.bb[k])), m = Math.max(...z), e = z.map((q) => Math.exp(q - m)), S = e.reduce((p, q) => p + q); return e.map((q) => q / S); });
+  return A[0].map((_, k) => A.reduce((s, p) => s + p[k], 0) / A.length);
+}
+export const legKind = ([o, k, p], yaw, send) => (p > o && p > k ? (Math.abs(yaw) >= 30 && send < 0.9 && p < 0.95 ? null : "teep") : k > o ? "knee" : null); // מהצד רואים אם כף הרגל נשלחה: הטעיה והגנה ברגל לא נספרות כטיפ. מול המצלמה זה לא נמדד. בסאק הרגל נעצרת כפופה ולא נשלחת, אז ביטחון גבוה מספיק
+export class Legs { // { t, side, kind: "knee" | "teep" | null, p } כ-0.35 שנ' אחרי השיא. null = הרמת רגל שהיא לא מכה
+  constructor(nets, asp = 9 / 16) { this.n = nets; this.asp = asp; this.find = new LegLifts(); this.F = []; this.q = []; }
+  get w() { const [L, R] = this.find.w; return { L: L[1], R: R[1] }; }
+  reset() { this.find.reset(); this.F = []; this.q = []; }
+  update(w, lm, now) {
+    if (this.F.length && now - this.F.at(-1).t > 500) this.reset(); this.F.push({ t: now, w, lm }); while (this.F[0].t < now - 2600) this.F.shift();
+    const e = this.find.update(w, now, (i) => (lm[i].visibility ?? 1) >= 0.4); if (e) this.q.push(e);
+    if (!this.q.length || now - this.q[0].t < TAIL) return null;
+    const c = this.q.shift(), F = this.F.filter((f) => f.t > c.t - 1500).map((f) => ({ ...f, t: f.t - c.t })), f = F.length > 11 && legFeat(F, c.side, this.asp); if (!f) return { ...c, kind: null };
+    const p = legProb(this.n, f.x); return { ...c, kind: legKind(p, f.yaw, f.send), p, send: f.send, yaw: f.yaw };
+  }
+}

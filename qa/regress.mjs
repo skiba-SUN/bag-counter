@@ -1,7 +1,7 @@
 // מבחן קבוע לתיקונים (עדן 25.12: "כשאנחנו מתקנים משהו, שיישמר לכל המערכות, לכל העמידות ולכל האנשים").
 // כל באג שתוקן = שורה כאן, עם מספר המכות האמיתי מהסרטון. כל שורה נבדקת פעמיים: כמו שצולמה, ובתמונת ראי (העמידה והיד ההפוכות).
 // node qa/regress.mjs <תיקיית נתונים>   · ירוק חובה לפני פרסום
-import fs from "fs"; import { MotionNet } from "../tcn.js"; import { TCN } from "../tcn_net.js"; import { rawFrames } from "../feedback.js";
+import fs from "fs"; import { MotionNet } from "../tcn.js"; import { TCN } from "../tcn_net.js"; import { rawFrames } from "../feedback.js"; import { Legs } from "../knee.js"; import { LEGNET } from "../leg_net.js";
 const dir = process.argv[2], PAIR = [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], ...Array.from({ length: 11 }, (_, i) => [11 + 2 * i, 12 + 2 * i])], MIR = [...Array(33).keys()]; for (const [a, b] of PAIR) { MIR[a] = b; MIR[b] = a; }
 const mirror = (f) => ({ t: f.t, w: MIR.map((i) => ({ ...f.w[i], x: -f.w[i].x })), lm: MIR.map((i) => ({ ...f.lm[i], x: 1 - f.lm[i].x })) });
 const CASES = [ // [מה תוקן, קובץ, יד 15 שמאל/16 ימין, סוג, משנייה, עד שנייה, מינימום, מקסימום]
@@ -36,4 +36,14 @@ let bad = 0;
 const cache = {}, frames = (f) => (cache[f] ||= rawFrames(JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")).raw, "OE"));
 const count = (F, arm, kind, a, b) => { const N = new MotionNet(TCN, arm), r = []; for (const x of F) r.push(...N.push(x.w, x.lm, x.t)); return r.filter((h) => h.kind === kind && h.t >= a * 1000 && h.t <= b * 1000).length; };
 for (const [name, f, arm, kind, a, b, lo, hi] of CASES) { const F = frames(f), n = count(F, arm, kind, a, b), m = count(F.map(mirror), arm === 15 ? 16 : 15, kind, a, b), ok = n >= lo && n <= hi && m === n; if (!ok) bad++; console.log(ok ? "✅" : "❌", name, "·", `ספרתי ${n}, בראי ${m}, צריך ${lo === hi ? lo : lo + "-" + hi}`); }
+// רגליים (7.4): [מה תוקן, קובץ, סוג, משנייה, עד שנייה, כמה]. גם כאן פעם כמו שצולם ופעם בראי
+const LEGS = [
+  ["ברך קדמית מול המצלמה לא נפסלת כהגנה", "guided3_knee_combo_c_data_12-26_230313.json", "knee", 0, 999, 18], ["ברך אחרי אגרופים", "guided2_knee_combo_b_data_12-26_230124.json", "knee", 0, 94, 14],
+  ["טיפ תאילנדי מ-4 זוויות, פעם אחת כל אחד", "guided1_teep_data_12-26_191133.json", "teep", 0, 999, 33], ["טיפ בתוך קומבינציה", "guided2_teep_combo_a_data_12-26_191252.json", "teep", 0, 999, 10],
+  ["הטעיה, הגנה וצעד הם לא טיפ", "guided4_teep_like_data_12-26_191701.json", "teep", 0, 999, 0], ["בסט ברכיים אין טיפים", "guided1_rknee_data_12-26_85545.json", "teep", 0, 999, 0], ["טיפ על סאק אמיתי", "jab_data_12-21_1014.json", "teep", 0, 999, 8],
+];
+for (const [name, f, kind, a, b, want] of LEGS) {
+  const d = JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")), F = rawFrames(d.raw, /_12-21_/.test(f) ? "OE" : "OEGLCF"), run = (F) => { const L = new Legs(LEGNET, d.video.w / d.video.h); return F.map((x) => L.update(x.w, x.lm, x.t)).filter((e) => e?.kind === kind && e.t >= a * 1000 && e.t <= b * 1000).length; };
+  const n = run(F), m = run(F.map(mirror)), ok = n === want && m === want; if (!ok) bad++; console.log(ok ? "✅" : "❌", name, "·", `ספרתי ${n}, בראי ${m}, צריך ${want}`);
+}
 console.log(bad ? `❌ ${bad} נכשלו` : "✅ כל התיקונים מחזיקים, בשתי העמידות"); process.exit(bad ? 1 : 0);
