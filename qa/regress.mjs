@@ -23,9 +23,16 @@ const CASES = [ // [מה תוקן, קובץ, יד 15 שמאל/16 ימין, סו�
   ["קומבינציה חופשית: ג'ב-אפרקט שמאל, 3 זוויות", "guided1_free_data_12-25_221018.json", 15, "upper", 35, 70, 3, 3],
   ["קומבינציה חופשית: 3 הוקים ימין", "guided1_free_data_12-25_221018.json", 16, "hook", 143, 175, 3, 3],
   ["עמידה שמאלית מול המצלמה: 9 הוקים ביד הקדמית (ימין)", "guided1_free_data_12-25_231639.json", 16, "hook", 27, 200, 9, 10],
+  ["קרוס שמתחיל כמו הוק נקרא קרוס (7.2), 3 בתרגול עם ברכיים", "guided1_free_data_12-26_94919.json", 16, "straight", 75, 115, 3, 3],
+  ["יד שנמשכת עם הברך היא לא אפרקט (7.2)", "guided1_free_data_12-26_94919.json", 16, "upper", 200, 206, 1, 1],
   ["אדם אחר (אולגה): 38 ג'בים", "jab_data_12-21_1026.json", 15, "straight", 0, 999, 37, 40],
 ];
-let bad = 0; const cache = {}, frames = (f) => (cache[f] ||= rawFrames(JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")).raw, "OE"));
+let bad = 0;
+{ // שתי מכות מהירות באותה יד, 0.36-0.46 שנ' ביניהן, כשהזיהוי לא יורד לגמרי באמצע: שתיהן נספרות, כל אחת בסוג שלה (7.2)
+  const go = (gap, k1, k2) => { const N = new MotionNet(TCN, 15), out = [], g = (t, c) => 0.95 * Math.exp(-((t - c) ** 2) / (2 * 95 ** 2)); N.V = [[0, 1]]; for (let t = 0; t < 2400; t += 1000 / 30) { const p = [0, 0, 0, 0]; p[k1] += g(t, 1000); p[k2] += g(t, 1000 + gap); N.V.push([t, 1]); N.P.push({ t, p }); if (N.P.length > 24) N.P.shift(); const h = N.peak(); if (h) out.push(h.kind[0]); } return out.join(""); };
+  const nm = "?shu", r = [360, 400, 460].flatMap((gap) => [[1, 2], [3, 2], [2, 3], [2, 1]].map(([a, b]) => [gap, nm[a] + nm[b], go(gap, a, b)])).filter(([, w, g]) => w !== g); if (r.length) bad++; console.log(r.length ? "❌" : "✅", "שתי מכות מהירות באותה יד, סוג שונה", r.map((x) => x.join(":")).join(" "));
+}
+const cache = {}, frames = (f) => (cache[f] ||= rawFrames(JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")).raw, "OE"));
 const count = (F, arm, kind, a, b) => { const N = new MotionNet(TCN, arm), r = []; for (const x of F) r.push(...N.push(x.w, x.lm, x.t)); return r.filter((h) => h.kind === kind && h.t >= a * 1000 && h.t <= b * 1000).length; };
 for (const [name, f, arm, kind, a, b, lo, hi] of CASES) { const F = frames(f), n = count(F, arm, kind, a, b), m = count(F.map(mirror), arm === 15 ? 16 : 15, kind, a, b), ok = n >= lo && n <= hi && m === n; if (!ok) bad++; console.log(ok ? "✅" : "❌", name, "·", `ספרתי ${n}, בראי ${m}, צריך ${lo === hi ? lo : lo + "-" + hi}`); }
 console.log(bad ? `❌ ${bad} נכשלו` : "✅ כל התיקונים מחזיקים, בשתי העמידות"); process.exit(bad ? 1 : 0);
