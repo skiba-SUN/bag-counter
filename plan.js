@@ -8,10 +8,11 @@ export const READY = [
   { id: "r2", name: "עבודה על היד הקדמית", steps: [{ ks: ["jab"], n: 40, rest: 30 }, { ks: ["lhook"], n: 20, rest: 30 }, { ks: ["cross"], n: 10, rest: 30 }, { ks: ["jab", "cross"], n: 30, rest: 0 }] },
   { id: "r3", name: "קומבינציות", steps: [{ ks: ["jab", "cross"], n: 10, rest: 30 }, { ks: ["jab", "cross", "lhook"], n: 10, rest: 30 }, { ks: ["jab", "cross", "lhook", "rupper"], n: 10, rest: 0 }] },
   { id: "r5", name: "ידיים וברכיים", steps: [{ ks: ["jab", "cross"], n: 10, rest: 30 }, { ks: ["rknee"], n: 10, rest: 30 }, { ks: ["lknee"], n: 10, rest: 30 }, { ks: ["jab", "cross", "rknee"], n: 10, rest: 0 }] },
+  { id: "r6", name: "אגרופים וטיפים, באוויר", steps: [{ ks: ["lteep"], n: 10, rest: 30 }, { ks: ["rteep"], n: 10, rest: 30 }, { ks: ["jab", "cross", "rteep"], n: 10, rest: 0 }] },
   { id: "r4", name: "שלושה סיבובים", steps: [{ ks: [], sec: 180, rest: 60 }, { ks: [], sec: 180, rest: 60 }, { ks: [], sec: 180, rest: 0 }] },
 ];
 export const PLAN_TEXT = { p_rest: "מנוחה. הבא בתור", p_ready: "המנוחה נגמרה. תרים גארד", p_plan_end: "סיימת את האימון. כל הכבוד", p_nag: "אני עדיין מחכה. תמשיך כשנוח לך", h_miss: "פספסתי כמה מכות", h_hidden: "אחת הידיים מוסתרת לי", p_first: "מתחילים עם", p_open: "סיבוב חופשי", p_ten: "עשר שניות אחרונות", t30: "חצי דקה", t60: "דקה", t120: "שתי דקות", t180: "שלוש דקות" };
-const ALL = ["jab", "cross", "lhook", "rhook", "lupper", "rupper", "lknee", "rknee"];
+const ALL = ["jab", "cross", "lhook", "rhook", "lupper", "rupper", "lknee", "rknee", "lteep", "rteep"];
 const okStep = (s) => Array.isArray(s?.ks) && s.ks.length <= MAX && s.ks.every((k) => ALL.includes(k)) && (s.sec ? SECS.includes(s.sec) : s.ks.length > 0 && s.n >= 1 && s.n <= 200);
 export function plans() { try { return JSON.parse(localStorage.getItem(KEY) || "[]").filter((p) => p.steps?.length && p.steps.every(okStep)); } catch { return []; } }
 const store = (l) => localStorage.setItem(KEY, JSON.stringify(l.slice(-40)));

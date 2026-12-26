@@ -5,7 +5,7 @@ const ok = (c, t) => { if (!c) bad++; console.log(c ? "✅" : "❌", t); }, has 
 ok(Object.entries(PLAN_TEXT).every(([k, t]) => has(k) && clips[k] === t), "כל המשפטים מוקלטים, מילה במילה"); ok([...Array(20)].every((_, i) => has("n" + (i + 1) * 5)), "כל המספרים 5 עד 100 מוקלטים");
 const base = Array(33).fill(0).map(() => ({ x: 0, y: 0, z: 0 }));
 Object.assign(base, { 11: { x: .18, y: -.5, z: 0 }, 12: { x: -.18, y: -.5, z: 0 }, 13: { x: .2, y: -.25, z: -.05 }, 14: { x: -.2, y: -.25, z: -.05 }, 15: { x: .1, y: -.5, z: -.15 }, 16: { x: -.1, y: -.5, z: -.15 }, 23: { x: .1, y: 0, z: 0 }, 24: { x: -.1, y: 0, z: 0 } });
-const armOf = (k) => (/knee/.test(k) ? LEG : ARM)[["jab", "lhook", "lupper", "lknee"].includes(k) ? "L" : "R"];
+const armOf = (k) => (/knee|teep/.test(k) ? LEG : ARM)[["jab", "lhook", "lupper", "lknee", "lteep"].includes(k) ? "L" : "R"];
 function run(part, { gapAt = -1, gap = 0, blind = () => false, pauseAt = -1, hide = false, as = (k) => k } = {}) {
   const said = [], L = { bell: 0, idle: 0, missed: 0, other: 0, ok: 0, mid: 0 }; let now = 0, q = [], next = 0, thrown = 0, paused = false;
   const g = new PlanRun(part, armOf, { say: (k) => { said.push(k); return 900; }, cue: (k) => { said.push("cue:" + k); return 700; }, seen: (o) => L[o ? "ok" : "mid"]++, bell: () => L.bell++, idle: () => { L.idle++; }, other: () => L.other++, missed: () => L.missed++ });
