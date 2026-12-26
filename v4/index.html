@@ -177,6 +177,28 @@
   #hud .menu button{border:14px solid transparent;border-image:var(--p0) 64 fill/14px stretch;border-radius:0;background:none}
   @media (max-height:640px){#vMain #hello{font-size:26px} #vMain #start{min-height:66px}}
   @media (prefers-reduced-motion:reduce){.fire{animation:none}}
+  /* 5.2 (עדן 26.12): כל המסכים באותה שפה. שכבה אחת מעל הכל: רשת נקודות, קווי מדידה, זוהר במילה, חלון מצלמה עם פינות */
+  :root{--grid:radial-gradient(circle,#4AAAE13d 1px,#0000 1.4px) 0 0/16px 16px,linear-gradient(#4AAAE11f,#4AAAE11f) 50% 0/1px 100% no-repeat,radial-gradient(120% 90% at 50% 0,#4AAAE140,#0000 70%),#000}
+  #hud .top{background:var(--grid)} /* 26.12: פס אור שרץ בפס העליון הוריד את הזיהוי מ-20 ל-16 תמונות בשנייה, והוסר. בזמן ספירה לא מוסיפים אנימציה ב-CSS בלי למדוד (qa) */
+  #hud .words b{text-shadow:0 0 .22em #4AAAE1b0,0 0 .05em #4AAAE1} #hud.hit .words b{animation:lock .42s} @keyframes lock{0%{transform:scale(1.07);filter:brightness(1.8)}100%{transform:none;filter:none}}
+  [data-screen="1"] .hit .words,#hud .words .on{color:#fff} [data-screen="2"] #hud.hit .top{background:linear-gradient(#4AAAE1c9,#4AAAE157),#000;color:#fff} [data-screen="2"] #hud.multi.hit .top{background:var(--grid)} #run #hud.good .top{background:linear-gradient(#4AAAE1c9,#4AAAE157),#000;color:#fff} #run #hud.bad .top{background:linear-gradient(#E0342B,#E0342B8c),#000}
+  #hud .prog{position:absolute;left:34px;right:34px;bottom:9px;height:calc(var(--u)*7);background:repeating-linear-gradient(90deg,#4AAAE13d 0 calc(5% - 3px),#0000 0 5%);z-index:1} #hud .prog i{position:absolute;inset:0 0 0 auto;background:repeating-linear-gradient(90deg,#ECE8E0 0 calc(5% - 3px),#0000 0 5%);background-size:calc(100vw - 68px) 100%;background-position:right;filter:drop-shadow(0 0 5px #4AAAE1);transition:width .25s}
+  [data-screen="2"] #hud .side,[data-screen="2"] #hud .info{bottom:calc(var(--u)*22)} [data-screen="2"] #hud .top .info.long{bottom:calc(var(--u)*24)} [data-screen="2"] #hud.multi .words{bottom:calc(var(--u)*66)}
+  #hud .vp{position:absolute;pointer-events:none;box-shadow:inset 0 0 calc(var(--u)*60) #000c} [data-screen="1"] #hud .vp{left:0;right:0;top:calc(var(--u)*168 + env(safe-area-inset-top));bottom:calc(var(--u)*92 + env(safe-area-inset-bottom))} [data-screen="2"] #hud .vp{right:0;bottom:0;height:60%;width:var(--cw)}
+  #hud .vp i{position:absolute;width:calc(var(--u)*30);height:calc(var(--u)*30);border:solid var(--acc);border-width:2px 2px 0 0;filter:drop-shadow(0 0 5px #4AAAE1)} #hud .vp i:nth-child(1){display:none} #hud .vp i:nth-child(2){top:10px;left:10px;transform:scaleX(-1)} #hud .vp i:nth-child(3){bottom:10px;right:10px;transform:scaleY(-1)} #hud .vp i:nth-child(4){bottom:10px;left:10px;transform:scale(-1)} #hud.hit .vp i{border-color:var(--red);filter:drop-shadow(0 0 8px #E0342B)}
+  [data-screen="1"] #hud .chin{background:var(--grid)} #hud .meter{background:repeating-linear-gradient(90deg,#4AAAE140 0 calc(5% - 3px),#0000 0 5%);clip-path:none} #hud .meter i{-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),#0000 0 5%) right/calc(100vw - var(--u)*116) 100%;mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),#0000 0 5%) right/calc(100vw - var(--u)*116) 100%}
+  #hud .cd span{position:relative} .rings{position:absolute;left:50%;top:50%;width:min(88vw,70vh);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:repeating-conic-gradient(#4AAAE1 0 1deg,#0000 0 6deg);-webkit-mask:radial-gradient(closest-side,#0000 91%,#000 92%);mask:radial-gradient(closest-side,#0000 91%,#000 92%);animation:turn 14s linear infinite} .rings:after{content:none} @keyframes turn{to{rotate:360deg}}
+  #hud .cd:after,#pauseBox:after,#hud .menu:after{content:"";position:absolute;left:50%;top:50%;width:min(74vw,58vh);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;background:conic-gradient(#4AAAE1 0 70deg,#0000 0 120deg,#ECE8E0 0 150deg,#0000 0 240deg,#4AAAE1 0 300deg,#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 97.5%,#000 98%);mask:radial-gradient(closest-side,#0000 97.5%,#000 98%);animation:turn 6s linear infinite reverse;z-index:-1}
+  #pauseBox{background:var(--grid);isolation:isolate} #pauseBox:after,#hud .menu:after{width:min(150vw,95vh);opacity:.35;animation-duration:40s} #hud .menu{background:var(--grid);isolation:isolate} #pauseBox h2,#hud .menu h2{text-shadow:0 0 .3em #4AAAE1}
+  #hud .top{z-index:1} [data-screen="1"] #hud:not(.multi):not(.timed) .cnt b{font-size:calc(var(--u)*92)} #done h1{font-size:34px} #same{border-image-source:var(--p1)!important} #pauseBox .go{border-image-source:var(--p2)!important} [data-screen="1"] #hud:not(.multi) .info{top:calc(env(safe-area-inset-top) + var(--u)*114)}
+  #skip{border:14px solid transparent;border-image:var(--p2) 64 fill/14px stretch;border-radius:0;background:none;color:#fff;padding:0}
+  #vid.holo{filter:grayscale(1) sepia(1) hue-rotate(163deg) saturate(1.9) contrast(1.15) brightness(.92)}
+  /* שאר המסכים: שדות, כרטיסים, סיום, הרשמה */
+  #done .card,#stats .card,#notes .card,#join .card,#join .sum,#upStatus,.view .card.parent{border:14px solid transparent;border-image:var(--p0) 64 fill/14px stretch;border-radius:0;background:none;padding:4px 6px}
+  .fld input,.fld textarea,.card textarea,select{border:14px solid transparent!important;border-image:var(--p0) 64 fill/14px stretch!important;border-radius:0!important;background:none!important;padding:0 4px!important;min-height:58px} .fld input:focus,.card textarea:focus{outline:none;border-image-source:var(--p1)!important} .fld input[aria-invalid=true]{border-image-source:var(--p5)!important}
+  #cardBox{background:none} #cardImg{border:0;border-radius:0;clip-path:polygon(0 18px,18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);filter:drop-shadow(0 0 1px #4AAAE1) drop-shadow(0 0 14px #4AAAE159)} .shots button,.shots label{border-radius:0;clip-path:polygon(0 9px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)} #playback{border:0!important;border-radius:0!important;outline:1px solid #4AAAE159}
+  #done h1,#join h1,#notes h1,#stats h1,#plan h1,.view>h1{text-shadow:0 0 14px #4AAAE18c,0 0 6px #000,0 0 3px #000} #done .note,#done #doneFb,#join p,#join li,#join small,#join label,#notes .note{text-shadow:0 0 6px #000,0 0 6px #000,0 0 3px #000}
+  @media (prefers-reduced-motion:reduce){.rings,#hud .cd:after,#pauseBox:after,#hud .menu:after{animation:none}}
 </style>
 </head>
 <body>
@@ -427,10 +449,11 @@
 <canvas id="rc"></canvas>
 
 <script type="module">
-const VER = 7.4, APP = "בודקים 5.1"; // VER = מנוע הזיהוי
+const VER = 7.4, APP = "בודקים 5.2"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate, wake as wakeFx, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
+import { BodyLayer } from "./body.js"; // שכבת האור על הגוף
 import { FloorLayer, drawFloor } from "./floor.js"; // הרצפה: כיוון, פיסוק, היד השנייה
 import { drawCard, toBW, makeCutter, score, scoreText, fastest, blobOf, loadAssets } from "./card.js";
 const ERRS = []; // תקלות שקרו, נשמרות עם כל סט: ככה אפשר לתקן באנדרואיד בלי שהטלפון אצלנו
@@ -592,7 +615,7 @@ async function getLandmarker() {
 }
 
 // ---------- אימון ----------
-const video = $("vid"), cv = $("cv"), ctx = cv.getContext("2d"), fl = $("fl"), fctx = fl.getContext("2d"), floor = new FloorLayer(); // fl: הרצפה והמידע, ברזולוציה של המסך ולא של המצלמה
+const video = $("vid"), cv = $("cv"), ctx = cv.getContext("2d"), fl = $("fl"), fctx = fl.getContext("2d"), floor = new FloorLayer(), bodyL = new BodyLayer(); // fl: הרצפה והמידע, ברזולוציה של המסך ולא של המצלמה
 let stream = null, rec = null, recMime = "", wake = null;
 let R = null; // מצב הסשן
 initHud($("run"));
@@ -663,7 +686,7 @@ async function start(coach = false) { if (needsParent()) return $("parent").scro
   R = setState(null, !!G); R.guide = G;
   if (listening() && !recog) startVoiceCmds(); // ההאזנה נסגרה בזמן הטעינה
   if (coach === true) R.coach = newCoach(); // 4.6: מאמן קורא מכות
-  show("run"); resetHud(S.screen); floor.reset(); viewAt = 0; $("vid").classList.toggle("mir", S.cam === "user");
+  show("run"); resetHud(S.screen); floor.reset(); bodyL.reset(); viewAt = 0; $("vid").classList.toggle("mir", S.cam === "user"); $("vid").classList.toggle("holo", S.floor !== "off");
   requestAnimationFrame(loop);
 }
 
@@ -679,7 +702,7 @@ function setState(prev, guided = false) { // guided: סט מודרך, תמיד �
 }
 
 // טלפון שלא מספיק: פחות מ-24 תמונות בשנייה. אז הסרטון מצויר בכל תמונה שנייה, וצילומי הסנטר והכרטיס דלילים יותר. הזיהוי קודם
-function slow() { const q = R.fps || []; if (q.length < 20) return !!R.slow; const f = ((q.length - 1) * 1000) / (q.at(-1) - q[0]); return (R.slow = R.slow ? f < 30 : f < 24); }
+function slow() { const q = R.fps || []; if (q.length < 20) return !!R.slow; const f = ((q.length - 1) * 1000) / (q.at(-1) - q[0]); return (R.slow = R.slow ? f < 30 : f < 27); }
 function startRecording() {
   const k = Math.min(1, 540 / Math.min(cv.width, cv.height)); rc.width = Math.round((cv.width * k) / 2) * 2; rc.height = Math.round((cv.height * k) / 2) * 2; R.recN = 0; drawClean(); const cs = rc.captureStream(30);
   stream.getAudioTracks().forEach((t) => cs.addTrack(t));
@@ -854,13 +877,15 @@ function step(res, now) {
   logRaw(t.same ? lm : null, world, now); // רק מה שנחשב: מישהו אחר לא נכנס לקובץ הנתונים
   R.bodyOk = b.ok; onFloor(() => floor.see(t.same ? world : null, lm, now, 1));
   if (R.trk.foreignSince !== null && now - R.trk.foreignSince > 500) npWant = 2; // פריים חשוד בודד לא מספיק: שניים מאטים את הזיהוי
+  // 26.12: סטים של עדן לבד רצו בקצב חצי (15 במקום 32), כי פריים אחד עם "אדם שני" מדומה השאיר את החיפוש על שניים עד סוף הסט. עכשיו צריך שהוא יופיע בחלק גדול מהזמן, ואם נעלם חוזרים לאחד ברגע שקט
+  if (npNow > 1) { R.two = (R.two ?? 0) * 0.94 + (R.trk.cands.filter((c) => c.core).length > 1 ? 0.06 : 0); R.solo = R.two > 0.1 ? 0 : R.solo || now; if (!NP_FIXED && npWant === 2 && R.phase !== "frame" && R.solo && now - R.solo > 6000 && (R.downs || 0) < 3 && (R.phase !== "go" || (R.coach ? !R.coach.cur : R.guide ? !R.guide.run.cur : false))) { npWant = 1; R.solo = 0; R.downs = (R.downs || 0) + 1; if (R.coach) R.coach.nextAt = Math.max(R.coach.nextAt, now + 1300); } } else R.solo = 0;
 
   if (lm && world && t.same && b.core && R.phase !== "frame" && R.phase !== "menu" && (R.phase !== "guard" || R.guardSince) && !(R.torso0 && b.torso > 1.3 * R.torso0)) { /* קרוב לטלפון מצלמים אותו מלמטה, והראש נראה מורם */ R.gauge.update(world, lm, now, cv.width, cv.height); if (!R.menu && (R.phase === "go" || R.phase === "finished")) chinShot(lm, b, now); if (R.foot.update(lm, world, now)) R.footWarned = true; } else R.gauge.up = null;
   // הרשת רואה כל פריים שבו רואים את אותו אדם, לשתי הידיים. R.hits = מכות שזוהו בשנייה האחרונה ועוד לא נלקחו
   R.hits = (R.hits || []).filter((h) => now - h.t < 1200);
   if (lm && world && t.same && b.core && (R.knn || R.guide || R.coach) && !(R.restUntil && now < R.restUntil)) for (const id of [15, 16]) { const got = R.nets[id].push(world, lm, now), e = R.snaps[id].push(world, lm, now, R.nets[id].P); if (e && wantsArm(id, now)) { R.snapAt[id] = now; hitSnd(); (R.snapLog ||= []).push([Math.round(now - R.tC), id]); } for (const h of got) {
     if (h.t - 330 > R.snapAt[id] && wants(netStrike(id, h.kind), now)) { R.snapAt[id] = now; hitSnd(); } // לא נשמע מוקדם: נשמע עכשיו
-    const k = netStrike(id, h.kind); if (R.phase === "go") { keepShot(h.t, h.p); if (h.p >= 0.6) (R.vq ||= []).push({ t: Math.round(h.t - R.tC), arm: id, k, due: h.t + 950 }); if (!R.coach && !R.guide && k !== S.strike) hudNote("זיהיתי: " + KIND[k]); } R.hits.push({ arm: id, t: h.t, k, sc: h.p }); onFloor(() => floor.punch(id, h.t, now)); if (R.phase === "go" || R.phase === "finished") R.netAll.push([Math.round(h.t - R.tC), id, h.kind, +h.p.toFixed(2)]);
+    const k = netStrike(id, h.kind); if (R.phase === "go") { keepShot(h.t, h.p); if (h.p >= 0.6) (R.vq ||= []).push({ t: Math.round(h.t - R.tC), arm: id, k, due: h.t + 950 }); if (!R.coach && !R.guide && k !== S.strike) hudNote("זיהיתי: " + KIND[k]); } R.hits.push({ arm: id, t: h.t, k, sc: h.p }); onFloor(() => { floor.punch(id, h.t, now); if (wants(k, now)) bodyL.hit(id, now, KIND[k], floor.spot?.slice(1)); else floor.hitAt = -1e9; floor.spot = null; }); /* אדום רק למכה שביקשנו: שני שמות על המסך בלבלו */ if (R.phase === "go" || R.phase === "finished") R.netAll.push([Math.round(h.t - R.tC), id, h.kind, +h.p.toFixed(2)]);
   } }
   if (R.phase === "go" && lm && world && t.same && b.core && (!R.guide || R.guide.plan)) kneeStep(lm, world, now);
   if (R.phase === "go" && R.vq?.length) liveSpeed(now);
@@ -875,7 +900,7 @@ function step(res, now) {
       setStatus(b.ok ? "✓ כל הגוף בפריים" : "✓ פלג הגוף העליון בפריים", "ok");
       if (!R.okSince) R.okSince = now;
       if (now - R.okSince > 1200) {
-        if (!R.trk.multi && !NP_FIXED) npWant = 1; R.phase = "guard"; R.guardSince = 0; R.lastNag = now; R.trk.lockOn(b);
+        if (!((R.two || 0) > 0.35) && !NP_FIXED) npWant = 1; R.phase = "guard"; R.guardSince = 0; R.lastNag = now; R.trk.lockOn(b);
         if (b.ok) speak("see_ok", T("מצוין. תרים גארד", "great. hands up"));
         else speak("upper_only", T("לא רואה את הרגליים, אז אספור לפי פלג הגוף העליון. תרים גארד", "no legs, counting upper body. hands up"));
       }
@@ -1012,7 +1037,7 @@ function kneeStep(lm, world, now) {
   L.find.w.forEach(([s, w], i) => { const m = w.min, foot = i > 1; if (!m) return void (R.kneeSnd[i] = false); if (!R.kneeSnd[i] && m.t < now && m.low < (foot ? 0.62 : 0.32)) { R.kneeSnd[i] = true; if (wants(kn(s, foot ? "teep" : "knee"), now)) snd(); } });
   if (!e) return; R.kneeLog.push([Math.round(e.t - R.tC), e.side, e.kind || "check", e.p?.map((x) => +x.toFixed(2)), e.send && +e.send.toFixed(2)]); if (!e.kind) return; // הגנה ברגל או הטעיה
   const k = kn(e.side, e.kind); if (e.t - 500 > (R.kneeAt ?? -1e9) && wants(k, now)) snd();
-  R.hits.push({ arm: LEG[e.side][2], t: e.t, k, sc: 1 }); keepShot(e.t, 0.95); if (!R.coach && !R.guide && k !== S.strike) hudNote("זיהיתי: " + KIND[k]);
+  R.hits.push({ arm: LEG[e.side][2], t: e.t, k, sc: 1 }); keepShot(e.t, 0.95); if (wants(k, now)) onFloor(() => { bodyL.hit(LEG[e.side][2], now, KIND[k]); floor.hitAt = now; floor.low = null; floor.spot = null; }); if (!R.coach && !R.guide && k !== S.strike) hudNote("זיהיתי: " + KIND[k]);
 }
 // הצליל המוקדם לא מחכה לדעת איזו מכה זו, רק שהיד הנכונה יצאה. כך גם בקומבינציה הוא יושב על הפגיעה
 const armOfK = (k) => ARM[(STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R"][2], wantsArm = (id, now) => ALL.some((k) => armOfK(k) === id && wants(k, now));
@@ -1029,7 +1054,7 @@ function wants(k, now) {
 function liveSpeed(now) {
   const h = R.vq[0]; if (now < h.due) return; R.vq.shift(); (R.vh ||= []).push(h);
   if (R.raw.length >= RAW_MAX * (R.guide ? 2 : 1) || (R.guide && !R.guide.plan) || (!R.guide && !R.coach && h.k !== S.strike)) return;
-  try { const F = rawFrames(R.raw.slice(-1350)), from = F[0]?.t ?? 0, near = [...R.vh, ...R.vq].filter((x) => x.arm === h.arm && x.t > from), x = timeHits(F, near, cv.width, cv.height).find((q) => q.t === h.t); if (x?.out) { hudNote(`${(x.out / 1000).toFixed(2)} שנ׳`, 1600); (R.live ||= []).push([h.t, h.k, x.out]); } } catch (e) { console.warn("live speed", e); R.vq = []; }
+  try { const F = rawFrames(R.raw.slice(-1350)), from = F[0]?.t ?? 0, near = [...R.vh, ...R.vq].filter((x) => x.arm === h.arm && x.t > from), x = timeHits(F, near, cv.width, cv.height).find((q) => q.t === h.t); if (x?.out) { if (S.floor === "off" || R.floorBad) hudNote(`${(x.out / 1000).toFixed(2)} שנ׳`, 1600); else bodyL.speed(x.out, h.arm); (R.live ||= []).push([h.t, h.k, x.out]); } } catch (e) { console.warn("live speed", e); R.vq = []; }
 }
 const netStrike = (id, kind) => { const lead = (id === 15) === (S.stance === "orth"); return kind === "straight" ? (lead ? "jab" : "cross") : (lead ? "l" : "r") + kind; };
 const netHit = (k) => { const h = R.hits.find((x) => x.k === k && x.t > (R.t0 ?? 0) - 100 && x.t > (R.netLast ?? 0) + 280); if (h) R.netLast = h.t; return h; };
@@ -1052,7 +1077,8 @@ function draw(now) {
   ctx.clearRect(0, 0, W, H); // המצלמה עצמה מוצגת בנגן שמתחת. כאן רק השלד: פחות ציור = יותר פריימים לזיהוי
   const X = (x) => (mir ? 1 - x : x) * W;
   const lm = R.same ? R.lm : null;
-  if (lm) {
+  const layer = S.floor !== "off" && !R.floorBad; // שכבת האור מחליפה את השלד. כבויה או נתקעה: השלד הפשוט חוזר
+  if (lm && !layer) {
     ctx.lineWidth = Math.max(3, W / 300); ctx.lineCap = "round";
     const lead = S.stance === "orth" ? "L" : "R", leg = lead === "L" ? [23, 25, 27, 31] : [24, 26, 28, 32], ck = R.guide?.run.cur?.k; // הרגל הקדמית לפי העמידה שנבחרה
     const act = ck ? (isLeg(ck) ? LEG : ARM)[(STRIKES[ck] === "lead") === (lead === "L") ? "L" : "R"] : R.arm; // בסט מודרך: היד של המכה שנקראה עכשיו
@@ -1064,7 +1090,7 @@ function draw(now) {
       ctx.beginPath(); ctx.moveTo(X(lm[a].x), lm[a].y * H); ctx.lineTo(X(lm[b].x), lm[b].y * H); ctx.stroke();
     }
   }
-  if (lm && R.phase !== "frame" && R.gauge.up != null) { // קו מהאוזניים דרך האף (עדן 24.12): לאן האף פונה, ליריב או לתקרה
+  if (lm && !layer && R.phase !== "frame" && R.gauge.up != null) { // קו מהאוזניים דרך האף (עדן 24.12): לאן האף פונה, ליריב או לתקרה
     const ex = (X(lm[7].x) + X(lm[8].x)) / 2, ey = ((lm[7].y + lm[8].y) / 2) * H, nx = X(lm[0].x), ny = lm[0].y * H, l = Math.hypot(nx - ex, ny - ey) || 1, k = 1 + (W * 0.05) / l;
     ctx.strokeStyle = ["#4AAAE1", "#E0342B", "#E0342B"][R.gauge.lv]; ctx.lineWidth = Math.max(4, W / 220); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + (nx - ex) * k, ey + (ny - ey) * k); ctx.stroke();
   }
@@ -1173,7 +1199,7 @@ async function closeSet() {
   try { R.chinPics = worstShots(R.chinFb, R.shots).map((p) => ({ ...p, base: R.shot0?.cv })); } catch (e) { console.warn("chin pics", e); }
   R.shots = []; R.ring = []; R.pool = []; // משחרר זיכרון: נשארים רק הצילומים שנבחרו
   try { meta.chinPics = R.chinPics.map((p) => ({ k: p.k, up: p.up, lv: p.lv, ph: p.ph, img: p.cv.toDataURL("image/jpeg", 0.8), base: p.base?.toDataURL("image/jpeg", 0.8) })); } catch (e) { console.warn("chin pics", e); } // בתוך קובץ הנתונים: השרת מקבל רק mp4, webm ו-json
-  if (R.perf?.n) meta.perf = { n: R.perf.n, detMs: +(R.perf.det / R.perf.n).toFixed(1), restMs: +(R.perf.rest / R.perf.n).toFixed(1), drawMs: +(R.perf.draw / (R.perf.draws || 1)).toFixed(1), fps: Math.round((1000 * R.perf.n) / (R.perf.t1 - R.perf.t0 || 1)), screenFps: Math.round((1000 * R.perf.draws) / (R.perf.t1 - R.perf.t0 || 1)), cam: stream?.getVideoTracks()[0]?.getSettings?.().frameRate ?? null, np: npNow, slow: !!R.slow, rec: [rc.width, rc.height], floorMs: R.perf.floor ? +(R.perf.floor / R.perf.n).toFixed(1) : null };
+  if (R.perf?.n) meta.perf = { n: R.perf.n, detMs: +(R.perf.det / R.perf.n).toFixed(1), restMs: +(R.perf.rest / R.perf.n).toFixed(1), drawMs: +(R.perf.draw / (R.perf.draws || 1)).toFixed(1), fps: Math.round((1000 * R.perf.n) / (R.perf.t1 - R.perf.t0 || 1)), screenFps: Math.round((1000 * R.perf.draws) / (R.perf.t1 - R.perf.t0 || 1)), cam: stream?.getVideoTracks()[0]?.getSettings?.().frameRate ?? null, np: npNow, two: +(R.two || 0).toFixed(2), slow: !!R.slow, rec: [rc.width, rc.height], floorMs: R.perf.floor ? +(R.perf.floor / R.perf.n).toFixed(1) : null };
   meta.knees = R.kneeLog; meta.snaps = R.snapLog || []; meta.hints = R.hints || []; meta.live = R.live || []; meta.music = S.music; if (R.guide?.plan) meta.plan = R.guide.plan;
   meta.net = R.netAll; // כל מה שהרשת זיהתה: [ms, יד, סוג, ביטחון]
   meta.pauses = R.pauses || []; meta.recAt = segs.map((x) => x.from); // הפסקות: [מתי, כמה זמן, למה]. הזמנים בנתונים לא כוללים אותן
@@ -1318,12 +1344,21 @@ let viewAt = 0;
 const onFloor = (f, off = false) => { if (R?.floorBad || (S.floor === "off" && !off)) return; try { f(); } catch (e) { console.warn("floor", e); if (R) R.floorBad = true; } }; // תקלה בציור אף פעם לא עוצרת את הספירה: פשוט מכבים אותו
 function paintFloor(lm, now) { // פעם בכל תמונה מהמצלמה, ובטלפון שמתקשה בציור דל יותר. הזיהוי קודם
   if (S.floor === "off") { if (fl.width > 1) fl.width = 1; return; }
-  const t0 = performance.now(), lite = slow(); if (lite && ++R.flN % 2) return; R.flN ||= 0; const k = Math.min(lite ? 1 : 2.5, devicePixelRatio || 1), w = fl.clientWidth, h = fl.clientHeight; if (!w || !h) return;
+  const t0 = performance.now(), lite = slow(); if (++R.flN % 2 && R.phase === "go") return; R.flN ||= 0; /* נמדד 26.12: ציור בכל תמונה הוריד את הזיהוי ב-38%, בכל שנייה ב-12% */ const k = Math.min(lite ? 1 : 1.75, devicePixelRatio || 1), w = fl.clientWidth, h = fl.clientHeight; if (!w || !h) return;
   const W2 = Math.round(w * k), H2 = Math.round(h * k); if (fl.width !== W2 || fl.height !== H2) { fl.width = W2; fl.height = H2; } fctx.clearRect(0, 0, W2, H2);
   // אותו חיתוך כמו של הנגן: בלוח cover עם 50% 100%, ועל התמונה מתיחה מלאה
   const cover = S.screen === "2", ar = cv.width / cv.height, s = cover ? Math.max(W2 / cv.width, H2 / cv.height) : 0, dw = cover ? cv.width * s : W2, dh = cover ? cv.height * s : H2, ox = (W2 - dw) / 2, oy = H2 - dh, mir = S.cam === "user";
-  floor.draw(fctx, lm, (x) => ox + (mir ? 1 - x : x) * dw, (y) => oy + y * dh, now, { shade: true, u: k * (cover ? 0.95 : 1.15), go: R.phase === "go", lite, mir, left: cover ? 0 : -fl.offsetLeft * k, right: cover ? W2 : ($("run").clientWidth - fl.offsetLeft) * k, bottom: cover ? H2 : Math.min(H2, ($("hud").querySelector(".chin").offsetTop - fl.offsetTop) * k) });
+  const X = (x) => ox + (mir ? 1 - x : x) * dw, Y = (y) => oy + y * dh, u = k * (cover ? 0.95 : 1.15), go = R.phase === "go", scan = R.phase === "frame", left = cover ? 0 : Math.max(0, -fl.offsetLeft * k), right = cover ? W2 : Math.min(W2, ($("run").clientWidth - fl.offsetLeft) * k), bottom = cover ? H2 : Math.min(H2, ($("hud").querySelector(".chin").offsetTop - fl.offsetTop) * k);
+  const w3 = go && missW?.world, ang = (a, b, c) => { const v = (p, q) => [p.x - q.x, p.y - q.y, p.z - q.z], m = v(w3[a], w3[b]), n = v(w3[c], w3[b]); return (Math.acos((m[0] * n[0] + m[1] * n[1] + m[2] * n[2]) / (Math.hypot(...m) * Math.hypot(...n) || 1)) * 180) / Math.PI; };
+  bodyL.back(fctx, lm, X, Y, now, { u, k, lite, scan });
+  floor.draw(fctx, lm, X, Y, now, { shade: false, u, go, lite, mir, left, right, bottom });
+  bodyL.draw(fctx, lm, X, Y, now, { u, act: actPoint(), scan, go, bad: scan && !R.bodyOk, chin: !scan && R.gauge.up != null ? R.gauge.lv : null, lite, left, right, bottom, elbow: w3 ? { 13: ang(11, 13, 15), 14: ang(12, 14, 16) } : null });
+  // הצבע ההולוגרמי (holo) הוא מסנן של הדפדפן, ובמדידה לא עלה בזיהוי
   if (R.phase === "go" && R.perf) R.perf.floor = (R.perf.floor || 0) + performance.now() - t0;
+}
+function actPoint() { // היד או הרגל של המכה שמבקשים עכשיו: היא מוארת
+  if (R.phase !== "go") return 0; const c = R.coach ? R.coach.cur : R.guide?.run.cur, hs = c?.g || c?.hits || [], k = R.coach || R.guide ? (c?.k?.length && Array.isArray(c.k) ? c.k.find((x) => !hs.some((h) => h.k === x)) : c?.combo ? c.combo[hs.length] : c?.k) : S.strike;
+  return STRIKES[k] ? (isLeg(k) ? LEG : ARM)[(STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R"][2] : 0;
 }
 function bodyView(now) { // פעם בחצי שנייה, לפי הגוף. בזמן שמתמקמים רואים את כל התמונה
   if (now - viewAt < 500 && now >= viewAt) return; viewAt = now;
@@ -1336,19 +1371,19 @@ function hudFrame(now) {
   const m = R.phase === "menu" || (R.phase === "go" && R.guide) ? R.menu : null, back = PA?.back && /^[123]$/.test(msg);
   paintMenu(m, m ? m.title || MENU_Q[m.kind] : R.phase === "closing" ? "שומר את הסט…" : "", GEST, m?.g ? Math.min(1, (now - m.gSince) / 900) : 0, pick);
   const word = (k, on) => ({ t: KIND[k], on }), sideOf = (k) => (STRAIGHT_K.has(k) ? "" : k === "rknee" ? "אחורית" : k === "lknee" ? "קדמית" : hand(k));
-  let words, side = "", n = R.count, of = `/${S.target}`, callId, timed = false;
+  let words, side = "", n = R.count, of = `/${S.target}`, callId, timed = false, frac = null;
   if (R.coach) { const c = R.coach.calls.at(-1), left = (c?.hits || []).map((h) => h.k); words = c ? c.k.map((k) => { const i = left.indexOf(k); if (i >= 0) left.splice(i, 1); return word(k, c.ok || i >= 0); }) : [{ t: "מאמן" }]; if (c?.k.length === 1) side = sideOf(c.k[0]); callId = c ? R.coach.calls.length : "מאמן/"; }
   else if (R.guide?.run.p.free) { const g = R.guide.run, t = g.st === "go" ? "צא!" : g.st === "think" ? (g.again ? "שוב" : `${g.size} מכות`) : "חופשי"; words = [{ t }]; n = g.ok; of = `/${g.n}`; callId = t + g.cid + g.n; } // קומבינציה חופשית (free.js)
   else if (R.guide?.plan) { // השלב הנוכחי: כמה נעשה בו, ובקומבינציה מה כבר נתפס
     const q = R.guide.run.view, c = q.c; let i = 0; for (const h of c?.g || []) if (h.k === q.ks[i]) i++;
     words = q.ks.length ? q.ks.map((k, j) => word(k, q.ks.length > 1 && j < i)) : [{ t: "חופשי" }]; if (q.ks.length === 1) side = sideOf(q.ks[0]); n = q.done; of = `/${q.n}`;
-    if (q.sec) { timed = true; of = `${q.done} ${q.ks.length > 1 ? "חזרות" : "מכות"}`; n = mmss(Math.max(0, Math.ceil((R.guide.run.remain(now) ?? q.wait) / 1000))); } // לפי זמן: השעון הוא המספר הגדול
+    if (q.sec) { timed = true; frac = 1 - (R.guide.run.remain(now) ?? q.wait) / (q.sec * 1000); of = `${q.done} ${q.ks.length > 1 ? "חזרות" : "מכות"}`; n = mmss(Math.max(0, Math.ceil((R.guide.run.remain(now) ?? q.wait) / 1000))); } // לפי זמן: השעון הוא המספר הגדול
     callId = R.guide.i + "/" + R.guide.run.i;
   }
   else if (R.guide) { const g = R.guide.run, k = g.cur?.k; words = [k ? word(k) : { t: guideTitle(g.p) }]; if (k) side = sideOf(k); n = g.n ?? R.count; of = g.total ? `/${g.total}` : ""; }
   else { words = [word(S.strike)]; side = sideOf(S.strike); }
   const cd = R.phase === "countdown" && now >= R.cdStart ? String(3 - Math.min(2, Math.floor((now - R.cdStart) / 1000))) : "";
-  paintHud({ msg: back ? "" : msg, bad: msgBad, words, side, n, of, callId, timed, live: R.phase === "go", cd: back ? msg : cd, foot: R.foot.wrong && R.phase === "go", chin: { seen: R.gauge.up != null, up: R.gauge.up ?? 0, lv: R.gauge.lv } });
+  paintHud({ frac: frac ?? (/^\/\d+$/.test(of) ? n / +of.slice(1) : null), msg: back ? "" : msg, bad: msgBad, words, side, n, of, callId, timed, live: R.phase === "go", cd: back ? msg : cd, foot: R.foot.wrong && R.phase === "go", chin: { seen: R.gauge.up != null, up: R.gauge.up ?? 0, lv: R.gauge.lv } });
 }
 // ---------- מאמן קורא מכות (עדן 23.12.2026) ----------
 // האפליקציה קוראת מכה באוזניות, ובודקת אם המונה של אותה מכה זיהה אותה בחלון הזמן. כל ששת המונים רצים במקביל (שתי הידיים).
@@ -1617,7 +1652,7 @@ const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
   const b = $("refresh"); b.disabled = true; verMsg("בודק…");
   try {
-    const v = await liveVer(), files = ["index.html", "fx.js", "sky.js", "floor.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
+    const v = await liveVer(), files = ["index.html", "fx.js", "sky.js", "floor.js", "body.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
     const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
     sessionStorage.setItem("bagv4_fresh", NUM); location.reload();
   } catch (e) { console.warn("refresh", e); b.disabled = false; verMsg("לא הצלחתי לרענן. לבדוק שיש אינטרנט וללחוץ שוב."); }
