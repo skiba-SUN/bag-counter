@@ -78,11 +78,16 @@ const teeps = () => [teepMain("teep", "טיפ", "g_in_teep"),
 const TMIX = [["rteep", "rjteep", "ljteep", "lteep", "rjteep", "rteep", "lteep", "ljteep"], ["rteep", "ljteep", "lteep", "rjteep", "ljteep", "rteep", "rjteep", "lteep"], ["ljteep", "lteep", "rjteep", "rteep", "ljteep", "lteep", "rteep", "rjteep"]];
 const jteeps = () => [teepMain("jteep", "טיפ יפני", "g_in_jteep"),
   { k: "jab", name: "teep_mix", title: "מתחלפים", intro: "g_in_tm", legs: true, steps: FACE.slice(0, 3).flatMap(([say, yaw], i) => [{ face: yaw, say }, ...TMIX[i].map((k) => ({ rep: k, tag: /j/.test(k) ? "" : "thai" }))]) }];
+// לואו קיק (7.6, עדן 26.12), באוויר: כל רגל 4 פעמים מ-4 זוויות, בתוך קומבינציה, ואז מה שדומה לו: טיפ, ברך, הגנה, צעד והחלפת רגליים
+const lows = () => [{ k: "jab", name: "low", title: "לואו קיק", intro: "g_in_low", legs: true, swing: true, steps: FACE.flatMap(([say, yaw], i) => [{ face: yaw, say }, ...(i ? [] : [{ say: "g_x4" }]), { name: "rlow" }, burst("rlow", 4, ""), { name: "llow" }, burst("llow", 4, "")]) },
+  { ...mixed("12l", "low_combo_a", "ג'ב קרוס לואו", "g_in_lc", ["jab", "cross", "rlow"], 3), swing: true }, { ...mixed("3l", "low_combo_b", "הוק ולואו", "g_next_cmb", ["lhook", "rlow"], 3), swing: true },
+  { k: "jab", name: "low_like", title: "דומה, אבל לא לואו", intro: "g_in_ln", legs: true, steps: FACE.slice(0, 2).flatMap(([say, yaw]) => [{ face: yaw, say }, { name: "rteep" }, burst("rteep", 3, ""), { name: "rknee" }, burst("rknee", 3, ""), doing("g_n_check", 8000, { big: "רגל להגנה" }), doing("g_n_lunge", 7000, { big: "צעד גדול" }), doing("g_n_step", 8000, { big: "צעדים" })]) }];
 // בדיקה (7.4): ברך וטיפ מתחלפים, כל רגל, 3 זוויות. צפצוף נמוך = זיהיתי משהו אחר, ועל המסך כתוב מה
 const LMIX = [["rteep", "lknee", "lteep", "rknee", "rteep", "rknee", "lteep", "lknee"], ["lknee", "lteep", "rknee", "rteep", "lteep", "rteep", "lknee", "rknee"], ["rknee", "rteep", "lknee", "lteep", "rknee", "lteep", "rteep", "lknee"]];
 const legMix = () => [{ k: "jab", name: "legs_mix", title: "ברך או טיפ", intro: "g_in_legs", legs: true, steps: FACE.slice(0, 3).flatMap(([say, yaw], i) => [{ face: yaw, say }, ...LMIX[i].map((k) => ({ rep: k, tag: "" }))]) }, mixed("12t", "teep_combo_a", "ג'ב קרוס טיפ", "g_in_tc", ["jab", "cross", "rteep"], 3)];
 export function program(sides, test = "punches") {
   if (test === "legs") return legMix();
+  if (test === "low") return lows();
   if (test === "kneemix") return kneeMix();
   if (test === "teep") return teeps();
   if (test === "jteep") return jteeps();
@@ -226,6 +231,7 @@ export const TEXT = { ...FREE_TEXT,
   g_in_teep: "טיפ תאילנדי. אני אומר איזו רגל, ואתה זורק ארבע פעמים, בקצב שלך. אחרי כל טיפ חוזרים לעמידה", g_in_jteep: "טיפ יפני. אני אומר איזו רגל, ואתה זורק ארבע פעמים, בקצב שלך. אחרי כל טיפ חוזרים לעמידה", g_x4: "כל רגל ארבע פעמים",
   g_in_tc: "טיפ בתוך קומבינציה", g_cmb_12t: "ג'ב, קרוס, טיפ ברגל האחורית. שלוש פעמים", g_cmb_t23: "טיפ ברגל הקדמית, קרוס, הוק. שלוש פעמים", g_in_km: "ברך בין אגרופים", g_cmb_65k3: "אפרקט אחורי, אפרקט קדמי, ברך אחורית, הוק. ארבע פעמים", g_cmb_123k: "ג'ב, קרוס, הוק, ברך אחורית. ארבע פעמים", g_cmb_2j2: "קרוס, ברך קדמית, קרוס. ארבע פעמים",
   g_in_tn: "חלק אחרון. תנועות שדומות לטיפ, כדי שאדע להבדיל", g_n_tfake: "תרים את הברך כאילו אתה נותן טיפ, ותחזיר בלי לבעוט", g_n_lunge: "צעד גדול קדימה, וצעד גדול אחורה",
+  g_in_low: "לואו קיק, באוויר. אני אומר איזו רגל, ואתה בועט ארבע פעמים, לגובה הירך, בקצב שלך. אחרי כל בעיטה חוזרים לעמידה", g_in_lc: "לואו קיק בתוך קומבינציה", g_cmb_12l: "ג'ב, קרוס, לואו קיק ברגל האחורית. שלוש פעמים", g_cmb_3l: "הוק ביד הקדמית, לואו קיק ברגל האחורית. שלוש פעמים", g_in_ln: "חלק אחרון. תנועות שדומות ללואו קיק, כדי שאדע להבדיל",
   g_in_legs: "ברך או טיפ. כל פעם אני אומר מה לזרוק, ואיזו רגל. צפצוף גבוה אומר שזיהיתי נכון. צפצוף נמוך אומר שזיהיתי משהו אחר",
   g_in_tm: "עכשיו מתחלפים. תקשיב טוב, כל פעם אני אומר טיפ תאילנדי או טיפ יפני, ואיזו רגל", g_c_teep_right_thai: "טיפ תאילנדי, ימין", g_c_teep_left_thai: "טיפ תאילנדי, שמאל",
   p_paused: "עצרנו רגע. הכל שמור", p_back: "חוזרים. תעמוד במקום, ותרים גארד",

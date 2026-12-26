@@ -1,7 +1,7 @@
 // מבחן קבוע לתיקונים (עדן 25.12: "כשאנחנו מתקנים משהו, שיישמר לכל המערכות, לכל העמידות ולכל האנשים").
 // כל באג שתוקן = שורה כאן, עם מספר המכות האמיתי מהסרטון. כל שורה נבדקת פעמיים: כמו שצולמה, ובתמונת ראי (העמידה והיד ההפוכות).
 // node qa/regress.mjs <תיקיית נתונים>   · ירוק חובה לפני פרסום
-import fs from "fs"; import { MotionNet } from "../tcn.js"; import { TCN } from "../tcn_net.js"; import { rawFrames } from "../feedback.js"; import { Legs } from "../knee.js"; import { findSet } from "./lib.mjs"; import { LEGNET } from "../leg_net.js";
+import fs from "fs"; import { MotionNet } from "../tcn.js"; import { TCN } from "../tcn_net.js"; import { rawFrames } from "../feedback.js"; import { Legs, LegSwings } from "../knee.js"; import { findSet } from "./lib.mjs"; import { LEGNET } from "../leg_net.js";
 const dir = process.argv[2], PAIR = [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], ...Array.from({ length: 11 }, (_, i) => [11 + 2 * i, 12 + 2 * i])], MIR = [...Array(33).keys()]; for (const [a, b] of PAIR) { MIR[a] = b; MIR[b] = a; }
 const mirror = (f) => ({ t: f.t, w: MIR.map((i) => ({ ...f.w[i], x: -f.w[i].x })), lm: MIR.map((i) => ({ ...f.lm[i], x: 1 - f.lm[i].x })) });
 const CASES = [ // [מה תוקן, קובץ, יד 15 שמאל/16 ימין, סוג, משנייה, עד שנייה, מינימום, מקסימום]
@@ -45,8 +45,12 @@ const LEGS = [
   ["ברך קדמית מול המצלמה לא נפסלת כהגנה", "guided3_knee_combo_c_data_12-26_230313.json", "knee", 0, 999, 18], ["ברך אחרי אגרופים", "guided2_knee_combo_b_data_12-26_230124.json", "knee", 0, 94, 14],
   ["טיפ תאילנדי מ-4 זוויות, פעם אחת כל אחד", "guided1_teep_data_12-26_191133.json", "teep", 0, 999, 33], ["טיפ בתוך קומבינציה", "guided2_teep_combo_a_data_12-26_191252.json", "teep", 0, 999, 10],
   ["הטעיה, הגנה וצעד הם לא טיפ", "guided4_teep_like_data_12-26_191701.json", "teep", 0, 999, 0], ["בסט ברכיים אין טיפים", "guided1_rknee_data_12-26_85545.json", "teep", 0, 999, 0], ["מהצד: הטיפ מזוהה גם כשהמאתר תפס את הרגל השנייה (7.5)", "guided2_teep_combo_a_data_12-27_13233.json", "teep", 0, 999, 9], ["ברך וטיפ מתחלפים (7.5): 12 טיפים", "guided1_legs_mix_data_12-27_13106.json", "teep", 0, 999, 12],
+  ["טיפ קדמי מול המצלמה בעמידה שמאלית (7.6): 3", "coach_data_12-27_12356.json", "teep", 0, 999, 3],
   ["טיפ על סאק אמיתי", "jab_data_12-21_1014.json", "teep", 0, 999, 8],
 ];
+for (const [name, f, a, b, want] of [["לואו קיק באוויר: כל הנפה נתפסת (7.6)", "guided4_teep_like_data_12-26_191701.json", 133, 142, 5], ["אגרופים הם לא לואו קיק (7.6)", "guided1_combo12_data_12-25_211513.json", 0, 999, 0]]) {
+  const F = rawFrames(JSON.parse(fs.readFileSync(findSet(dir, f), "utf8")).raw, "OEGLCF"), [n, m] = [F, F.map(mirror)].map((F) => { const L = new LegSwings(); return F.map((x) => L.update(x.w, x.lm, x.t)).filter((e) => e && e.t >= a * 1000 && e.t <= b * 1000).length; }), ok = n === want && m === want; if (!ok) bad++; console.log(ok ? "✅" : "❌", name, "·", `ספרתי ${n}, בראי ${m}, צריך ${want}`);
+}
 for (const [name, f, kind, a, b, want] of LEGS) {
   const d = JSON.parse(fs.readFileSync(findSet(dir, f), "utf8")), F = rawFrames(d.raw, /_12-21_/.test(f) ? "OE" : "OEGLCF"), run = (F) => { const L = new Legs(LEGNET, d.video.w / d.video.h); return F.map((x) => L.update(x.w, x.lm, x.t)).filter((e) => e?.kind === kind && e.t >= a * 1000 && e.t <= b * 1000).length; };
   const n = run(F), m = run(F.map(mirror)), ok = n === want && m === want; if (!ok) bad++; console.log(ok ? "✅" : "❌", name, "·", `ספרתי ${n}, בראי ${m}, צריך ${want}`);
