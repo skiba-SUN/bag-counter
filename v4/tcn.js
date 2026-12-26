@@ -43,7 +43,7 @@ export class MotionNet {
     if (this.hold) { const h = this.hold; if (top(n - 2) > 0.3 && P[n - 2].t - h.t < 270) return null; this.hold = null; return this.emit(h.t, h.p, top); } // 7.2: התנועה עוד לא נגמרה והסוג מתחלף באמצע
     this.lo = Math.min(this.lo, s);
     if (s < th || top(i + 1) > s || top(i + 2) > s || top(i - 1) > s || P[i].t - this.last < 300) return null;
-    if (!this.V.some(([t, v]) => Math.abs(t - P[i].t) < 150 && v >= 0.3)) return null; // 6.7: היד נבדקת ברגע המכה. עד 6.6 ברגע האישור, 0.3 שנ' אחרי, כשהיא כבר חזרה והוסתרה: 8 מכות מ-150 נזרקו
+    if (!this.V.some(([t, v]) => t > P[i].t - 150 && v >= 0.3)) return null; // היד נראתה ברגע המכה (6.7) או מיד אחריה (כמו ב-6.6). כל אחד לבדו זרק מכות אמיתיות: עד 6.6 8 מ-150, ומ-6.7 2 הוקים שהיד בהם מוסתרת בפגיעה
     if ([n - 3, n - 2].some((j) => top(j) > 0.4 && kind(j) !== kind(i))) { this.hold = { t: P[i].t, p: s }; return null; }
     return this.emit(P[i].t, s, top);
   }

@@ -2,7 +2,8 @@
 // הוא עונה בהרמת יד אם זה נכון. התשובה שלו היא האמת שלפיה מודדים ומאמנים, במקום לסמן ידנית מהסרטון. בלי DOM, נבדק ב-qa/free_sim.mjs
 // אותו ממשק כמו GuideRun (guide.js). סיבוב שאושר נכנס ל-log כמו קומבינציה רגילה (combo, reps), אז המהירות, הסנטר וההיסטוריה עובדים בלי שינוי
 import { yawOf } from "./counters.js";
-const SIZES = [2, 3, 4, 5], THINK = 2000, PART_MS = 150000, IDLE = 60000, EARLY = 400; // EARLY: מי שיוצא יחד עם ה"צא" ולא אחריו // חלק = עד 2.5 דקות, ואז שומרים וממשיכים: הנתונים הגולמיים מוגבלים ל-4 דקות
+import { isKnee } from "./knee.js";
+const SIZES = [2, 3, 4, 5], THINK = 2000, PART_MS = 150000, IDLE = 60000, EARLY = 400, SURE = 800; // EARLY: מי שיוצא יחד עם ה"צא" ולא אחריו // חלק = עד 2.5 דקות, ואז שומרים וממשיכים: הנתונים הגולמיים מוגבלים ל-4 דקות
 export const freePart = () => ({ k: "jab", name: "free", title: "חופשי", intro: "fr_in", free: true, steps: [] });
 export class FreeRun {
   // say(keys, interrupt) = אומר קליפים ברצף ומחזיר כמה מ"ש הדיבור. menu(m) = פותח שאלה, null סוגר. prev = החלק הקודם באותו תרגול
@@ -17,8 +18,8 @@ export class FreeRun {
     if (this.st === "think") { this.early.push(...hits); if (now >= this.at) { this.st = "go"; const c = this.cur; c.go = c.last = now; hits = null; c.yaw = Math.round(yawOf(world)); this.say(["g_go"], true); } return; }
     if (this.st === "go") {
       const c = this.cur;
-      for (const h of [...this.early.splice(0), ...hits].sort((a, b) => a.t - b.t)) if (h.t > c.go - EARLY) { c.saw.push({ k: h.k, t: h.t, arm: h.arm }); c.last = Math.max(c.last, h.t); c.saw.sort((a, b) => a.t - b.t); } // ברך מזוהה מהר יותר מאגרוף
-      if (now - c.last > (!c.saw.length ? 6000 : c.saw.length >= c.n ? 1100 : 1750)) this.tell(now); // הזיהוי מגיע כ-0.33 שנ' אחרי המכה
+      for (const h of [...this.early.splice(0), ...hits].sort((a, b) => a.t - b.t)) if (h.t > c.go - (h.sc >= 0.9 || isKnee(h.k) ? SURE : EARLY)) { c.saw.push({ k: h.k, t: h.t, arm: h.arm }); c.last = Math.max(c.last, h.t); c.saw.sort((a, b) => a.t - b.t); } // ברך מזוהה מהר יותר מאגרוף. SURE: 26.12 ג'ב ברור יצא 0.6 שנ' לפני ה"צא" ונזרק. אחרי ברך מחכים יותר, כי הרגל צריכה לרדת לפני המכה הבאה
+      if (now - c.last > (!c.saw.length ? 6000 : c.saw.length >= c.n ? (isKnee(c.saw.at(-1).k) ? 1500 : 1100) : 1750)) this.tell(now); // הזיהוי מגיע כ-0.33 שנ' אחרי המכה
       return;
     }
     if (this.st === "tell" && now >= this.at) return this.ask(now); // אחרי שסיימתי להקריא

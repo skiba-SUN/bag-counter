@@ -45,6 +45,14 @@ export async function drawCard(d) {
   g.fillStyle = C.k; g.fillRect(0, 0, W, H);
   // סטורי באינסטגרם מכסה כ-250 נקודות למעלה ולמטה, לכן כל מה שחשוב יושב בין 260 ל-1660
   const two = !d.days && d.stats.length > 4, floor = d.days ? 1200 : two ? 1230 : 1390, big = String(d.big), numW = big.length > 2 ? 600 : 540; // two = שתי שורות נתונים (עדן 26.12.2026)
+  if (d.person && d.bg === "blur" && d.photo) { // המקום שבו התאמנת, מטושטש: הקטנה והגדלה בשלבים, כי ctx.filter לא קיים בספארי ישן
+    let s = d.color ? d.photo : toBW(d.photo); for (const w of [270, 90, 45, 90, 270]) { const q = cv(w, (w * d.photo.height) / d.photo.width), z = q.getContext("2d"); z.imageSmoothingQuality = "high"; z.drawImage(s, 0, 0, q.width, q.height); s = q; }
+    const k = Math.max(W / s.width, (floor + 40) / s.height); g.imageSmoothingQuality = "high"; g.drawImage(s, (W - s.width * k) / 2, 0, s.width * k, s.height * k); g.fillStyle = "#0009"; g.fillRect(0, 0, W, H);
+  }
+  if (d.person && d.bg === "space") { // רשת שנעלמת באופק, והאור על הרצפה
+    const y0 = floor - 330, f = g.createRadialGradient(W / 2, y0, 0, W / 2, y0, 900); f.addColorStop(0, "#4AAAE155"); f.addColorStop(0.5, "#4AAAE11c"); f.addColorStop(1, "#4AAAE100"); g.fillStyle = f; g.fillRect(0, 0, W, floor + 40);
+    g.strokeStyle = "#4AAAE1"; for (let i = -14; i <= 14; i++) { g.globalAlpha = 0.5 * (1 - Math.abs(i) / 17); g.lineWidth = 2; g.beginPath(); g.moveTo(W / 2 + i * 44, y0); g.lineTo(W / 2 + i * 260, floor + 40); g.stroke(); } for (let i = 0; i < 9; i++) { const q = (i / 8) ** 2.2; g.globalAlpha = 0.12 + 0.5 * q; g.lineWidth = 1.5 + 2 * q; g.beginPath(); g.moveTo(0, y0 + q * 370); g.lineTo(W, y0 + q * 370); g.stroke(); } g.globalAlpha = 1;
+  }
   if (d.photo && !d.person) { const k = Math.max(W / d.photo.width, floor / d.photo.height), p = d.color ? d.photo : toBW(d.photo); g.drawImage(p, (W - p.width * k) / 2, 0, p.width * k, p.height * k); const f = g.createLinearGradient(0, 0, 0, floor); f.addColorStop(0, "#000"); f.addColorStop(0.3, "#0008"); f.addColorStop(0.7, "#0008"); f.addColorStop(1, "#000"); g.fillStyle = f; g.fillRect(0, 0, W, H); }
   // המספר מימין, שלם וקריא, והמילה צמודה אליו
   let bp = two ? 500 : 700; g.font = `800 ${bp}px ${F}`; while (g.measureText(big).width > numW) g.font = `800 ${(bp -= 10)}px ${F}`;
@@ -52,7 +60,7 @@ export async function drawCard(d) {
   // המתאמן משמאל, מהכותרת עד הרצפה. מותר לו לגעת במספר, לא להסתיר אותו
   if (d.person) {
     const p = d.color ? d.person : toBW(d.person), k = Math.min((floor + 40 - 440) / p.height, (W - 60 - numW + 130) / p.width), w = p.width * k, h = p.height * k, x = Math.max(24, (W - 50 - numW + 70 - w) / 2), y = floor + 40 - h, s = tint(d.person, C.k);
-    for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; g.drawImage(s, x + Math.cos(a) * 9, y + Math.sin(a) * 9, w, h); } // קו שחור מסביב, כמו מדבקה: מפריד מהמספר
+    if (!d.bg) for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; g.drawImage(s, x + Math.cos(a) * 9, y + Math.sin(a) * 9, w, h); } else { g.globalAlpha = 0.09; for (let i = 0; i < 40; i++) { const a = i * 2.4, q = 3 + i * 0.7; g.drawImage(s, x + Math.cos(a) * q, y + Math.sin(a) * q, w, h); } g.globalAlpha = 1; } // על רקע: צל רך במקום קו של מדבקה
     g.drawImage(p, x, y, w, h);
   } else if (!d.photo) g.drawImage(mark, 60, floor - 520, 380, (380 * mark.height) / mark.width);
   const fg = g.createLinearGradient(0, floor - 90, 0, floor + 40); fg.addColorStop(0, "#0000"); fg.addColorStop(1, "#000"); g.fillStyle = fg; g.fillRect(0, floor - 90, W, 131); g.fillStyle = C.k; g.fillRect(0, floor + 40, W, H);
