@@ -103,7 +103,8 @@
     <div class="q">ללמד את האפליקציה</div>
     <div class="tiles">
       <button class="tile" data-test="free"><b>קומבינציה חופשית</b><small>אתה ממציא, אני אומר מה זיהיתי</small><i>כמה שבא לך</i></button>
-      <button class="tile" data-test="legs"><b>ברך או טיפ</b><small>חדש: לבדוק אם אני מבדיל</small><i>4 דק׳</i></button>
+      <button class="tile" data-test="low"><b>לואו קיק</b><small>חדש, באוויר: ללמד אותי לזהות</small><i>8 דק׳</i></button>
+      <button class="tile" data-test="legs"><b>ברך או טיפ</b><small>לבדוק אם אני מבדיל</small><i>4 דק׳</i></button>
       <button class="tile" data-test="teep"><b>טיפ</b><small>תאילנדי, קומבינציה, ומה שדומה לו</small><i>7 דק׳</i></button>
       <button class="tile" data-test="jteep"><b>טיפ יפני</b><small>ואז מתחלפים, לראות אם אני מבדיל</small><i>6 דק׳</i></button>
       <button class="tile" data-test="kneemix"><b>ברך עם אגרופים</b><small>מכות לפני הברך ומיד אחריה</small><i>5 דק׳</i></button>
@@ -272,14 +273,14 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 7.5;
+const VER = 7.6;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
 import { TCN } from "./tcn_net.js";
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
 import { GuideRun, program, TEXT } from "./guide.js"; // סט מודרך
-import { Legs, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; // ברכיים וטיפים (עדן 26.12)
+import { Legs, LegSwings, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -288,16 +289,16 @@ const MODELS = {
   full: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
 };
 // 6 המכות הבסיסיות. כל צד לומד את שלוש המכות שלו, וכל אחת עוזרת לזהות שהאחרות הן לא היא (21.12: אפרקטים והוקים נספרו כקרוס)
-const STRIKES = { jab: "lead", lhook: "lead", lupper: "lead", cross: "rear", rhook: "rear", rupper: "rear", lknee: "lead", rknee: "rear", lteep: "lead", rteep: "rear", ljteep: "lead", rjteep: "rear" };
+const STRIKES = { jab: "lead", lhook: "lead", lupper: "lead", cross: "rear", rhook: "rear", rupper: "rear", lknee: "lead", rknee: "rear", lteep: "lead", rteep: "rear", ljteep: "lead", rjteep: "rear", llow: "lead", rlow: "rear" };
 const SIDE = { lead: ["jab", "lhook", "lupper"], rear: ["cross", "rhook", "rupper"] };
 const STRAIGHT_K = new Set(["jab", "cross"]); // גרסה 4: נספרות לפי רפרנס קבוע, בלי כיול
 const bentSide = () => SIDE[STRIKES[S.strike]].filter((k) => !STRAIGHT_K.has(k)); // הוק ואפרקט של היד הנבחרת
 const newCal = () => new Calibrator(BENT.reps, BENT.maxAng);
 const hand = (k) => (STRIKES[k] === "lead") === (S.stance === "orth") ? "שמאל" : "ימין";
-const STRIKE_NAME = new Proxy({}, { get: (_, k) => k === "jab" ? "ג'ב" : k === "cross" ? "קרוס" : k === "rknee" ? "ברך אחורית" : k === "lknee" ? "ברך קדמית" : /teep/.test(k) ? (/j/.test(k) ? "טיפ יפני " : "טיפ ") + hand(k) : (/hook/.test(k) ? "הוק " : "אפרקט ") + hand(k) });
+const STRIKE_NAME = new Proxy({}, { get: (_, k) => k === "jab" ? "ג'ב" : k === "cross" ? "קרוס" : k === "rknee" ? "ברך אחורית" : k === "lknee" ? "ברך קדמית" : /low/.test(k) ? "לואו קיק " + hand(k) : /teep/.test(k) ? (/j/.test(k) ? "טיפ יפני " : "טיפ ") + hand(k) : (/hook/.test(k) ? "הוק " : "אפרקט ") + hand(k) });
 const PLURAL = (k) => k === "jab" ? "ג'בים" : k === "cross" ? "קרוסים" : (/hook/.test(k) ? "הוקים " : "אפרקטים ") + hand(k);
 const setClip = (k) => learnClip(k).replace("learn_", "set_"); // לפי היד בפועל, גם בעמידה שמאלית
-const learnClip = (k) => k === "jab" || k === "cross" || isKnee(k) ? "learn_" + k : `learn_${/hook/.test(k) ? "hook" : /jteep/.test(k) ? "jteep" : /teep/.test(k) ? "teep" : "upper"}_${hand(k) === "שמאל" ? "left" : "right"}`;
+const learnClip = (k) => k === "jab" || k === "cross" || isKnee(k) ? "learn_" + k : `learn_${/hook/.test(k) ? "hook" : /low/.test(k) ? "low" : /jteep/.test(k) ? "jteep" : /teep/.test(k) ? "teep" : "upper"}_${hand(k) === "שמאל" ? "left" : "right"}`;
 // MediaPipe: 11/13/15 = כתף/מרפק/שורש כף יד שמאל (של האדם), 12/14/16 = ימין
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
 
@@ -307,7 +308,7 @@ const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagcounter2") 
   Object.assign(JSON.parse(localStorage.getItem("bagcounter") || "{}"), { cam: "user" })); // גרסה 2: ברירת מחדל מצלמת סלפי
 const save = () => localStorage.setItem("bagcounter2", JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
-if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs"].includes(ASK)) { S.guideTest = ASK; save(); }
+if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low"].includes(ASK)) { S.guideTest = ASK; save(); }
 
 // ---------- מסך הבית ----------
 document.querySelectorAll(".seg").forEach((seg) => {
@@ -711,7 +712,7 @@ function step(res, now) {
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
     if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world && inGuard(lm, b.torso) && Math.min(vis(lm, 15), vis(lm, 16)) > 0.4) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
     else { R.guardSince = 0; if (now - R.lastNag > 7000 && (handLow(lm, b.torso, cv.height) || (now - R.lastNag > 15000 && [15, 16].some((i) => vis(lm, i) > 0.6 && !guardArm(lm, i, b.torso))))) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
-    if (world && !(R.guide && ["angles", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "none", "chin"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
+    if (world && !(R.guide && ["angles", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "none", "chin"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
       if (S.rec && !rec) startRecording();
@@ -1123,7 +1124,7 @@ function gRun(part, prev) {
   if (part.free) return Object.assign(new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) R.flash = clk(); beep(ok === true ? 1200 : ok === "undo" ? 440 : 660, ok === true ? 70 : 150); } }), { knees: new Legs(LEGNET, cv.width / cv.height) }); // ברכיים וטיפים נספרים גם בתרגול החופשי
   const lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
   const run = new GuideRun(part, (k) => (isLeg(k) ? LEG : ARM)[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = clk(); } beep(ok ? 1200 : 300, ok ? 70 : 120); } });
-  if (part.legs) run.knees = new Legs(LEGNET, cv.width / cv.height);
+  if (part.legs) run.knees = part.swing ? new LegSwings() : new Legs(LEGNET, cv.width / cv.height);
   return run;
 }
 function newGuide() {
@@ -1144,6 +1145,7 @@ function guideStep(lm, world, b, now) {
     const e = G.run.knees.update(world, lm, now);
     if (e) {
       const c = G.run.cur || G.run.p.steps?.slice(G.run.i + 1).find((x) => x.combo || x.burst || x.rep), jt = /jteep/.test([c?.k, c?.burst, c?.rep, ...(c?.combo || [])].join()); // בין השלבים: מה שיבוא. טיפ יפני = לפי מה שביקשנו. בזיהוי שניהם "טיפ" (עדן 26.12)
+      const low = e.kind === "low" && [c?.burst, ...(c?.combo || [])].find((x) => /low/.test(x || "")); if (low) e.side = (STRIKES[low] === "lead") === (S.stance === "orth") ? "L" : "R"; // הקלטת לואו: הרגל לפי מה שביקשנו
       const k = ((e.side === "L") === (S.stance === "orth") ? "l" : "r") + (e.kind === "teep" && jt ? "jteep" : e.kind || "knee");
       (G.kneeLog ||= []).push([Math.round(e.t - R.tC), k, e.kind || "check", e.p?.map((x) => +x.toFixed(2)), e.send && +e.send.toFixed(2)]); if (e.kind) R.hits.push({ arm: LEG[e.side][2], t: e.t, k });
     }
