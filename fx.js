@@ -1,4 +1,5 @@
 // תחושת הממשק (עדן 26.12.2026): אור שרץ סביב מה שנבחר, פעימות מהאמצע החוצה, ולחיצה שמתפרקת לקוביות בתלת ממד.
+import { drawSpace } from "./space.js";
 // הכל מצויר ברזולוציה המלאה של המסך. שום דבר כאן לא רץ בזמן ספירה: הזיהוי קודם.
 import { initSky, tickSky } from "./sky.js";
 const B = "74,170,225", W = "236,232,224", R = "224,52,43", $ = (id) => document.getElementById(id);
@@ -100,7 +101,7 @@ function tone(k) {
 const GROUPS = "#planList,.modes,.screens,.shots,.seg", HIT = "button,a.btn,label.file";
 function onClick(e) { // לפני שהאפליקציה מגיבה: מצלמים את הכפתור. אחרי: רואים מה השתנה, ומגיבים בהתאם
   const el = e.target.closest?.(HIT); if (!el || el.disabled || el.closest("#hud") || el.id === "pause" || el.id === "stop") return;
-  const r = el.getBoundingClientRect(), was = isOn(el) || el.closest(".pl.on"), gr = el.closest(GROUPS), sel = gr && !was && [...gr.querySelectorAll("button")].find(isOn), old = sel?.getBoundingClientRect(), n = gateN; touchY = e.clientY || r.top + r.height / 2;
+  const r = el.getBoundingClientRect(), was = isOn(el) || el.closest(".pl.on"), gr = el.closest(GROUPS), sel = (gr && !was && [...gr.querySelectorAll("button")].find(isOn)) || null, old = sel?.getBoundingClientRect(), n = gateN; touchY = e.clientY || r.top + r.height / 2;
   const at = [e.clientX || r.left + r.width / 2, touchY], pic = calm() ? null : snap(el, r), group = gr && (gr.id ? "#" + gr.id : gr.dataset.key ? `.seg[data-key="${gr.dataset.key}"]` : gr.classList.contains("shots") ? ".shots" : null);
   setTimeout(() => {
     const now = el.isConnected ? el : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button"), main = el.classList.contains("go");
@@ -123,11 +124,12 @@ let drawFloor = null; export const useFloor = (f) => { drawFloor = f; };
 function tickStage(now) {
   if (!stage?.f || !stage.cv.offsetParent) return; const c = stage.cv, k = dpr(), w = c.offsetWidth, h = c.offsetHeight; if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
   const g = c.getContext("2d"), a = c.getBoundingClientRect(), b = stage.img.getBoundingClientRect(), f = stage.f; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); if (!b.height) return;
+  g.setTransform(1, 0, 0, 1, 0, 0); drawSpace(g, { w: c.width, h: c.height, cx: (b.left - a.left + b.width / 2) * k, cy: (b.top - a.top + b.height * 0.38) * k, r: Math.min(b.height * 0.4, w * 0.45) * k, hz: (b.top - a.top + b.height * 0.8) * k, t: calm() ? 0.6 : now / 1000, u: k, hot: 0, words: true }); g.setTransform(k, 0, 0, k, 0, 0);
   drawFloor(g, { x: b.left - a.left + b.width * f.foot[0], y: b.top - a.top + b.height * f.foot[1], r: Math.min(b.height * (f.w || 0.25), w * 0.33), k: 0.36, yaw: f.yaw, t: calm() ? 0.6 : now / 1000, u: 1.25, main: "b", hot: 0 });
 }
 
 // ---------- הלולאה: עובדת רק כשיש מה לצייר, ואף פעם לא באימון ----------
-const SKY = ["vPick", "vSet", "stats", "plan"]; // המסכים עם הירחים ברקע
+const SKY = ["vPick", "vSet", "stats", "plan", "done", "notes", "join"]; // המסכים עם הירחים ברקע
 let on = false, idle = () => false;
 function wake() { if (!on) { on = true; requestAnimationFrame(tick); } }
 function tick(now) { if (document.hidden || (idle() && !bursts.length)) { on = false; $("sky").classList.remove("on"); run.cv?.remove(); return; } requestAnimationFrame(tick); tickGl(now); if (!idle()) { tickRun(calm() ? runT0 + 900 : now); tickStage(now); const sky = $("sky"), v = SKY.some((id) => $(id)?.offsetParent); sky.classList.toggle("on", v); if (v) tickSky(now, dpr(), calm()); } else $("sky").classList.remove("on"); }

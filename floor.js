@@ -28,7 +28,7 @@ function tri(g, o, yaw, r0, r1, half) { // משולש על הרצפה, הקוד�
 }
 // o = { x, y, r, k: כמה הרצפה שטוחה, yaw, t: שניות, u: יחידת עובי, main: "b" | "r", hot: 0 עד 1, lite }
 export function drawFloor(g, o) {
-  const t = o.t, u = o.u, M = o.main === "r" || o.hot > 0.05 ? R : B; // אדום רק ברגע של מכה g.save(); g.lineJoin = "miter"; g.lineCap = "butt";
+  const t = o.t, u = o.u, M = o.main === "r" || o.hot > 0.05 ? R : B; /* אדום רק ברגע של מכה */ g.save(); g.lineJoin = "miter"; g.lineCap = "butt";
   if (o.shade) { g.save(); g.translate(o.x, o.y); g.scale(1, o.k); const f = g.createRadialGradient(0, 0, 0, 0, 0, o.r * 1.6); f.addColorStop(0, "rgba(0,0,0,.72)"); f.addColorStop(0.72, "rgba(0,0,0,.6)"); f.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = f; g.fillRect(-o.r * 1.6, -o.r * 1.6, o.r * 3.2, o.r * 3.2); g.restore(); } // רצפה בהירה בולעת אור: צל רך מתחת, והקווים נשארים חדים
   g.globalCompositeOperation = "lighter";
   ring(g, o, 1); glow(g, B, 0.55, u * 1.1);

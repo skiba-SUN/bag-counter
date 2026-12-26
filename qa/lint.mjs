@@ -2,9 +2,9 @@
 // מחפש שורות שבהן אחרי // יש שוב קוד מובהק (סוגריים מסולסלים, נקודה-פסיק ואז מילה, השמה למאפיין).
 import fs from "fs";
 let bad = 0;
-for (const f of ["index.html", "counters.js", "hud.js", "plan.js", "music.js", "extra.js", "snap.js", "card.js", "join.js"]) {
+for (const f of ["index.html", "counters.js", "hud.js", "plan.js", "music.js", "extra.js", "snap.js", "card.js", "join.js", "fx.js", "floor.js", "sky.js", "body.js", "space.js", "knee.js", "free.js", "guide.js"]) {
   fs.readFileSync(new URL("../" + f, import.meta.url), "utf8").split("\n").forEach((l, i) => {
-    const j = l.indexOf("// "); if (j < 0 || /https?:\/\//.test(l.slice(Math.max(0, j - 6), j + 3))) return;
+    const j = l.indexOf("// "); if (j < 0 || !l.slice(0, j).trim() || /https?:\/\//.test(l.slice(Math.max(0, j - 6), j + 3))) return;
     const c = l.slice(j + 3);
     if (/\b[a-zA-Z_]\w*\s*:\s*[^,:\u0590-\u05FF]{1,25},\s*[a-zA-Z_]\w*\s*:|[a-zA-Z_]\w*\.[a-zA-Z_]\w*\([^)]*\)+;|\b(const|let|return)\s+[a-zA-Z_]|\b(for|if) \(/.test(c)) { bad++; console.log(`${f}:${i + 1}: ${c.slice(0, 120)}`); }
   });

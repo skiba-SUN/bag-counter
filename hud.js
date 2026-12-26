@@ -6,11 +6,11 @@ let root, el, last = {}, timers = {};
 export function initHud(run) {
   root = run;
   const h = document.createElement("div"); h.id = "hud";
-  h.innerHTML = `<div class="edge"></div><div class="top"><div class="msg"></div><div class="words"></div><div class="cnt"><b></b><small></small></div><div class="side"></div><div class="info"></div></div>
-    <div class="chin">${HEAD}<span></span><i class="meter"><i></i></i></div><img class="mk" src="img/mark.png" alt="סקיבה ארטס"><div class="cd"></div><div class="menu" hidden></div>`;
+  h.innerHTML = `<div class="edge"></div><div class="top"><div class="msg"></div><div class="words"></div><div class="cnt"><b></b><small></small></div><div class="side"></div><div class="info"></div><i class="prog"><i></i></i></div><div class="vp"><i></i><i></i><i></i><i></i></div>
+    <div class="chin">${HEAD}<span></span><i class="meter"><i></i></i></div><img class="mk" src="img/mark.png" alt="סקיבה ארטס"><div class="cd"><i class="rings"></i><span></span></div><div class="menu" hidden></div>`;
   run.insertBefore(h, run.querySelector("#micRun")); // אחרי הקנבס, לפני הכפתורים
   const q = (s) => h.querySelector(s);
-  el = { h, msg: q(".msg"), words: q(".words"), n: q(".cnt b"), of: q(".cnt small"), side: q(".side"), info: q(".info"), chin: q(".chin"), chinT: q(".chin span"), bar: q(".meter i"), head: q(".chin svg g"), cd: q(".cd"), menu: q(".menu") };
+  el = { h, msg: q(".msg"), words: q(".words"), n: q(".cnt b"), of: q(".cnt small"), side: q(".side"), info: q(".info"), chin: q(".chin"), chinT: q(".chin span"), bar: q(".meter i"), prog: q(".prog"), progI: q(".prog i"), cdT: q(".cd span"), head: q(".chin svg g"), cd: q(".cd"), menu: q(".menu") };
   addEventListener("resize", size); size();
 }
 function size() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; root.style.setProperty("--u", Math.min(w / 390, h / 640) + "px"); root.style.setProperty("--cw", Math.min(w * 0.68, h * 0.6 * 9 / 16) + "px"); last.words = null; last.view = null; }
@@ -48,7 +48,8 @@ export function paintHud(s) {
   const fresh = set("words", key, () => { el.words.innerHTML = s.words.map((w) => `<span><b>${w.t}</b></span>`).join(""); fit(el.words, [...el.words.children], 14); el.side.textContent = s.side || ""; });
   set("on", s.words.map((w) => +!!w.on).join(""), () => [...el.words.children].forEach((x, i) => x.classList.toggle("on", !!s.words[i].on))); if (fresh) last.on = null;
   set("n", s.n ?? "", (v) => (el.n.textContent = v)); set("of", s.of || "", (v) => (el.of.textContent = v));
-  set("cd", s.cd ?? "", (v) => { el.cd.textContent = v; el.cd.hidden = v === ""; });
+  set("cd", s.cd ?? "", (v) => { el.cdT.textContent = v; el.cd.hidden = v === ""; });
+  set("prog", s.frac == null ? -1 : Math.round(Math.max(0, Math.min(1, s.frac)) * 100), (v) => { el.prog.hidden = v < 0; el.progI.style.width = Math.max(0, v) + "%"; });
   const c = s.chin, lv = !c.seen ? "x" : c.lv > 0 ? "2" : "0";
   if (set("chin", lv + (c.lv > 1 ? "+" : ""), () => { el.chinT.textContent = !c.seen ? "הסנטר מוסתר" : c.lv > 1 ? "סנטר גבוה" : c.lv > 0 ? "סנטר עולה" : "סנטר תקין"; })) { el.chin.dataset.lv = lv; }
   const up = c.seen ? Math.max(0, Math.min(35, c.up)) : 0;
