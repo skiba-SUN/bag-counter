@@ -1,6 +1,6 @@
 # מוסיף את סטי המאמן מגרסת הבודקים לנתוני האימון. האמת: מה שנקרא, ותיקונים ידניים מהסרטון. מכה לא צפויה = לא לומדים ממנה
 import json,sys,subprocess,os,shutil,glob
-X="C:/Users/Eden/AppData/Local/Temp/claude/s/560444052567/scratchpad/"; os.makedirs("ldata",exist_ok=True)
+X=sys.argv[1]+"/"; os.makedirs("ldata",exist_ok=True)
 F=[X+"s2/coach_data_12-25_225751.json",X+"s2/coach_data_12-25_230622.json",X+"s3/coach_data_12-26_90837.json",X+"s3/coach_data_12-26_91719.json",X+"s3/coach_data_12-26_91951.json"]
 for f in F: shutil.copy(f,"ldata/")
 subprocess.run(["node","qa/tcn_data.mjs","ldata","l0.json"],check=True,stdout=subprocess.DEVNULL)
