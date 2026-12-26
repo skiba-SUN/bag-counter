@@ -272,7 +272,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 7.4;
+const VER = 7.5;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
@@ -671,6 +671,8 @@ function step(res, now) {
   logRaw(t.same ? lm : null, world, now); // רק מה שנחשב: מישהו אחר לא נכנס לקובץ הנתונים
   R.bodyOk = b.ok;
   if (R.trk.foreignSince !== null && now - R.trk.foreignSince > 500) npWant = 2; // פריים חשוד בודד לא מספיק: שניים מאטים את הזיהוי
+  // 7.5 (מגרסת הבודקים): פריים אחד עם "אדם שני" מדומה השאיר את החיפוש על שניים עד סוף הסט, וזה הוריד ל-15 תמונות בשנייה. עכשיו צריך שהוא יופיע בחלק גדול מהזמן, ואם נעלם חוזרים לאחד ברגע שקט
+  if (npNow > 1) { R.two = (R.two ?? 0) * 0.94 + (R.trk.cands.filter((c) => c.core).length > 1 ? 0.06 : 0); R.solo = R.two > 0.1 ? 0 : R.solo || now; if (!NP_FIXED && npWant === 2 && R.phase !== "frame" && R.solo && now - R.solo > 6000 && (R.downs || 0) < 3 && (R.phase !== "go" || (R.coach ? !R.coach.cur : R.guide ? !R.guide.run.cur : false))) { npWant = 1; R.solo = 0; R.downs = (R.downs || 0) + 1; if (R.coach) R.coach.nextAt = Math.max(R.coach.nextAt, now + 1300); } } else R.solo = 0;
 
   if (lm && world && t.same && b.core && R.phase !== "frame" && R.phase !== "menu" && (R.phase !== "guard" || R.guardSince) && !(R.torso0 && b.torso > 1.3 * R.torso0)) { /* קרוב לטלפון מצלמים אותו מלמטה, והראש נראה מורם */ R.gauge.update(world, lm, now, cv.width, cv.height); if (!R.menu && (R.phase === "go" || R.phase === "finished")) chinShot(lm, b, now); if (R.foot.update(lm, world, now)) R.footWarned = true; } else R.gauge.up = null;
   // הרשת רואה כל פריים שבו רואים את אותו אדם, לשתי הידיים. R.hits = מכות שזוהו בשנייה האחרונה ועוד לא נלקחו
@@ -689,7 +691,7 @@ function step(res, now) {
       setStatus(b.ok ? "✓ כל הגוף בפריים" : "✓ פלג הגוף העליון בפריים", "ok");
       if (!R.okSince) R.okSince = now;
       if (now - R.okSince > 1200) {
-        if (!R.trk.multi && !NP_FIXED) npWant = 1; R.phase = "guard"; R.guardSince = 0; R.lastNag = now; R.trk.lockOn(b);
+        if (!((R.two || 0) > 0.35) && !NP_FIXED) npWant = 1; R.phase = "guard"; R.guardSince = 0; R.lastNag = now; R.trk.lockOn(b);
         if (b.ok) speak("see_ok", T("מצוין. תרים גארד", "great. hands up"));
         else speak("upper_only", T("לא רואה את הרגליים, אז אספור לפי פלג הגוף העליון. תרים גארד", "no legs, counting upper body. hands up"));
       }

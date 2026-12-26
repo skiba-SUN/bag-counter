@@ -2,7 +2,7 @@
 // עם folds.json כל הקלטה נבדקת ברשת שלא ראתה אותה (המספר ההוגן). בלי: הרשת שבאפליקציה. קצב: 15 = כמו הטלפון הישן
 import fs from "fs"; import { Legs } from "../knee.js"; import { LEGNET } from "../leg_net.js"; import { rawFrames } from "../feedback.js";
 const [dir, folds, fps] = process.argv.slice(2), N = folds && folds !== "-" ? JSON.parse(fs.readFileSync(folds, "utf8")) : {}, T = JSON.parse(fs.readFileSync(new URL("./truth.json", import.meta.url), "utf8")), S = {}, tot = {}; let quiet = 0, noisy = [];
-for (const f in T._knee) S[f] = T._knee[f].knees.map(([t, s]) => [t, s, "knee"]); for (const f in T._teep) if (f[0] !== "_") S[f] = (T._teep[f].teeps || []).map(([t, s]) => [t, s, "teep"]);
+for (const f in T._knee) S[f] = T._knee[f].knees.map(([t, s]) => [t, s, "knee"]); for (const f in T._teep) if (f[0] !== "_") S[f] = [...(S[f] || []), ...(T._teep[f].teeps || []).map(([t, s]) => [t, s, "teep"])];
 for (const f of fs.readdirSync(dir).filter((f) => /_data_.*json$/.test(f) && !/\(\d\)/.test(f))) {
   const d = JSON.parse(fs.readFileSync(`${dir}/${f}`, "utf8")); if (!d.raw) continue; let F = rawFrames(d.raw, S[f] ? "OEGLCF" : "OE"), last = -1e9; if (fps) F = F.filter((x) => x.t - last >= 1000 / fps - 4 && ((last = x.t), true));
   const L = new Legs(N[f] || LEGNET, d.video.w / d.video.h), H = []; for (const x of F) { const e = L.update(x.w, x.lm, x.t); if (e?.kind) H.push(e); }

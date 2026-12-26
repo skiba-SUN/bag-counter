@@ -51,7 +51,7 @@ def pred(ms,X):
 def dump(ms):
     r=lambda a,k:np.round(np.asarray(a,float),k).tolist();return [dict(mu=r(mu,3),sd=r(sd,3),a=r(n.a.weight.detach(),3),ab=r(n.a.bias.detach(),3),b=r(n.b.weight.detach(),3),bb=r(n.b.bias.detach(),3)) for n,mu,sd in ms]
 if len(sys.argv)>3:
-    lab=[f for f in sorted(set(F)) if any(k in f for k in('knee','teep','free1','21_1014'))];rest=[f for f in sorted(set(F)) if f not in lab];out={}
+    lab=[f for f in sorted(set(F)) if any(k in f for k in('knee','teep','free1','21_1014','legs_mix'))];rest=[f for f in sorted(set(F)) if f not in lab];out={}
     for g in [[f] for f in lab]+[rest[i::5] for i in range(5)]:
         tr=np.where(~np.isin(F,g))[0];n=dump([fit(tr,s) for s in range(2)])
         for f in g:out[f]=n

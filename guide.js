@@ -3,6 +3,7 @@
 // אילו השתמשנו במוני ההוק והאפרקט, הטעויות שלהם היו נכנסות לאמת שלפיה מכוונים אותם.
 import { toBody, armMetrics, yawOf } from "./counters.js";
 import { freePart, FREE_TEXT } from "./free.js";
+import { isLeg } from "./knee.js";
 
 export { yawOf };
 export class MoveWatch {
@@ -114,9 +115,9 @@ export class GuideRun {
       const c = this.cur;
       if (c.do) { if (now >= c.until) { this.cur = null; this.seen(null); this.at = now + 900; } return; }
       if (c.face != null) { // ממשיכים כשהגוף עומד בזווית שנייה שלמה. אחרי 15 שניות ממשיכים בכל מקרה, והזווית בפועל נשמרת
-        const yaw = this.yaw = yawOf(world), near = Math.abs(yaw - c.face) < 22; c.since = near ? c.since || now : 0;
+        const yaw = this.yaw = yawOf(world), over = c.face && yaw * Math.sign(c.face) > Math.abs(c.face) && Math.abs(yaw) < 100 && now > c.from + 3500, near = Math.abs(yaw - c.face) < 22 || over; /* הסתובב יותר מדי: אחרי 3.5 שנ' ממשיכים, והזווית בפועל נרשמת. 26.12 הוא חיכה 15 שנ' ב-75 מעלות */ c.since = near ? c.since || now : 0;
         if ((c.since && now - c.since > 1000 && now > c.from) || now - c.t > 15000) { c.yaw = Math.round(yaw); c.ok = !!c.since; c.end = now; this.cur = null; this.early = []; this.at = now + this.say("g_f_ok", true) + 300; }
-        else if (now > c.from + 5000 && !c.nag) { c.nag = true; this.say(yaw < c.face ? "g_f_more_left" : "g_f_more_right", true); }
+        else if (now > (c.nag || c.from) + 5000) { c.nag = now; this.say(yaw < c.face ? "g_f_more_left" : "g_f_more_right", true); }
         return;
       }
       if (c.chin) { if (chin) c.warned = now; if (now < c.until) return; this.at = now + this.say("g_chin_ok", true) + 300; this.cur = null; return; }
@@ -133,9 +134,9 @@ export class GuideRun {
         return;
       }
       if (h.length && c.go && h[0].peak < c.t + 150) { this.lastHit = h[0].peak; c.early = true; c.ok = false; c.peak = h[0].peak; this.n++; this.seen(false); return this.next(now, 300); } // יצא לפני "צא"
-      if (h.length && h[0].got && h[0].got !== c.k) { Object.assign(c, h[0], { ok: false }); this.lastHit = c.peak; this.n++; this.seen(false); return this.next(now, /knee|teep/.test(c.k) ? 1400 : 350); /* ברגליים: זמן לקרוא על המסך מה זיהיתי */ } // נזרקה או זוהתה מכה אחרת: צפצוף נמוך, וממשיכים
+      if (h.length && h[0].got && h[0].got !== c.k) { Object.assign(c, h[0], { ok: false }); this.lastHit = c.peak; this.n++; this.seen(false); return this.next(now, isLeg(c.k) ? 1400 : 350); /* ברגליים: זמן לקרוא על המסך מה זיהיתי */ } // נזרקה או זוהתה מכה אחרת: צפצוף נמוך, וממשיכים
       if (h.length) { Object.assign(c, h[0], { ok: true }); this.lastHit = h[0].peak; if (c.go) this.rt.push(c.peak - c.t); this.ok++; this.n++; this.seen(true); return this.next(now, 350); }
-      const late = now - c.t, limit = c.go ? 2500 : 5000;
+      const late = now - c.t, limit = c.go ? 2500 : isLeg(c.k) ? 7000 : 5000;
       if (w.lost && now - w.lost > 1500 && late > 4000) { c.ok = null; c.hidden = true; this.n++; this.seen(null); return this.next(now, 500); } // היד מוסתרת מהמצלמה: לא יודעים אם נזרקה, ולא מעירים
       if (c.moved && now - c.moved > 1200 && !w.seg) { c.ok = false; this.n++; this.seen(false); return this.next(now, 300); } // זרק ולא תפסתי: צפצוף נמוך וממשיכים, בלי לעכב אותו
       if (late > limit && !w.seg) {
@@ -171,8 +172,8 @@ export class GuideRun {
   // קומבינציה = קבוצת מכות עם שקט אחריה. סופרים גם כשלא כל המכות זוהו נכון (צפצוף אמצעי), כי האמת היא מה שביקשנו: בדיוק מהטעויות האלה לומדים
   combo(c, now, hits, early) {
     for (const h of [...hits].sort((a, b) => a.t - b.t)) { if (!early && h.t < c.t - 1500) continue; // הזיהוי מגיע 0.3 שנ' אחרי המכה, ומכה מוקדמת שייכת לאותה קומבינציה
-      if (c.g.length && h.t - c.g.at(-1).t > (c.g.length >= c.combo.length ? 800 : 1400)) this.closeCombo(c, now); c.g.push({ k: h.k, t: h.t, arm: h.arm }); c.g.sort((a, b) => a.t - b.t); } // ברך מזוהה מהר יותר מאגרוף, ויכולה להגיע לפניו
-    if (c.g.length && now - c.g.at(-1).t > (c.g.length >= c.combo.length ? 900 : 1750)) this.closeCombo(c, now); // הזיהוי מגיע כ-0.33 שנ׳ אחרי השיא
+      if (c.g.length && h.t - c.g.at(-1).t > (c.g.length >= c.combo.length ? 800 : isLeg(h.k) ? 2000 : 1400)) this.closeCombo(c, now); c.g.push({ k: h.k, t: h.t, arm: h.arm }); c.g.sort((a, b) => a.t - b.t); } // ברך מזוהה מהר יותר מאגרוף, ויכולה להגיע לפניו
+    if (c.g.length && now - c.g.at(-1).t > (c.g.length >= c.combo.length ? 900 : isLeg(c.combo[c.g.length]) ? 2700 : 1750)) this.closeCombo(c, now); /* 7.5: טיפ יוצא לאט יותר ומזוהה מאוחר יותר. 27.12 שני טיפים הגיעו אחרי שהקומבינציה נסגרה */ // הזיהוי מגיע כ-0.33 שנ׳ אחרי השיא
     if (c.reps.length >= c.n) { c.ok = true; c.end = now; return this.next(now, 700); }
     if (!c.g.length && now - c.last > (c.nags ? 10000 : 8000)) { if (c.nags) { c.ok = false; c.end = now; this.n += c.n - c.reps.length; this.next(now, 700); } else { c.nags = 1; c.last = now; this.say("g_more", true); } }
   }
