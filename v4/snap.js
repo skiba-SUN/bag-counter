@@ -1,11 +1,15 @@
-// הצליל של המכה (עדן 26.12.2026: "שהצליל יהיה כשאני בסוף המכה", "לכל מכה שספרת יהיה צליל")
-// הרשת מאשרת מכה כ-0.34 שנ' אחרי השיא. כאן מסתכלים על הביטחון שלה לפני האישור: 437 מ-441 מכות נתפסו כ-0.11 שנ' אחרי השיא, עם 5 צלילים מיותרים בסטים של מכות (qa/snap.mjs)
-const TK = ["none", "straight", "hook", "upper"];
+// הצליל של המכה (עדן 26.12.2026: "כדי שזה יישמע כאילו מתי שפגעתי", גם בקומבינציה)
+// רשת קטנה נפרדת (snap_net.js, אומנה ב-qa/tcn_train.py עם LA=1 EARLY=1) שמזהה שהיד יוצאת, בלי לחכות לסוף המכה. היא לא סופרת ולא קובעת סוג: זה נשאר לרשת הגדולה
+// בדיקה: node qa/snap.mjs <קובץ או תיקייה>
+import { MotionNet } from "./tcn.js";
+import { SNAP } from "./snap_net.js";
 export class Snap {
-  constructor() { this.t = 0; this.armed = true; this.last = -1e9; }
-  push(P, now) { // P = הביטחון של MotionNet לכל נקודת זמן. מחזיר את סוג המכה, או null
-    let r = null;
-    for (const q of P) { if (q.t <= this.t) continue; this.t = q.t; const k = [1, 2, 3].reduce((a, b) => (q.p[b] > q.p[a] ? b : a)), s = q.p[k]; if (s < 0.3) this.armed = true; if (this.armed && s >= 0.55 && now - this.last > 280) { this.armed = false; this.last = now; r = TK[k]; } }
+  constructor(arm) { this.net = new MotionNet(SNAP, arm); this.reset(); }
+  reset() { this.net.reset(); this.t = 0; this.armed = this.arm2 = true; this.u = 0; this.last = -1e9; }
+  push(w, lm, now, P) { // true = היד בדרך לסוף המכה, להשמיע עכשיו. P = הביטחון של הרשת הגדולה: רשת ביטחון למכה שהקטנה פספסה, כ-0.1 שנ' אחרי השיא
+    this.net.push(w, lm, now); let r = false;
+    for (const q of this.net.P) { if (q.t <= this.t) continue; this.t = q.t; const s = 1 - q.p[0]; if (s < 0.25) this.armed = true; if (this.armed && s >= 0.8 && now - this.last > 250) { this.armed = false; this.last = now; r = true; } }
+    for (const q of P) { if (q.t <= this.u) continue; this.u = q.t; const s = Math.max(q.p[1], q.p[2], q.p[3]); if (s < 0.3) this.arm2 = true; if (this.arm2 && s >= 0.55) { this.arm2 = false; if (!r && now - this.last > 380) { this.last = now; r = true; } } }
     return r;
   }
 }
