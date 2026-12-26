@@ -3,14 +3,14 @@
 import fs from "fs";
 import { ARM, StraightCounter, CycleCounter, guardArm, vis } from "../counters.js";
 import { BentCounter } from "../strike.js";
-import { loadFrames, gated } from "./lib.mjs";
+import { loadFrames, gated, findSet } from "./lib.mjs";
 const [dir, out, foldsF] = process.argv.slice(2), folds = foldsF ? JSON.parse(fs.readFileSync(foldsF, "utf8")) : {};
 const T = JSON.parse(fs.readFileSync(new URL("./truth.json", import.meta.url), "utf8")), KIND = { jab: "straight", cross: "straight", lhook: "hook", rhook: "hook", lupper: "upper", rupper: "upper" }, LEAD = ["jab", "lhook", "lupper"];
 export const PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 7, 8];
 const sets = [];
-for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)).sort()) {
-  const t = T[set], g = /^guided/.test(set), co = /^coach/.test(set); if (!t && !g && !co) continue; const kn = /knee|teep/.test(set) && g; if (/(knee|teep)_combo/.test(set) && !T._combo?.[set]) continue; /* האגרופים שם אמיתיים: רק אחרי סימון ידני */ // בסט ברכיים משיכת הידיים היא לא אגרוף, חוץ ממה שסומן ב-_combo
-  const m = JSON.parse(fs.readFileSync(`${dir}/${set}`, "utf8")); if (!m.raw) continue;
+for (const set of [...new Set([...fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)), ...Object.keys(T._combo)])].sort()) {
+  const t = T[set], g = /^(guided|plan)/.test(set), co = /^coach/.test(set); if (!t && !g && !co) continue; const kn = /knee|teep/.test(set) && g; if (/(knee|teep)_combo/.test(set) && !T._combo?.[set]) continue; /* האגרופים שם אמיתיים: רק אחרי סימון ידני */ // בסט ברכיים משיכת הידיים היא לא אגרוף, חוץ ממה שסומן ב-_combo
+  const m = JSON.parse(fs.readFileSync(findSet(dir, set), "utf8")); if (!m.raw) continue;
   const orth = m.settings.stance === "orth", side = (lead) => (orth === lead ? "L" : "R"), W = [], ignore = (t?.ignore || []).map(([a, b]) => [a * 1000, b * 1000]);
   const fr = loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"); if (fr.length < 50) continue;
   let end = 1e12;

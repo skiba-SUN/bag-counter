@@ -3,7 +3,7 @@ import fs from "fs";
 import { rawFrames } from "../feedback.js"; import * as K from "../knee.js"; import { vis } from "../counters.js";
 const [dir, OUT] = process.argv.slice(2), G=dir+"/",T=JSON.parse(fs.readFileSync(new URL("./truth.json", import.meta.url), "utf8"));
 const L={};for(const f in T._knee){if(f[0]=="_")continue;(L[f]??=[]).push(...T._knee[f].knees.map(([t,s])=>[t,s,"knee"]),...(T._knee[f].checks||[]).map(t=>[t,"?","other"]))}
-for(const f in T._teep){if(f[0]=="_")continue;const v=T._teep[f];L[f]=[...(v.teeps||[]).map(([t,s])=>[t,s,"teep"])]}
+for(const f in T._teep){if(f[0]=="_")continue;const v=T._teep[f];L[f]=[...(L[f]||[]),...(v.teeps||[]).map(([t,s])=>[t,s,"teep"])]}
 // teep_like: 3 ברכיים ראשונות בכל זווית לפי הקריאות
 {const f="guided4_teep_like_data_12-26_191701.json",d=JSON.parse(fs.readFileSync(G+f)),br=d.guide.calls.filter(c=>c.burst);L[f]=T._teep[f].like.map(([t,s])=>{const b=br.find(c=>t*1000>c.t-700&&t*1000<(c.end??c.t+12000)+300);return[t,s,b?"knee":"other"]})}
 const out=[];let miss={};

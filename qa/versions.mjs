@@ -6,7 +6,7 @@
 // ⚠ מיותרות נספרות רק בסטים שסומנו במלואם (_combo). בסטים הישנים של מכה אחת (21-22.12) חסרים סימונים: 26.12 נבדקו בפריימים 32 "מיותרות", ורובן מכות או תנועות יד אמיתיות
 // node qa/versions.mjs --report                             · הטבלה, ומה גרסאות קודמות תפסו והנוכחית לא
 import fs from "fs"; import os from "os"; import path from "path"; import crypto from "crypto"; import { execFileSync, execFile } from "child_process"; import { pathToFileURL, fileURLToPath } from "url";
-import { rawFrames } from "../feedback.js";
+import { rawFrames } from "../feedback.js"; import { findSet } from "./lib.mjs";
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), ".."), BOOK = path.join(ROOT, "qa/versions.json"), TRUTH = path.join(ROOT, "qa/truth.json");
 const KIND = { jab: "straight", cross: "straight", lhook: "hook", rhook: "hook", lupper: "upper", rupper: "upper" }, LEAD = ["jab", "lhook", "lupper"], HE = { straight: "ישר", hook: "הוק", upper: "אפרקט" };
 const git = (...a) => execFileSync("git", ["-C", ROOT, ...a], { maxBuffer: 1e8 }), args = process.argv.slice(2);
@@ -24,9 +24,9 @@ const netBorn = (ref) => { const b = git("rev-parse", `${ref}:tcn_net.js`).toStr
 // כל המכות המסומנות: [{ id, set, arm, t, kind, scene, south }], וחלונות שלא נספרים
 function truth(dir) {
   const T = JSON.parse(fs.readFileSync(TRUTH, "utf8")), out = [];
-  const add = (set, arms, hits, ignore, scene, full) => { const m = JSON.parse(fs.readFileSync(path.join(dir, set), "utf8")); out.push({ set, scene, orth: m.settings.stance === "orth", arms, hits, ignore, full, raw: m.raw }); };
+  const add = (set, arms, hits, ignore, scene, full) => { const m = JSON.parse(fs.readFileSync(findSet(dir, set), "utf8")); out.push({ set, scene, orth: m.settings.stance === "orth", arms, hits, ignore, full, raw: m.raw }); };
   for (const set in T) { const t = T[set]; if (set[0] === "_" || set.includes("check:")) continue; const h = t.hits.map((s) => [s, t.arm, t.kind]); for (const k of ["hook", "upper"]) if (k !== t.kind) for (const s of T[`${k}check:${set}`]?.hits || []) h.push([s, t.arm, k]); add(set, [t.arm], h, t.ignore, "מכה אחת", false); }
-  for (const set in T._combo) add(set, ["lead", "rear"], T._combo[set].hits.map(([s, k]) => [s, LEAD.includes(k) ? "lead" : "rear", KIND[k]]), T._combo[set].ignore, /knee/.test(set) || set.includes("12-26_94919") ? "עם ברכיים" : /free/.test(set) ? "חופשי" : "קומבינציה", true);
+  for (const set in T._combo) add(set, ["lead", "rear"], T._combo[set].hits.map(([s, k]) => [s, LEAD.includes(k) ? "lead" : "rear", KIND[k]]), T._combo[set].ignore, /knee|plan1/.test(set) || set.includes("12-26_94919") ? "עם ברכיים" : /free/.test(set) ? "חופשי" : "קומבינציה", true);
   return out;
 }
 async function one(dir, js, net) {
