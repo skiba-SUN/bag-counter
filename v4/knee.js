@@ -62,7 +62,7 @@ export function legProb(nets, x) { // [אחר, ברך, טיפ]
   const A = nets.map((n) => { const v = x.map((q, i) => (q - n.mu[i]) / n.sd[i]), h = n.a.map((w, k) => Math.max(0, w.reduce((s, q, i) => s + q * v[i], n.ab[k]))), z = n.b.map((w, k) => w.reduce((s, q, i) => s + q * h[i], n.bb[k])), m = Math.max(...z), e = z.map((q) => Math.exp(q - m)), S = e.reduce((p, q) => p + q); return e.map((q) => q / S); });
   return A[0].map((_, k) => A.reduce((s, p) => s + p[k], 0) / A.length);
 }
-export const legKind = ([o, k, p], yaw, send) => (p > o && p > k ? (Math.abs(yaw) >= 30 && send < 0.9 && p < 0.95 ? null : "teep") : k > o ? "knee" : null); // מהצד רואים אם כף הרגל נשלחה: הטעיה והגנה ברגל לא נספרות כטיפ. מול המצלמה זה לא נמדד. בסאק הרגל נעצרת כפופה ולא נשלחת, אז ביטחון גבוה מספיק
+export const legKind = ([o, k, p], yaw, send) => (p > o && p > k ? (Math.abs(yaw) >= 30 && send < 0.9 && p < 0.9 ? null : "teep") : k > o ? "knee" : null); // מהצד רואים אם כף הרגל נשלחה: הטעיה והגנה ברגל לא נספרות כטיפ. מול המצלמה זה לא נמדד. בסאק הרגל נעצרת כפופה ולא נשלחת, אז ביטחון גבוה מספיק
 export class Legs { // { t, side, kind: "knee" | "teep" | null, p } כ-0.35 שנ' אחרי השיא. null = הרמת רגל שהיא לא מכה
   constructor(nets, asp = 9 / 16) { this.n = nets; this.asp = asp; this.find = new LegLifts(); this.F = []; this.q = []; }
   get w() { const [L, R] = this.find.w; return { L: L[1], R: R[1] }; }
@@ -71,7 +71,7 @@ export class Legs { // { t, side, kind: "knee" | "teep" | null, p } כ-0.35 שנ
     if (this.F.length && now - this.F.at(-1).t > 500) this.reset(); this.F.push({ t: now, w, lm }); while (this.F[0].t < now - 2600) this.F.shift();
     const e = this.find.update(w, now, (i) => (lm[i].visibility ?? 1) >= 0.4); if (e) this.q.push(e);
     if (!this.q.length || now - this.q[0].t < TAIL) return null;
-    const c = this.q.shift(), F = this.F.filter((f) => f.t > c.t - 1500).map((f) => ({ ...f, t: f.t - c.t })), f = F.length > 11 && legFeat(F, c.side, this.asp); if (!f) return { ...c, kind: null };
-    const p = legProb(this.n, f.x); return { ...c, kind: legKind(p, f.yaw, f.send), p, send: f.send, yaw: f.yaw };
+    const c = this.q.shift(), F = this.F.filter((f) => f.t > c.t - 1500).map((f) => ({ ...f, t: f.t - c.t })), look = (side) => { const f = F.length > 11 && legFeat(F, side, this.asp); if (!f) return null; const p = legProb(this.n, f.x); return { ...c, side, kind: legKind(p, f.yaw, f.send), p, send: f.send, yaw: f.yaw }; };
+    const a = look(c.side), b = look(c.side === "L" ? "R" : "L"); return (a && b && a.p[0] > 0.5 && b.kind && b.p[0] < 0.2 ? b : a) || { ...c, kind: null }; // 7.5: מהצד המאתר תופס לפעמים את הרגל השנייה. אם ברגל שלו אין מכה ובשנייה יש בבירור, זו השנייה
   }
 }
