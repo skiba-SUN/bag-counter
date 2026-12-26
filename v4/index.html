@@ -139,6 +139,7 @@
   .link{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;min-height:44px;padding:0;text-decoration:underline}
   #jdlg{width:100%;max-width:560px;height:100%;height:100dvh;max-height:none;margin:0 auto;border:0;background:var(--bg);color:var(--txt);padding:16px 16px calc(16px + env(safe-area-inset-bottom));flex-direction:column} #jdlg[open]{display:flex} #jdlg .terms{flex:1;overflow:auto;min-height:0} #jdlg .go{flex:none;margin-top:12px}
   .terms{font-size:15px;line-height:1.6} .terms h3{font-size:16px;margin:14px 0 4px} .terms p{margin:0} .terms ul{margin:4px 0;padding-inline-start:20px} .terms.open{margin-bottom:16px}
+  .verbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px} .verbar b{font-size:22px;font-weight:800;margin-inline-end:auto} .verbar button{min-height:46px;min-width:112px;border-radius:10px;border:2px solid var(--acc);background:#000;color:var(--txt);font-size:17px;font-weight:700;padding:4px 14px} .verbar button.new{background:var(--acc);color:#04121c} .verbar button:active{transform:scale(.97)} .verbar button:disabled{opacity:.6} .verbar span{flex-basis:100%;color:var(--mute);font-size:15px} .verbar span:empty{display:none}
   /* אימון משלי, מוזיקה, הערה */
   .modes{margin-bottom:12px} .modes button{min-height:64px;font-size:18px} .modes small,.mus small{font-size:13px!important} .seg.mus button{flex:1 1 30%}
   .pl{display:flex;gap:8px;margin-top:8px} .pl button{border-radius:12px;border:2px solid var(--line);background:#000;color:var(--txt);min-height:60px;padding:10px 12px} .pl .pick{flex:1;min-width:0;text-align:start} .pl .pick b{display:block;font-size:18px} .pl .pick small{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:3px} .pl .ed{flex:none;width:72px;font-size:15px} .pl.on .pick{border-color:var(--acc);background:rgba(74,170,225,.16)} .pl button:active{transform:scale(.98)} #planList .new{margin-top:0;border:2px solid var(--acc);font-weight:700;font-size:18px;min-height:56px} #planList .note{margin-top:14px}
@@ -158,6 +159,7 @@
 <!-- בית -->
 <section id="home" hidden>
   <div class="hero" id="hero"><img alt="סקיבה ארטס" class="on" src="img/home/2.jpg"><img alt=""></div>
+  <div class="verbar"><b id="verTop"></b><button id="refresh">לרענן</button><span id="verMsg" role="status"></span></div>
   <h1 id="hello">סופר מכות</h1>
   <p class="sub">מעמידים את הטלפון, שמים אוזניות, ומתחילים לזרוק.</p>
   <div id="parent"></div>
@@ -375,7 +377,7 @@
 <canvas id="rc"></canvas>
 
 <script type="module">
-const VER = 7.0, APP = "בודקים 4.5"; // VER = מנוע הזיהוי
+const VER = 7.0, APP = "בודקים 4.6"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { drawCard, makeCutter, score, scoreText, fastest, blobOf, loadAssets } from "./card.js";
@@ -1501,6 +1503,22 @@ $("statsBtn").onclick = () => { renderStats(); show("stats"); };
 $("statsBack").onclick = () => show("home");
 addEventListener("hashchange", importHistory);
 $("ver").textContent = `גרסת ${APP}, מנוע ${VER}`;
+// גרסה ורענון (עדן 26.12.2026: "כפתור של רענון שאני יודע שהוא באמת מתרענן"). השרת מרשה לדפדפן לשמור קבצים 10 דקות, ולכן מורידים מחדש את כולם ורק אז טוענים
+const NUM = APP.match(/[\d.]+/)[0], PAGE = location.pathname + location.search; $("verTop").textContent = "גרסה " + NUM;
+const liveVer = async () => { const t = await (await fetch(PAGE, { cache: "no-store" })).text(), m = /APP = "[^"\d]*([\d.]+)"/.exec(t); if (!m) throw new Error("no version"); return m[1]; };
+const verMsg = (t) => { $("verMsg").textContent = t; };
+$("refresh").onclick = async () => {
+  const b = $("refresh"); b.disabled = true; verMsg("בודק…");
+  try {
+    const v = await liveVer(), files = ["index.html", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "feedback.js", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
+    const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
+    sessionStorage.setItem("bagv4_fresh", NUM); location.reload();
+  } catch (e) { console.warn("refresh", e); b.disabled = false; verMsg("לא הצלחתי לרענן. לבדוק שיש אינטרנט וללחוץ שוב."); }
+};
+{ const was = sessionStorage.getItem("bagv4_fresh"); if (was) { sessionStorage.removeItem("bagv4_fresh"); const n = new Date(); verMsg(`${was === NUM ? "זו הגרסה האחרונה" : `עודכן מ-${was} ל-${NUM}`}. נבדק ב-${n.getHours()}:${String(n.getMinutes()).padStart(2, "0")}`); } }
+let verAt = 0;
+async function newerVer() { if (Date.now() - verAt < 60000 || $("home").hidden) return; verAt = Date.now(); try { const v = await liveVer(); if (v !== NUM) { $("refresh").classList.add("new"); $("refresh").textContent = "לעדכן"; verMsg(`יש גרסה חדשה: ${v}`); } } catch {} } // בלי רשת: פשוט לא מציעים
+document.addEventListener("visibilitychange", () => { if (!document.hidden) newerVer(); });
 
 // סטים בהמשכים עולים אחד אחרי השני. קובצי הנתונים בתור נפרד, כך שהם לא מחכים לסרטונים (24.12: ברשת איטית המסך נסגר, ו-3 קבצים לא הגיעו)
 let upQ = Promise.resolve(), dataQ = Promise.resolve();
@@ -1700,7 +1718,7 @@ function heroNext() {
   off.onload = () => { off.classList.add("on"); on.classList.remove("on"); }; off.src = `img/home/${heroN + 1}.jpg`;
 }
 setInterval(heroNext, 6000);
-const enter = () => { const u = user(); $("hello").textContent = u?.first ? `${u.first}, מתחילים?` : "סופר מכות"; parentCard($("parent"), () => { $("start").disabled = needsParent(); }); account($("account")); show("home"); if (ASK === S.guideTest) $("guideCard").scrollIntoView({ block: "center" }); importHistory(); note.flush(); whoAmI(); };
+const enter = () => { const u = user(); $("hello").textContent = u?.first ? `${u.first}, מתחילים?` : "סופר מכות"; parentCard($("parent"), () => { $("start").disabled = needsParent(); }); account($("account")); show("home"); if (ASK === S.guideTest) $("guideCard").scrollIntoView({ block: "center" }); importHistory(); note.flush(); whoAmI(); newerVer(); };
 
 const paintOwner = () => ($("notesBtn").hidden = !user()?.owner);
 $("notesBtn").onclick = () => { preview(null); show("notes"); scrollTo(0, 0); notesPage($("notes"), upApi, user()?.token, () => show("home")); };
