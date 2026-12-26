@@ -2,7 +2,7 @@
 // מחפש שורות שבהן אחרי // יש שוב קוד מובהק (סוגריים מסולסלים, נקודה-פסיק ואז מילה, השמה למאפיין).
 import fs from "fs";
 let bad = 0;
-for (const f of ["index.html", "counters.js", "hud.js", "plan.js", "music.js", "extra.js", "card.js", "join.js"]) {
+for (const f of ["index.html", "counters.js", "hud.js", "plan.js", "music.js", "extra.js", "snap.js", "card.js", "join.js"]) {
   fs.readFileSync(new URL("../" + f, import.meta.url), "utf8").split("\n").forEach((l, i) => {
     const j = l.indexOf("// "); if (j < 0 || /https?:\/\//.test(l.slice(Math.max(0, j - 6), j + 3))) return;
     const c = l.slice(j + 3);
