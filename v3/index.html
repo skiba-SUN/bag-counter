@@ -271,7 +271,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 7.2;
+const VER = 7.3;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
@@ -418,6 +418,7 @@ async function getLandmarker() {
 
 // ---------- אימון ----------
 const video = $("vid"), cv = $("cv"), ctx = cv.getContext("2d");
+const rc = document.createElement("canvas"), rctx = rc.getContext("2d"), recDraw = () => rctx.drawImage(cv, 0, 0, rc.width, rc.height); // הסרטון קטן מהמסך (7.3). הזיהוי רץ על המצלמה ולא על הסרטון, אז הוא לא מושפע
 let stream = null, rec = null, recMime = "", wake = null;
 let R = null; // מצב הסשן
 // השעון של האימון (6.1): עומד בזמן הפסקה. כל הזמנים באימון נמדדים בו, ולכן אחרי הפסקה הכל ממשיך מאותה נקודה בלי לתקן זמנים.
@@ -496,12 +497,13 @@ function setState(prev, guided = false) { // guided: סט מודרך, תמיד �
 }
 
 function startRecording() {
-  const cs = cv.captureStream(30);
+  const k = Math.min(1, 540 / Math.min(cv.width, cv.height)); rc.width = Math.round((cv.width * k) / 2) * 2; rc.height = Math.round((cv.height * k) / 2) * 2; recDraw();
+  const cs = rc.captureStream(30);
   stream.getAudioTracks().forEach((t) => cs.addTrack(t));
   const cands = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   recMime = cands.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   try {
-    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 2_500_000 } : {});
+    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 1_000_000 } : {});
     const parts = (rec.parts = []); rec.from = Math.round(clk() - R.tC); // from: איפה ההקלטה מתחילה בזמן של הנתונים
     rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
     rec.start(1000);
@@ -528,7 +530,7 @@ function loop() {
   if (fresh) wd = { at: real, n: 0 };
   else if ((++wd.n > 20 || !live) && real - wd.at > 2500 && !document.hidden) interrupt("camera"); // n: עומס רגעי שתקע את הדף הוא לא מצלמה שנפלה
   if (fresh) R.lastVT = video.currentTime;
-  if (PA) { if (PA.back ? fresh : !PA.drawn) { if (PA.back) backStep(detect(), real); else PA.drawn = true; draw(clk()); } return; } // בהפסקה: ציור אחד, בלי לחמם את הטלפון
+  if (PA) { if (PA.back ? fresh : !PA.drawn) { if (PA.back) backStep(detect(), real); else PA.drawn = true; draw(clk()); if (rec) recDraw(); } return; } // בהפסקה: ציור אחד, בלי לחמם את הטלפון
   if (!landmarker) return interrupt("model");
   const now = clk();
   if (fresh) {
@@ -536,7 +538,7 @@ function loop() {
     if (R?.phase === "go") { const P = (R.perf ||= { n: 0, det: 0, rest: 0, draw: 0, draws: 0 }); P.n++; P.det += p1 - real; P.rest += performance.now() - p1; } // כמה זמן לוקח פריים: 24.12 הקצב ירד מ-60 ל-32 ולא היה איך לדעת למה
     syncPoses();
   }
-  const d0 = performance.now(); draw(now); if (R?.phase === "go" && R.perf) { R.perf.draw += performance.now() - d0; R.perf.draws++; R.perf.t0 ||= now; R.perf.t1 = now; }
+  const d0 = performance.now(); draw(now); if (fresh && rec) recDraw(); if (R?.phase === "go" && R.perf) { R.perf.draw += performance.now() - d0; R.perf.draws++; R.perf.t0 ||= now; R.perf.t1 = now; }
 }
 
 // ---------- הפסקה והמשך (עדן 25.12.2026) ----------
