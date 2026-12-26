@@ -15,6 +15,9 @@ function doPost(e) {
     if (m.action === 'accept') return out_(accept_(m));
     if (m.action === 'forget') return out_(forget_(m));
     if (m.action === 'parent') return out_(parent_(m));
+    if (m.action === 'me') return out_(me_(m));
+    if (m.action === 'notes') return out_(notes_(m));
+    if (m.action === 'noteAudio') return out_(noteAudio_(m));
     return out_({ error: 'פעולה לא מוכרת' });
   } catch (err) { return out_({ error: String(err.message || err) }); }
 }
@@ -134,7 +137,33 @@ function share_(folderId, email) { // role reader = צפייה והורדה בל
   return r.getResponseCode() === 200;
 }
 const minor_ = (u) => u.age < ADULT; // הגיל בזמן ההרשמה
-const pub_ = (u, token) => ({ ok: true, uid: u.id, token: token, first: u.first, minor: minor_(u), parentOk: !!u.parentAt, shared: u.shared, folder: 'https://drive.google.com/drive/folders/' + u.folder });
+const pub_ = (u, token) => ({ ok: true, uid: u.id, token: token, first: u.first, minor: minor_(u), parentOk: !!u.parentAt, owner: owner_(u), shared: u.shared, folder: 'https://drive.google.com/drive/folders/' + u.folder });
+
+// ---------- ההערות של הבודקים, למסך של עדן (26.12.2026) ----------
+// רק מי שהמזהה שלו ב-OWNERS (Script Properties, מופרד בפסיקים). לא בקוד, כי הריפו ציבורי
+function owner_(u) { return String(PropertiesService.getScriptProperties().getProperty('OWNERS') || '').split(',').map((x) => x.trim()).indexOf(u.id) >= 0; }
+function me_(m) { const u = userBy_(regLoad_(), m.token); return pub_(u, m.token); }
+function dataDir_(u) { const it = DriveApp.getFolderById(u.folder).getFoldersByName('נתונים'); return it.hasNext() ? it.next() : null; }
+function notes_(m) {
+  const D = regLoad_(); if (!owner_(userBy_(D, m.token))) throw new Error('אין הרשאה');
+  const out = [];
+  D.users.forEach((u) => {
+    let it; try { const d = dataDir_(u); if (!d) return; it = d.searchFiles("title contains 'note_'"); } catch (e) { console.log('notes ' + u.id + ' ' + e.message); return; } // תיקייה שנמחקה לא מפילה את השאר
+    while (it.hasNext()) { const f = it.next(); if (/^note_.*\.json$/.test(f.getName())) out.push({ f: f, t: f.getDateCreated().getTime(), u: u }); }
+  });
+  out.sort((a, b) => b.t - a.t);
+  return { ok: true, total: out.length, notes: out.slice(0, 40).map((x) => {
+    let j = {}; try { j = JSON.parse(x.f.getBlob().getDataAsString('UTF-8')); } catch (e) { j = { note: '(הקובץ לא נקרא)' }; }
+    return { id: x.f.getId(), who: x.u.first + ' ' + x.u.last, t: x.t, set: String(j.set || '').slice(0, 80), note: String(j.note || '').slice(0, 2000), phone: String(j.phone || ''), app: String(j.app || ''), audio: !!(j.audio && j.audio.b64), folder: 'https://drive.google.com/drive/folders/' + x.u.folder };
+  }) };
+}
+function noteAudio_(m) {
+  const D = regLoad_(); if (!owner_(userBy_(D, m.token))) throw new Error('אין הרשאה');
+  const f = DriveApp.getFileById(String(m.id)), ps = f.getParents(), dir = ps.hasNext() ? ps.next().getId() : '';
+  if (!/^note_.*\.json$/.test(f.getName()) || !D.users.some((u) => { try { const d = dataDir_(u); return d && d.getId() === dir; } catch (e) { return false; } })) throw new Error('לא נמצא'); // רק הערות של נרשמים, לא קובץ אחר בדרייב
+  const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); if (!j.audio) throw new Error('אין הקלטה');
+  return { ok: true, type: String(j.audio.type || 'audio/mp4'), b64: String(j.audio.b64) };
+}
 
 function register_(m) {
   const o = clean_(m), device = String(m.device || '').replace(/[^a-z]/g, '').slice(0, 10);

@@ -49,3 +49,19 @@ export function noteCard(box, { send, micOpen, micClose }) {
     async flush() { const L = read(PEND, []); if (!L.length) return; for (const n of L) { try { await send(n); } catch { return; } const rest = read(PEND, []).filter((x) => x.at !== n.at); if (rest.length) localStorage.setItem(PEND, JSON.stringify(rest)); else localStorage.removeItem(PEND); } } // נמחקת רק אחרי שנשלחה,
   };
 }
+
+// כל ההערות של הבודקים במקום אחד (רק לעדן: השרת בודק). הקלטה נטענת רק בלחיצה
+export async function notesPage(page, api, token, back) {
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  page.innerHTML = '<header class="brand"><img src="img/mark.png" alt="סקיבה ארטס"><img src="img/word.png" alt=""></header><h1>ההערות של הבודקים</h1><p class="note" role="status">טוען…</p><div class="nl"></div><button class="ghost bk">חזרה</button>';
+  page.querySelector(".bk").onclick = back; const st = page.querySelector(".note"), box = page.querySelector(".nl");
+  let r; try { r = await api({ action: "notes", token }); } catch (e) { console.warn("notes", e); st.textContent = /הרשאה|להירשם/.test(e.message) ? e.message : "ההערות לא נטענו. לבדוק שיש אינטרנט ולנסות שוב."; return; }
+  st.textContent = !r.total ? "עוד אין הערות. הן יופיעו כאן אחרי שבודק ישלח אחת בסוף אימון." : r.total > r.notes.length ? `מוצגות ${r.notes.length} האחרונות מתוך ${r.total}` : `${r.total} הערות, מהחדשה לישנה`;
+  for (const n of r.notes) {
+    const c = el("div", "card"), d = new Date(n.t); c.append(el("b", "", n.who), el("small", "", `${d.getDate()}.${d.getMonth() + 1}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}. ${[n.set, n.phone === "android" ? "אנדרואיד" : n.phone === "iphone" ? "אייפון" : ""].filter(Boolean).join(", ")}`));
+    if (n.note) c.append(el("p", "", n.note));
+    if (n.audio) { const b = el("button", "ghost", "לשמוע את ההקלטה"); b.onclick = async () => { b.disabled = true; b.textContent = "טוען…"; try { const a = await api({ action: "noteAudio", token, id: n.id }), u = document.createElement("audio"); u.controls = true; u.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(a.b64), (x) => x.charCodeAt(0))], { type: a.type })); b.replaceWith(u); u.play().catch(() => {}); } catch (e) { console.warn("note audio", e); b.disabled = false; b.textContent = "לא נטען. לנסות שוב"; } }; c.append(b); }
+    if (/^https:\/\/drive\.google\.com\//.test(n.folder)) { const a = el("a", "link", "הסרטונים של " + n.who); a.href = n.folder; a.target = "_blank"; a.rel = "noopener"; c.append(a); }
+    box.append(c);
+  }
+}

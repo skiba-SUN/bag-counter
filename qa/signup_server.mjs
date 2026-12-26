@@ -2,7 +2,7 @@
 import fs from "node:fs"; import vm from "node:vm"; import crypto from "node:crypto"; import assert from "node:assert";
 const files = {}, props = {}, perms = []; let n = 0, shareCode = 200;
 const mk = (o) => { const id = "f" + ++n; files[id] = { id, ...o }; return wrap(id); };
-const wrap = (id) => ({ getId: () => id, createFolder: (name) => mk({ name, parent: id, dir: 1 }), createFile: (name, text) => mk(name.blob ? { name: name.name, parent: id } : { name, text, parent: id }), getFoldersByName: (nm) => { const f = Object.values(files).filter((x) => x.parent === id && x.name === nm); return { hasNext: () => f.length > 0, next: () => wrap(f.shift().id) }; }, setContent: (t) => { files[id].text = t; }, getBlob: () => ({ getDataAsString: () => files[id].text }), getOwner: () => ({ getEmail: () => "Owner@x.com" }) });
+const wrap = (id) => ({ getId: () => id, createFolder: (name) => mk({ name, parent: id, dir: 1 }), createFile: (name, text) => mk(name.blob ? { name: name.name, parent: id } : { name, text, parent: id }), getFoldersByName: (nm) => { const f = Object.values(files).filter((x) => x.parent === id && x.name === nm); return { hasNext: () => f.length > 0, next: () => wrap(f.shift().id) }; }, searchFiles: () => { const f = Object.values(files).filter((x) => x.parent === id && /note_/.test(x.name)); return { hasNext: () => f.length > 0, next: () => wrap(f.shift().id) }; }, getName: () => files[id].name, getDateCreated: () => new Date(1e12 + +id.slice(1)), getParents: () => { let p = files[id]?.parent; return { hasNext: () => !!p, next: () => { const q = p; p = null; return wrap(q); } }; }, setContent: (t) => { files[id].text = t; }, getBlob: () => ({ getDataAsString: () => files[id].text }), getOwner: () => ({ getEmail: () => "Owner@x.com" }) });
 const ctx = { console: { log() {} }, JSON, Date, Math, Object, String, encodeURIComponent,
   DriveApp: { getFolderById: wrap, getFileById: wrap }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, ScriptApp: { getOAuthToken: () => "t" },
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; }, setProperties: (o) => Object.assign(props, o) }) },
@@ -30,5 +30,13 @@ const kid = post({ ...A, age: 14, email: "kid@c.com" }); assert(kid.ok && kid.mi
 assert(post({ action: "parent", token: kid.token, mime: "text/html", b64: "x".repeat(3000) }).error); assert(post({ action: "parent", token: kid.token, mime: "image/jpeg", b64: "" }).error); assert(post({ action: "parent", token: "0".repeat(64), mime: "image/jpeg", b64: "x".repeat(3000) }).error);
 assert(post({ action: "parent", token: kid.token, mime: "image/jpeg", b64: "x".repeat(3000) }).parentOk); assert(post({ ...up, token: kid.token, app: "v4" }).uri);
 const pf = Object.values(files).find((f) => /kid|דנה.*jpg/.test(f.name)); assert.equal(files[pf.parent].name, "אישורי הורים"); assert.notEqual(pf.parent, kid.folder.split("/").pop());
+{ // מסך ההערות: רק לבעלים, ורק קבצים של נרשמים
+  const nt = (tok, note, audio) => { post({ ...up, token: tok, app: "v4" }); const dir = files.last.parents[0], id = "f" + ++n; files[id] = { id, name: `note_${n}.json`, parent: dir, text: JSON.stringify({ note, set: "סט", audio }) }; return id; };
+  const n1 = nt(a.token, "ראשונה"), n2 = nt(b.token, "שנייה", { type: "audio/mp4", b64: "QUJD" });
+  assert(post({ action: "notes", token: a.token }).error); assert(post({ action: "noteAudio", token: a.token, id: n2 }).error); assert(!post({ action: "me", token: a.token }).owner);
+  const o = post({ ...A, email: "boss@x.com" }); props.OWNERS = `zz, ${o.uid}`; assert(post({ action: "me", token: o.token }).owner && !post({ action: "me", token: a.token }).owner);
+  const L = post({ action: "notes", token: o.token }); assert.deepEqual([...L.notes.map((x) => x.note)], ["שנייה", "ראשונה"]); assert(L.notes[0].audio && !L.notes[1].audio && L.notes[0].who === "דנה כהן" && !JSON.stringify(L).includes("QUJD") && !JSON.stringify(L).includes("dana@"));
+  assert.equal(post({ action: "noteAudio", token: o.token, id: n2 }).b64, "QUJD"); assert(post({ action: "noteAudio", token: o.token, id: n1 }).error); assert(post({ action: "noteAudio", token: o.token, id: props.REG }).error); assert(post({ action: "notes", token: "0".repeat(64) }).error);
+}
 for (let i = 0; i < 60; i++) post({ ...A, email: `u${i}@c.com` }); assert(post({ ...A, email: "last@c.com" }).error); assert.equal(+props.regN, 40);
 console.log("✓ הרשמה, שיתוף לצפייה, תיקייה אישית, v3 ללא שינוי");
