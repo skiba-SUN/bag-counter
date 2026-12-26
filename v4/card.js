@@ -44,10 +44,10 @@ export async function drawCard(d) {
   const T = (t, x, y, px, o = {}) => { g.font = `${o.w || 800} ${px}px ${F}`; g.textAlign = o.a || "right"; g.fillStyle = o.c || C.w; if (o.max) while (g.measureText(t).width > o.max && px > 20) g.font = `${o.w || 800} ${--px}px ${F}`; g.fillText(t, x, y); return g.measureText(t).width; };
   g.fillStyle = C.k; g.fillRect(0, 0, W, H);
   // סטורי באינסטגרם מכסה כ-250 נקודות למעלה ולמטה, לכן כל מה שחשוב יושב בין 260 ל-1660
-  const floor = d.days ? 1200 : 1390, big = String(d.big), numW = big.length > 2 ? 600 : 540;
+  const two = !d.days && d.stats.length > 4, floor = d.days ? 1200 : two ? 1230 : 1390, big = String(d.big), numW = big.length > 2 ? 600 : 540; // two = שתי שורות נתונים (עדן 26.12.2026)
   if (d.photo && !d.person) { const k = Math.max(W / d.photo.width, floor / d.photo.height), p = d.color ? d.photo : toBW(d.photo); g.drawImage(p, (W - p.width * k) / 2, 0, p.width * k, p.height * k); const f = g.createLinearGradient(0, 0, 0, floor); f.addColorStop(0, "#000"); f.addColorStop(0.3, "#0008"); f.addColorStop(0.7, "#0008"); f.addColorStop(1, "#000"); g.fillStyle = f; g.fillRect(0, 0, W, H); }
   // המספר מימין, שלם וקריא, והמילה צמודה אליו
-  let bp = 700; g.font = `800 ${bp}px ${F}`; while (g.measureText(big).width > numW) g.font = `800 ${(bp -= 10)}px ${F}`;
+  let bp = two ? 500 : 700; g.font = `800 ${bp}px ${F}`; while (g.measureText(big).width > numW) g.font = `800 ${(bp -= 10)}px ${F}`;
   const by = 480 + bp * 0.68; g.textAlign = "right"; g.fillStyle = C.b; g.fillText(big, W - 50, by);
   // המתאמן משמאל, מהכותרת עד הרצפה. מותר לו לגעת במספר, לא להסתיר אותו
   if (d.person) {
@@ -59,15 +59,16 @@ export async function drawCard(d) {
   T(d.bigLabel, W - 60, by + 104, 96, { max: numW });
   if (d.score != null) { const rr = 104, x = W - 60 - rr - 8, y = Math.min(floor - 120, by + 290); g.beginPath(); g.arc(x, y, rr, 0, 7); g.fillStyle = C.k; g.fill(); g.lineWidth = 16; g.strokeStyle = "#ECE8E033"; g.stroke(); g.beginPath(); g.arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (d.score / 100)); g.strokeStyle = C.r; g.stroke(); T(String(d.score), x, y + 24, 92, { a: "center" }); T("ציון", x, y + 62, 32, { a: "center", w: 700 }); }
   // כותרת מימין, לוגו משמאל
-  g.fillStyle = C.b; g.fillRect(0, 0, W, 18); g.fillRect(0, H - 18, W, 18);
+  for (const [c, y, h] of [[C.w, 0, 22], [C.b, 22, 22], [C.b, H - 44, 22], [C.w, H - 22, 22]]) { g.fillStyle = c; g.fillRect(0, y, W, h); } // הד לדגל ישראל: לבן ותכלת, למעלה ולמטה (עדן 26.12.2026)
   const lw = 230; g.drawImage(logo, 60, 256, lw, (lw * logo.height) / logo.width);
   T(d.title, W - 60, 330, 76, { max: W - lw - 170 }); T([d.name, d.date].filter(Boolean).join(", "), W - 60, 392, 42, { w: 600, max: W - lw - 170 });
   let y = floor + 40;
   if (d.days) { // שבוע: עמודה לכל יום
     const mx = Math.max(1, ...d.days.map((q) => q.n)), bw = (W - 120) / 7, hh = 130; d.days.forEach((q, i) => { const x = W - 60 - bw * (i + 1), h = q.n ? Math.max(10, (q.n / mx) * hh) : 6; g.fillStyle = q.n ? C.b : "#ECE8E040"; g.fillRect(x + 12, y + hh - h, bw - 24, h); T(q.d, x + bw / 2, y + hh + 42, 34, { a: "center", w: 700 }); }); y += hh + 66;
   }
-  const st = d.stats.slice(0, 4), sw = (W - 120) / st.length; // קו דק בין הנתונים
-  st.forEach(([v, l], i) => { const x = W - 60 - sw * i; if (i) { g.fillStyle = "#ECE8E040"; g.fillRect(x + 1, y + 8, 2, 122); } T(v, x - sw / 2, y + 80, 82, { a: "center", max: sw - 24 }); T(l, x - sw / 2, y + 126, 36, { a: "center", w: 600, max: sw - 20 }); });
+  const all = d.stats.slice(0, two ? 8 : 4), per = two ? Math.ceil(all.length / 2) : all.length;
+  for (let i0 = 0; i0 < all.length; i0 += per, y += 164) { const st = all.slice(i0, i0 + per), sw = (W - 120) / st.length; // קו דק בין הנתונים
+  st.forEach(([v, l], i) => { const x = W - 60 - sw * i; if (i) { g.fillStyle = "#ECE8E040"; g.fillRect(x + 1, y + 8, 2, 122); } T(v, x - sw / 2, y + 80, 82, { a: "center", max: sw - 24 }); T(l, x - sw / 2, y + 126, 36, { a: "center", w: 600, max: sw - 20 }); }); }
   const ww = 270; g.drawImage(word, 60, 1624, ww, (ww * word.height) / word.width); T("סופר מכות", W - 60, 1652, 40, { w: 700 });
   return c;
 }
