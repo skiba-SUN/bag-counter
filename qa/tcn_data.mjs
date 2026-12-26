@@ -9,14 +9,15 @@ const T = JSON.parse(fs.readFileSync(new URL("./truth.json", import.meta.url), "
 export const PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 7, 8];
 const sets = [];
 for (const set of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)).sort()) {
-  const t = T[set], g = /^guided/.test(set), co = /^coach/.test(set); if ((!t && !g && !co) || /knee/.test(set)) continue; // ברכיים: נתונים לרשת הרגליים, לא לזו של הידיים
+  const t = T[set], g = /^guided/.test(set), co = /^coach/.test(set); if (!t && !g && !co) continue; const kn = /_l?r?knee/.test(set) && g; if (/knee_combo/.test(set) && !T._combo?.[set]) continue; /* האגרופים שם אמיתיים: רק אחרי סימון ידני */ // בסט ברכיים משיכת הידיים היא לא אגרוף, חוץ ממה שסומן ב-_combo
   const m = JSON.parse(fs.readFileSync(`${dir}/${set}`, "utf8")); if (!m.raw) continue;
   const orth = m.settings.stance === "orth", side = (lead) => (orth === lead ? "L" : "R"), W = [], ignore = (t?.ignore || []).map(([a, b]) => [a * 1000, b * 1000]);
   const fr = loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"); if (fr.length < 50) continue;
   let end = 1e12;
   if (t) { const arm = side(t.arm === "lead"), tol = (t.tol || 0.35) * 1000; for (const h of t.hits) W.push({ arm, kind: t.kind || "straight", n: 1, a: h * 1000 - tol, b: h * 1000 + tol, t: h * 1000 }); for (const k of ["hook", "upper"]) for (const h of T[`${k}check:${set}`]?.hits || []) W.push({ arm, kind: k, n: 1, a: h * 1000 - 800, b: h * 1000 + 800, t: h * 1000 }); }
+  if (g) for (const c of m.guide.calls) if (c.combo) c.combo = c.combo.filter((k) => !/knee/.test(k)); // הרשת הזו היא של הידיים
   if (g) for (const c of m.guide.calls) if (c.free?.odd && c.free.verdict) c.cut = true; /* אושר, אבל לא מה שביקשנו: 3 כאלה אושרו בטעות ב-25.12 */ else if (c.free && !c.free.verdict) { const ok = m.guide.calls.find((x) => x.free?.cid === c.free.cid && x.free.verdict && !x.free.odd); if (ok && !c.cut) { c.combo = ok.combo; c.reps = [{ hits: c.free.saw }]; } else { c.cut = true; } } // קומבינציה חופשית שלא זוהתה: אם אותה קומבינציה אושרה בניסיון אחר, יודעים מה היה בה. אחרת לא לומדים ממנה
-  const C = g ? m.guide.calls : co ? m.coach.calls : [], nx = (c) => C.find((x) => x.t > c.t)?.t ?? c.t + 6000;
+  const C = kn ? [] : g ? m.guide.calls : co ? m.coach.calls : [], nx = (c) => C.find((x) => x.t > c.t)?.t ?? c.t + 6000;
   if (g) for (const c of C) {
     if (c.free && T._combo?.[set]) continue; // יש סימון ידני
     if (c.cut) { ignore.push([c.t, c.end ?? nx(c)]); continue; } // נקטע בהפסקה

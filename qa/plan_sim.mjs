@@ -1,11 +1,11 @@
 // אימון משלי (plan.js) בלי מצלמה: רצפים ארוכים, מנוחה, נשימה באמצע, פספוסים והפסקה. node qa/plan_sim.mjs
-import { ARM } from "../counters.js"; import { READY, planParts, planHits, planTotal, sayStep, PlanRun, PLAN_TEXT } from "../plan.js"; import fs from "fs";
+import { ARM } from "../counters.js"; import { LEG } from "../knee.js"; import { READY, planParts, planHits, planTotal, sayStep, PlanRun, PLAN_TEXT } from "../plan.js"; import fs from "fs";
 const clips = JSON.parse(fs.readFileSync(new URL("../audio/clips.json", import.meta.url), "utf8")); let bad = 0;
 const ok = (c, t) => { if (!c) bad++; console.log(c ? "✅" : "❌", t); }, has = (k) => clips[k] && fs.existsSync(new URL(`../audio/${k}.mp3`, import.meta.url));
 ok(Object.entries(PLAN_TEXT).every(([k, t]) => has(k) && clips[k] === t), "כל המשפטים מוקלטים, מילה במילה"); ok([...Array(20)].every((_, i) => has("n" + (i + 1) * 5)), "כל המספרים 5 עד 100 מוקלטים");
 const base = Array(33).fill(0).map(() => ({ x: 0, y: 0, z: 0 }));
 Object.assign(base, { 11: { x: .18, y: -.5, z: 0 }, 12: { x: -.18, y: -.5, z: 0 }, 13: { x: .2, y: -.25, z: -.05 }, 14: { x: -.2, y: -.25, z: -.05 }, 15: { x: .1, y: -.5, z: -.15 }, 16: { x: -.1, y: -.5, z: -.15 }, 23: { x: .1, y: 0, z: 0 }, 24: { x: -.1, y: 0, z: 0 } });
-const armOf = (k) => ARM[["jab", "lhook", "lupper"].includes(k) ? "L" : "R"];
+const armOf = (k) => (/knee/.test(k) ? LEG : ARM)[["jab", "lhook", "lupper", "lknee"].includes(k) ? "L" : "R"];
 function run(part, { gapAt = -1, gap = 0, blind = () => false, pauseAt = -1, hide = false, as = (k) => k } = {}) {
   const said = [], L = { bell: 0, idle: 0, missed: 0, other: 0, ok: 0, mid: 0 }; let now = 0, q = [], next = 0, thrown = 0, paused = false;
   const g = new PlanRun(part, armOf, { say: (k) => { said.push(k); return 900; }, cue: (k) => { said.push("cue:" + k); return 700; }, seen: (o) => L[o ? "ok" : "mid"]++, bell: () => L.bell++, idle: () => { L.idle++; }, other: () => L.other++, missed: () => L.missed++ });
@@ -46,6 +46,6 @@ r = run(P([S(["jab"], 5)])[0], { as: () => "lhook" }); ok(r.L.other >= 5 && !r.g
   r = run(P([T(["jab"], 30)])[0]); ok(r.g.done && r.sec < 32.5 && r.h.hits > 15 && r.h.done === 0 && !r.said.includes("p_ten"), `חצי דקה ג'ב: ${r.h.hits}`);
   r = run(P([T(["jab", "cross"], 60), S(["jab"], 5)])[0]); ok(r.g.done && r.h.combos > 20 && r.h.singles === 5 && r.h.done === 5, `דקה קומבינציות ואז 5 ג'בים: ${r.h.combos} ו-${r.h.singles}`);
   r = run(P([T([], 60)])[0], { pauseAt: 8 }); ok(r.g.done && r.sec > 60 && r.sec < 64.5 && r.g.view.done === r.h.hits, `הפסקה באמצע סיבוב: השעון ממשיך (${r.sec.toFixed(1)}), והמכות נשמרות (${r.h.hits})`);
-  ok(planTotal(READY[3]) === 0 && planParts(READY[3], (k) => k).length === 3 && sayStep(READY[3].steps[0]).join() === "p_open,t180", "שלושה סיבובים: שלושה חלקים");
+  ok(planTotal(READY.at(-1)) === 0 && planParts(READY.at(-1), (k) => k).length === 3 && sayStep(READY.at(-1).steps[0]).join() === "p_open,t180", "שלושה סיבובים: שלושה חלקים");
 }
 console.log(bad ? `❌ ${bad} נכשלו` : "✅ אימון משלי: הכל עבר"); process.exit(bad ? 1 : 0);

@@ -53,7 +53,8 @@ function angles(sides) {
 }
 const doing = (key, hold, x = {}) => ({ do: key, hold, ...x });
 const fast = (sides) => sides.map((s) => ({ k: SIDE[s][0], name: "fast_" + s, title: "רצף מהיר", intro: "g_in_fast", steps: SIDE[s].flatMap((k) => [0, 1].map(() => doing("fast:" + k, 5500, { k, n: 5 }))) }));
-const none = () => [{ k: "jab", name: "none", title: "בלי מכות", intro: "g_in_none", steps: [doing("g_n_move", 12000), doing("g_n_feint", 10000), doing("g_n_face", 8000), doing("g_n_slip", 10000), doing("g_n_kick", 12000), doing("g_n_walk", 12000)] }];
+// 7.1 (עדן 26.12: "בריצה אחת אתה כבר תקבל את כל הנתונים"): תזוזה, הגנות וסנטר בריצה אחת, במקום שתי תחנות. לכל כלי חדש (ברכיים) נשאר גם חלק משלו עם התנועות שדומות לו
+const none = () => [{ k: "jab", name: "none", title: "בלי מכות", intro: "g_in_none", legs: true, steps: [[0, "g_f_front"], [45, "g_f_left"]].flatMap(([yaw, say], i) => [{ face: yaw, say }, ...(i ? [] : [doing("g_n_move", 9000, { big: "תזוזה" }), doing("g_n_feint", 8000, { big: "הטעיות" }), doing("g_n_face", 6000, { big: "לגעת בפנים" }), doing("g_n_kick", 8000, { big: "בעיטות נמוכות" }), doing("g_n_walk", 8000, { big: "ללכת לטלפון ולחזור" })]), doing("g_n_slip", 8000, { big: "התחמקויות" }), doing("g_n_check", 10000, { big: "רגל להגנה" })]) }, ...chinTest()];
 // מדריך לסנטר (עדן 24.12): אותו ראש ישר, למעלה ולמטה בכל זווית. מזה לומדים מה באמת "סנטר למעלה" ואם מהצד המדידה זזה
 const chinTest = () => [{ k: "jab", name: "chin", title: "סנטר", intro: "g_in_chin", steps: [["g_f_front", 0], ["g_f_left", 45], ["g_f_right", -45]].flatMap(([say, yaw]) => [{ face: yaw, say }, doing("g_ch_ok", 4000), doing("g_ch_bit", 4000), doing("g_ch_up", 4000), doing("g_ch_down", 4000), doing("g_ch_side", 5000)]) }];
 // קומבינציות (עדן 25.12): כל קומבינציה 5 פעמים מלפנים, 5 משמאל ו-5 מימין. השם נאמר פעם אחת, והקצב של המתאמן. אפרקט = היד האחורית
@@ -70,7 +71,7 @@ export function program(sides, test = "punches") {
   if (test === "angles") return angles(sides);
   if (test === "fast") return fast(sides);
   if (test === "none") return none();
-  if (test === "chin") return chinTest();
+  if (test === "chin") return chinTest(); // רק בקישור ישיר. במסך: חלק מ"בלי מכות"
   if (test === "go") return goes(sides);
   const parts = sides.flatMap((s) => PARTS[s]).map((p) => ({ ...p, steps: [...p.steps] }));
   if (parts.length) parts.at(-1).steps.push({ chin: 3500 });
