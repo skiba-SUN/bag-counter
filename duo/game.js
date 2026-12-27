@@ -5,8 +5,10 @@ import { TCN } from "./tcn_net.js";
 import { CALLS, TIE } from "./calls.js";
 
 export * from "./calls.js";
-const KIND = { straight: "ישרה", hook: "הוק", upper: "אפרקט" };
-export const hitName = (h) => `${KIND[h.kind]} ${h.arm === 15 ? "שמאל" : "ימין"}`;
+// אותם שמות כמו בקריאות: מכה ישרה ביד הקדמית היא ג'ב, באחורית קרוס
+export const hitName = (h, stance) => (h.kind === "straight" ? CALLS[h.arm === CALLS.jab.arm(stance) ? "jab" : "cross"].name : `${h.kind === "hook" ? "הוק" : "אפרקט"} ${h.arm === 15 ? "שמאל" : "ימין"}`);
+// מכות שבאו ברצף אחת אחרי השנייה = קומבינציה
+export const combos = (hits, gap = 1100) => [...hits].sort((a, b) => a.t - b.t).reduce((g, h) => { if (g.length && h.t - g.at(-1).at(-1).t <= gap) g.at(-1).push(h); else g.push([h]); return g; }, []);
 export const med = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : null);
 
 // מתי היד יצאה: ממוצע הרגעים שבהם היא עברה 35%, 50% ו-65% מהדרך, עם השלמה בין תמונות. יציב יותר מרגע אחד.
@@ -35,13 +37,20 @@ export class Player {
 export function answer(p, call, end = Infinity) {
   const h = p.hits.filter((x) => x.t > call.t + 250 && x.t < end).sort((a, b) => a.t - b.t)[0]; if (!h) return { st: "none" };
   const c = CALLS[call.k], ok = h.kind === c.kind && h.arm === c.arm(p.stance);
-  return { st: ok ? "ok" : "other", saw: hitName(h), ms: h.out == null ? null : Math.round(h.out - call.said), out: h.out, ready: h.out !== undefined };
+  return { st: ok ? "ok" : "other", saw: hitName(h, p.stance), ms: h.out == null ? null : Math.round(h.out - call.said), out: h.out, ready: h.out !== undefined };
 }
 // 0 = כחול, 1 = אדום, "tie", או null כשאין מה להשוות. מכה אחרת לא מנצחת, אבל גם לא נקראת טעות: אולי הזיהוי טעה
 export function judge(a, b, tie = TIE) {
-  if (a.st === "ok" && b.st === "ok") { if (a.out == null || b.out == null) return { win: null, gap: null, why: "זמן לא נמדד" }; const gap = Math.round(b.out - a.out); return { win: Math.abs(gap) < tie ? "tie" : gap > 0 ? 0 : 1, gap: Math.abs(gap), why: "" }; }
-  if (a.st === "ok" || b.st === "ok") return { win: null, gap: null, why: "זוהתה מכה נכונה רק אצל אחד" };
-  return { win: null, gap: null, why: a.st === "none" && b.st === "none" ? "לא זוהתה מכה" : "לא זוהתה המכה שנקראה" };
+  if (a.st === "ok" && b.st === "ok") { if (a.out == null || b.out == null) return { win: null, gap: null, why: "time" }; const gap = Math.round(b.out - a.out); return { win: Math.abs(gap) < tie ? "tie" : gap > 0 ? 0 : 1, gap: Math.abs(gap), why: "" }; }
+  if (a.st === "ok" || b.st === "ok") return { win: null, gap: null, why: "one" };
+  return { win: null, gap: null, why: "none" };
+}
+
+// השורה הראשונה בתוצאות
+export function headline(wins, ties, n, names) {
+  const [a, b] = wins; if (!n) return "נעצר לפני המכה הראשונה";
+  if (a !== b) return `${names[a > b ? 0 : 1]} ניצח ${Math.max(a, b)}:${Math.min(a, b)}`;
+  return a || ties ? `תיקו ${a}:${b}` : "אין הכרעה";
 }
 
 // חיפוש שניים בתמונה מלאה: מי בכל חצי. אם שניים באותו חצי, הברור יותר
