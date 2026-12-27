@@ -47,7 +47,8 @@ const pool = async (jobs, n = Math.max(1, Math.min(4, os.cpus().length >> 1))) =
 const sceneOf = (id) => BK.sets[id.split("|")[0]], tally = (r, keep = () => true) => { const v = Object.entries(r.hits).filter(([id]) => keep(id)), f = r.fp.filter(keep); return { n: v.length, miss: v.filter((x) => x[1] === "miss").length, type: v.filter((x) => !["ok", "miss"].includes(x[1])).length, fp: f.length }; };
 const good = (s) => (s.n ? `${s.n - s.miss - s.type}/${s.n}` : "-"), nice = (id) => { const [set, who, s, k] = id.split("|"); return `${set.replace("_data", "").replace(".json", "")} שנ' ${s} ${HE[k]} ${who === "lead" ? "קדמית" : "אחורית"}`; };
 const unzip = (v) => ({ hits: Object.fromEntries(BK.ids.map((id) => [id, v.bad[id] || "ok"])), fp: v.fp }), zip = (r) => ({ bad: Object.fromEntries(Object.entries(r.hits).filter(([, x]) => x !== "ok")), fp: r.fp });
-const hash = () => crypto.createHash("sha1").update(fs.readFileSync(TRUTH, "utf8").replace(/\r/g, "")).digest("hex").slice(0, 10);
+// סטי המאמן (_coach) משמשים לאימון בלבד ולא נמדדים כאן, אז הוספה שלהם לא דורשת --rebuild
+const hash = () => crypto.createHash("sha1").update(fs.readFileSync(TRUTH, "utf8").replace(/\r/g, "").replace(/,\n "_coach": \{[\s\S]*?\n \}(?=\n)/, "")).digest("hex").slice(0, 10);
 const BK = fs.existsSync(BOOK) ? JSON.parse(fs.readFileSync(BOOK, "utf8")) : { versions: [] };
 const save = () => fs.writeFileSync(BOOK, JSON.stringify(BK, null, 1) + "\n"), live = () => BK.versions.filter((v) => v.line === "v3").at(-1);
 // mix = הרשת שלה עם הכללים של הגרסה באוויר: מפריד בין "הרשת הייתה טובה יותר" ל"הכללים היו טובים יותר"

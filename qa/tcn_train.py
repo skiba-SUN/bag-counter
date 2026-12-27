@@ -1,7 +1,7 @@
 # רשת קטנה על מסלול התנועה (1.3 שנ'), לכל יד בנפרד. python -X utf8 qa/tcn_train.py data.json out.json [--final]
 # בדיקה לפי סשן: כל סשן נבדק ברשת שלא ראתה אף הקלטה ממנו.
 import os, json, sys, re, numpy as np, torch, torch.nn as nn, time
-torch.manual_seed(0); np.random.seed(0)
+SD = int(os.environ.get('SD', '0')); torch.manual_seed(SD); np.random.seed(SD)  # SD = זרע. רשת סופית = ממוצע של כמה זרעים
 S = json.load(open(sys.argv[1], encoding='utf8')); K = ['none', 'straight', 'hook', 'upper']; HZ = 30; LA = 7  # LA = כמה פריימים קדימה (0.23 שנ')
 def session(s):
     if 'fast_' in s: return 'fast-' + s.split('fast_')[1][:4]  # כל יד ברצף המהיר = סשן נפרד: מתאמנים על אחת ונבחנים על השנייה
@@ -33,7 +33,7 @@ for s in S:
         ign = np.zeros(len(g), bool)
         for a, b in s['ignore']: ign |= (g >= a) & (g <= b)
         ign |= g > s['end']; ign |= av[:, 5] < .3
-        items.append(dict(set=s['set'], ses=session(s['set']), arm=arm, g=g, w=nw, psi=psi, v=av, W=W, all=s['W'], ign=ign, coach=s['set'].startswith('coach')))
+        items.append(dict(set=s['set'], ses=session(s['set']), arm=arm, g=g, w=nw, psi=psi, v=av, W=W, all=s['W'], ign=ign, coach=s.get('exam', False)))
 class Net(nn.Module):
     def __init__(s, n, h=40):
         super().__init__(); s.i = nn.Conv1d(n, h, 1); s.c = nn.ModuleList([nn.Conv1d(h, h, 3, dilation=d, padding=0) for d in (1, 2, 4, 6, 6)]); s.o = nn.Conv1d(h, 4, 1); s.d = nn.Dropout(.25); s.R = 2 * (1 + 2 + 4 + 6 + 6)
@@ -99,7 +99,7 @@ def detect(P, g, v, th):  # שיא מקומי מעל הסף
 def export(net, path, th=.6):  # משקלים לדפדפן
     r = lambda t: np.round(t.detach().numpy().astype(float), 4).tolist(); L = lambda m: dict(w=r(m.weight[:, :, 0]) if m.weight.shape[2] == 1 else np.round(m.weight.detach().numpy().transpose(0, 2, 1).astype(float), 4).tolist(), b=r(m.bias))
     d = dict(th=th, mu=r(net.mu), sd=r(net.sd), i=L(net.i), c=[L(c) for c in net.c], o=L(net.o)); open(path, 'w', encoding='utf8', newline='\n').write('// נוצר ב-qa/tcn_train.py --final. לא לערוך ידנית\nexport const TCN = ' + json.dumps(d, separators=(',', ':')) + ';\n')
-if __name__ == '__main__' and '--final' in sys.argv:  # כל הסטים חוץ מהמאמן, שנשאר מבחן
+if __name__ == '__main__' and '--final' in sys.argv:  # כל הסטים חוץ מסטי המאמן שנשארים מבחן (exam)
     tr = [i for i in items if not i['coach']]; net = train(tr, steps=1200); export(net, sys.argv[sys.argv.index('--final') + 1]); res = {}
     for it in items: res.setdefault(it['set'], {})[it['arm']] = dict(g=it['g'].tolist(), P=np.round(prob(net, it), 3).tolist())
     json.dump(res, open(sys.argv[2], 'w')); sys.exit()
