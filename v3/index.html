@@ -42,7 +42,7 @@
   .mic{font-size:14px;color:#9aa4b2;text-align:center;margin:8px 0}
   .mic.on{color:var(--acc);font-weight:700}
   #micRun{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin:0;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:14px}
-  #upStatus{font-size:16px;font-weight:600;text-align:center;margin:12px 0;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+  .up{white-space:pre-line;font-size:16px;font-weight:600;text-align:center;margin:12px 0;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
   .runbar{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:12px;right:12px;display:flex;gap:12px;justify-content:center}
   .runbar button{flex:0 1 170px;min-height:60px;border-radius:30px;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:19px;font-weight:700}
   .runbar button:active,#pauseBox button:active{transform:scale(.97)}
@@ -87,6 +87,8 @@
 <section id="home">
   <h1>🥊 סופר מכות · שק</h1>
   <button id="verBtn"><b></b><span>לבדוק אם יש חדשה</span></button>
+  <div class="up" id="homeUp" role="status" hidden></div>
+  <button class="ghost" id="homeSave" style="margin:0 0 12px" hidden>💾 לשמור את מה שלא עלה</button>
   <p class="sub">מעמידים את הטלפון, שמים אוזניות, ומתחילים לזרוק. אני סופר ומקליט.</p>
 
   <div class="card">
@@ -259,7 +261,7 @@
     <div><b id="donePace">0</b><span>מכות לדקה</span></div>
     <div><b id="doneStrike">ג'ב</b><span>מכה</span></div>
   </div>
-  <div id="upStatus" role="status" hidden></div>
+  <div class="up" id="upStatus" role="status" hidden></div>
   <div id="coachSum" class="card" hidden></div>
   <div id="doneFb" class="note" style="font-size:16px;line-height:1.7" hidden></div>
   <div id="doneChin" class="card" style="margin-top:12px" hidden></div>
@@ -274,7 +276,7 @@
 <video id="vid" playsinline muted autoplay></video>
 
 <script type="module">
-const VER = 7.8;
+const VER = 7.9;
 import { ARM, SENS, StraightCounter, CycleCounter, BENT, EMB_VER, bodyCheck as bodyCheckWH, guardArm as guardArmWH, inGuard as inGuardWH, guardSeen, handLow, vis, RuleCounter, KnnCounter, Calibrator, embed, profileToJSON, profileFromJSON, Tracker, ChinWatch, LeadFoot, armMetrics } from "./counters.js";
 import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShots, PHASE, kindOf } from "./chin.js"; // מד סנטר במעלות
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
@@ -283,6 +285,7 @@ import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לע�
 import { GuideRun, program, TEXT } from "./guide.js"; // סט מודרך
 import { Legs, LegSwings, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
+import * as BOX from "./outbox.js"; // קבצים שמחכים לעלות
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -322,7 +325,7 @@ const paintTgt = () => ($("tgt").textContent = S.target);
 $("minus").onclick = () => { S.target = Math.max(5, S.target - 5); save(); paintTgt(); };
 $("plus").onclick = () => { S.target = Math.min(200, S.target + 5); save(); paintTgt(); };
 paintTgt();
-for (const k of ["rec", "mic", "auto", "vcmd", "chin", "upload", "chain"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); }; }
+for (const k of ["rec", "mic", "auto", "vcmd", "chin", "upload", "chain"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); if (k === "upload") drain(); }; }
 
 // ---------- פרופיל לימוד (דוגמאות של המכה, לכל עמידה ומכה) ----------
 const profKey = (k = S.strike) => `bagprofile:${S.stance}:${k}`;
@@ -506,7 +509,7 @@ function startRecording() {
   const cands = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   recMime = cands.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   try {
-    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 1_000_000 } : {});
+    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 600_000 } : {});
     const parts = (rec.parts = []); rec.from = Math.round(clk() - R.tC); // from: איפה ההקלטה מתחילה בזמן של הנתונים
     rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
     rec.start(1000);
@@ -1037,7 +1040,7 @@ async function closeSet() {
   if (R.guide) meta.guide = { idx: R.guide.i + 1, of: R.guide.parts.length, ...R.guide.run.meta(R.tC), speed: R.speed, react: R.goReact, chinAt: R.guide.chinAt, knees: R.guide.kneeLog?.splice(0) }; // מה נאמר ומתי: ספירת אמת
   if (R.coach) meta.coach = coachMeta(); // כל קריאה עם הזמן שלה: ספירת אמת לבדיקת הזיהוי
   window.__bag.lastMeta = meta;
-  files.push(new File([JSON.stringify(meta)], `${setName}_data_${st}.json`, { type: "application/json" }));
+  files.push(await BOX.dataFile(`${setName}_data_${st}`, meta));
   segs.forEach(({ blob }, i) => files.push(new File([blob], `${setName}_${st}${i ? "_p" + (i + 1) : ""}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type })));
   if (R.guide) { if (R.t0) callsHistory(R.guide.run.log.flatMap((c) => c.combo ? c.reps.flatMap((x) => x.hits.filter((h) => h.k && !isLeg(h.k)).map((h) => h.k)) : isLeg(c.k) ? [] : c.burst ? c.hits.map(() => c.k) : c.ok && c.k ? [c.k] : []), sec); }
   else if (R.coach) { if (R.t0) coachHistory(sec); }
@@ -1286,8 +1289,8 @@ verBtn.firstElementChild.textContent = `גרסה ${VER.toFixed(1)}`;
 async function liveVer() { const r = await fetch(`${location.pathname}?v=${Date.now()}`, { cache: "no-store" }), v = r.ok && /const VER = ([\d.]+);/.exec(await r.text()); if (!v) throw new Error("ver " + r.status); return +v[1]; }
 async function checkVer() { try { const v = await liveVer(); verSay(v > VER ? `יש גרסה ${v.toFixed(1)} · לעדכן` : "הכי חדשה ✓ · לרענן", v > VER); } catch { verSay("אין רשת · לנסות שוב"); } }
 verBtn.onclick = async () => {
-  const U = [...UP.values()]; if (U.some((x) => x.st === "run")) return verSay("הסרטון עוד עולה · עוד רגע"); // רענון היה מוחק אותו
-  if (U.some((x) => x.st === "bad") && !verBtn.sure) { verBtn.sure = true; return verSay("יש סרטון שלא עלה. ללחוץ שוב = למחוק אותו"); }
+  const U = [...UP.values()]; if (U.some((x) => x.st === "run" && !x.saved)) return verSay("הסרטון עוד עולה · עוד רגע"); // רענון היה מוחק אותו
+  if (U.some((x) => x.st === "bad" && !x.saved) && !verBtn.sure) { verBtn.sure = true; return verSay("יש סרטון שלא עלה. ללחוץ שוב = למחוק אותו"); }
   verSay("מרענן…"); verBtn.disabled = true;
   try { await liveVer(); const own = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.startsWith(new URL(".", location.href)) && /\.(js|json)$/.test(u)); await Promise.all([location.href.split("#")[0], ...new Set(own)].map((u) => fetch(u, { cache: "reload" }).then((r) => { if (!r.ok) throw new Error(u); }))); location.reload(); }
   catch { verBtn.disabled = false; verSay("אין רשת · לנסות שוב"); }
@@ -1298,17 +1301,44 @@ checkVer(); document.addEventListener("visibilitychange", () => { if (!document.
 let upQ = Promise.resolve(), dataQ = Promise.resolve();
 const UP = new Map(); // כל הקבצים של האימון: { sent, st: run/ok/bad }. אחוז אחד לכולם, ו"הכל עלה" רק כשבאמת הכל עלה
 function paintUp() {
-  const F = [...UP], run = F.filter(([, x]) => x.st === "run"), bad = F.filter(([, x]) => x.st === "bad"), el = $("upStatus"), sum = (f) => F.reduce((n, x) => n + f(x), 0); el.hidden = !F.length;
+  const F = [...UP], run = F.filter(([, x]) => x.st === "run"), bad = F.filter(([, x]) => x.st === "bad"), sum = (f) => F.reduce((n, x) => n + f(x), 0), lost = bad.filter(([, x]) => !x.saved), safe = !lost.length && run.every(([, x]) => x.saved), no = bad.find(([, x]) => x.refused);
   const pct = Math.min(99, Math.floor((100 * sum(([f, x]) => (x.st === "run" ? x.sent * f.size : f.size))) / (sum(([f]) => f.size) || 1)));
-  el.textContent = run.length ? `☁️ מעלה לדרייב… ${pct}%${run.length > 1 ? ` · נשארו ${run.length} קבצים` : ""}${bad.length ? ` · ⚠️ ${bad.length} לא עלו` : ""} (לא לסגור את המסך)`
-    : bad.length ? `⚠️ ${bad.length} קבצים לא עלו (${bad[0][1].err}). אפשר לשמור אותם בכפתור למטה` : "✓ הכל עלה לדרייב. אפשר לסגור";
+  const text = run.length ? `☁️ מעלה לדרייב… ${pct}%${run.length > 1 ? ` · נשארו ${run.length} קבצים` : ""}${lost.length ? ` · ⚠️ ${lost.length} לא עלו` : ""}\n${safe ? "✓ שמור בטלפון. אפשר לסגור, וזה ימשיך כשתפתח שוב את האפליקציה" : "לא לסגור את המסך"}`
+    : !S.upload && bad.length && !lost.length ? `${bad.length} קבצים שמורים בטלפון. ההעלאה לדרייב כבויה בהגדרות`
+    : lost.length ? `⚠️ ${lost.length} קבצים לא עלו (${lost[0][1].err}). אפשר לשמור אותם בכפתור`
+    : no ? `⚠️ ${bad.length} קבצים שמורים בטלפון, אבל הדרייב לא קיבל אותם (${no[1].err}). אנסה שוב`
+    : bad.length ? `✓ ${bad.length} קבצים שמורים בטלפון. הם יעלו לבד כשיהיה אינטרנט והאפליקציה פתוחה` : "✓ הכל עלה לדרייב. אפשר לסגור";
+  for (const id of ["upStatus", "homeUp"]) { $(id).hidden = !F.length; if ($(id).textContent !== text) $(id).textContent = text; }
+  $("homeSave").hidden = !lost.length || !!run.length; $("homeSave").onclick = () => shareOrDownload(...lost.map(([f]) => f));
 }
-function upload(files, quiet = false) { // מחזיר את הקבצים שלא עלו
-  if (S.upload) { for (const f of files) UP.set(f, { sent: 0, st: "run" }); } paintUp(); // מופיע מהרגע הראשון, גם ב-0% (עדן 25.12): 30 שניות בלי סימן נראו כאילו לא עולה כלום
-  if (!quiet) return (upQ = upQ.then(() => autoUpload(files))).then((ok) => (ok ? [] : files));
-  const one = (f) => () => autoUpload([f], true).then((ok) => (ok ? [] : [f]));
-  return Promise.all(files.map((f) => (/json/.test(f.type) ? (dataQ = dataQ.then(one(f))) : (upQ = upQ.then(one(f)))))).then((r) => r.flat());
+const enqueue = (f, x, awake) => { // הנתונים והסרטונים בשני תורים. מחזיר true אם עלה
+  const job = () => sendOne(f, x, awake); return /json/.test(f.type) ? (dataQ = dataQ.then(job)) : (upQ = upQ.then(job));
+};
+function upload(files, quiet = false) { // מחזיר את הקבצים שלא עלו וגם לא נשמרו בטלפון
+  if (!S.upload) return Promise.resolve(files);
+  navigator.storage?.persist?.().catch(() => {}); // מבקש מהדפדפן לא לפנות את הקבצים כשהמקום בטלפון נגמר
+  const X = files.map((f) => { const x = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, sent: 0, st: "run" }; UP.set(f, x); x.keep = BOX.keep(x.id, f).then(() => { x.saved = true; paintUp(); }, (e) => console.warn("outbox", e)); return x; }); paintUp(); // מופיע מהרגע הראשון, גם ב-0% (עדן 25.12): 30 שניות בלי סימן נראו כאילו לא עולה כלום
+  return Promise.all(files.map((f, i) => enqueue(f, X[i], true))).then((ok) => {
+    if (!quiet && ok.every(Boolean)) { $("save").hidden = true; $("saveLog").hidden = true; speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false); } // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
+    return files.filter((_, i) => !ok[i] && (!X[i].saved || X[i].refused));
+  });
 }
+// ממשיך את מה שנשאר בטלפון: בפתיחה, כשחוזרים לאפליקציה, כשהאינטרנט חוזר, ואחרי כישלון (30 שנ', ואז כל פעם פי 2 עד 10 דק')
+let draining = false, retryMs = 30000, retryT = 0;
+async function drain() {
+  clearTimeout(retryT); retryT = 0; if (!S.upload || draining) return; draining = true;
+  try {
+    const box = await within(BOX.waiting(), 15000), ids = new Set(box.map((m) => m.id));
+    for (const x of UP.values()) if (x.st === "bad" && x.saved && !ids.has(x.id)) x.st = "ok"; // עלה בינתיים מלשונית אחרת
+    for (const m of box) {
+      const old = [...UP].find(([, x]) => x.id === m.id); if (old && old[1].st !== "bad") continue;
+      const f = old?.[0] || await BOX.fileOf(m); if (!f) { await BOX.drop(m.id); continue; }
+      const x = Object.assign(old?.[1] || { id: m.id, uri: m.uri, sent: 0, saved: true }, { st: "run" }); UP.set(f, x); enqueue(f, x, false);
+    }
+  } catch (e) { console.warn("outbox", e); }
+  draining = false; if (UP.size) paintUp();
+}
+addEventListener("online", drain); document.addEventListener("visibilitychange", () => { if (!document.hidden) drain(); });
 
 // ---------- אימון בהמשכים (עדן 21.12.2026): בסוף כל סט שואלים אם להמשיך ולאן, בקול או בהרמת יד ----------
 // אחרי מכה: המכות שנשארו באותה יד. אחרי שלוש המכות של היד: להחליף יד, לחזור על מכה, או לסיים
@@ -1418,20 +1448,23 @@ function turnHint(world) {
 // ---------- העלאה אוטומטית לדרייב, לתיקייה "קלוד/מאמן מכות" (עדן 21.12.2026, לשלב הבדיקות) ----------
 // השרת: server/Code.gs (Apps Script, Web app). הקובץ נשלח בחלקים ישירות לדרייב, ואם הדפדפן חוסם, דרך השרת.
 const UP_URL = "https://script.google.com/macros/s/AKfycbydxccwV5kUuw2zaRubOLpCqc86nd5IhhxNV_DzdK21zimDM3MCMsoiXA-gWI9mZl-S/exec";
-const CH = 8 * 1024 * 1024, CH_PX = 3 * 1024 * 1024;
+const CH = 2 * 1024 * 1024, /* חלק קטן: סגירה באמצע מאבדת עד 2MB */ CH_PX = 3 * 1024 * 1024;
 async function upApi(body) {
-  const r = await fetch(UP_URL, { method: "POST", body: JSON.stringify(body) }); // text/plain: בלי בקשת הרשאה מקדימה
-  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+  const r = await fetch(UP_URL, { method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout?.(180000) }); // text/plain: בלי בקשת הרשאה מקדימה
+  const j = await r.json(); if (j.error) throw Object.assign(new Error(j.error), { refused: true }); return j;
 }
 function xhrPut(uri, blob, range, onSent) {
   return new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open("PUT", uri); x.setRequestHeader("Content-Range", range);
-    if (onSent) x.upload.onprogress = (e) => onSent(e.loaded);
+    let t; const alive = () => { clearTimeout(t); t = setTimeout(() => x.abort(), 60000); }; alive(); // דקה בלי תזוזה = החיבור מת (מעבר מ-Wi-Fi לסלולר), ומנסים שוב
+    x.upload.onprogress = (e) => { alive(); onSent(e.loaded); }; x.onloadend = () => clearTimeout(t); x.onabort = () => no(new Error("stalled"));
     x.onload = () => ok({ status: x.status, text: x.responseText, range: x.getResponseHeader("Range") }); x.onerror = () => no(new Error("network")); x.send(blob); });
 }
 const b64of = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
-async function uploadFile(file, onProg) {
-  const total = file.size, { uri } = await upApi({ action: "start", name: file.name, mime: file.type, size: total, origin: location.origin });
-  let off = 0, direct = true, fails = 0;
+async function uploadFile(file, x, onProg) {
+  const total = file.size; let uri = x.uri || (x.saved && (await BOX.uriOf(x.id).catch(() => null))), off = 0, direct = true, fails = 0; const status = () => upApi({ action: "status", uri, total });
+  if (uri) try { const s = await status(); if (s.done) return s.id; off = s.next; onProg(off / total); } // ממשיכים מאיפה שנעצר. גם מונע קובץ כפול אם רק האישור אבד
+  catch (e) { if (!/\(4(04|10)\)/.test(e.message)) throw e; uri = null; } // הכתובת של הדרייב פגה (שבוע): מתחילים מחדש
+  if (!uri) { ({ uri } = await upApi({ action: "start", name: file.name, mime: file.type, size: total, origin: location.origin })); x.uri = uri; if (x.saved) await BOX.setUri(x.id, uri).catch(() => {}); }
   while (off < total) {
     if (direct) {
       const end = Math.min(off + CH, total);
@@ -1443,7 +1476,7 @@ async function uploadFile(file, onProg) {
       } catch (e) { // ניתוק או חסימה: שואלים איפה עצרנו. פעמיים ברצף = ממשיכים דרך השרת
         if (++fails >= 2) direct = false;
         await new Promise((ok) => setTimeout(ok, 2500)); // ייתכן שהקובץ הגיע ורק התשובה אבדה. בלי ההמתנה הוא נשלח שוב ונשמר פעמיים (25.12)
-        const s = await upApi({ action: "status", uri, total }); if (s.done) return s.id; off = s.next;
+        const s = await status(); if (s.done) return s.id; off = s.next;
       }
     } else {
       const end = Math.min(off + CH_PX, total);
@@ -1452,21 +1485,18 @@ async function uploadFile(file, onProg) {
       off = r.next ?? end; onProg(off / total);
     }
   }
-  const s = await upApi({ action: "status", uri, total }); // נגמרו הבייטים ואין מזהה: לא מכריזים "עלה" בלי אישור מהדרייב
+  const s = await status(); // נגמרו הבייטים ואין מזהה: לא מכריזים "עלה" בלי אישור מהדרייב
   if (s.done) return s.id;
   throw new Error("הקובץ לא עלה במלואו");
 }
-async function autoUpload(files, quiet = false) {
-  if (!S.upload || !files.length) return;
-  let lock = null, ok = true; try { lock = await navigator.wakeLock?.request("screen"); } catch {} // מסך כבוי באמצע = ההעלאה נעצרת
-  for (const f of files) {
-    const x = UP.get(f) || {};
-    try { await uploadFile(f, (p) => { x.sent = p; paintUp(); }); x.st = "ok"; } catch (e) { x.st = "bad"; x.err = e.message || e; ok = false; }
-    paintUp();
-  }
-  if (ok && !quiet) { $("save").hidden = true; $("saveLog").hidden = true; speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false); } // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
+async function sendOne(f, x, awake) {
+  await within(x.keep, 15000).catch(() => {}); // קודם בטוח בטלפון, אחר כך ברשת. אחסון תקוע לא עוצר את ההעלאה
+  let lock = null; if (awake) try { lock = await navigator.wakeLock?.request("screen"); } catch {} // מסך כבוי באמצע = ההעלאה נעצרת
+  try { await uploadFile(f, x, (p) => { x.sent = p; paintUp(); }); x.st = "ok"; UP.delete(f); UP.set({ size: f.size }, x); /* הסרטון עצמו יוצא מהזיכרון, נשאר רק הגודל בשביל האחוז */ retryMs = 30000; Promise.resolve(x.keep).then(() => x.saved && BOX.drop(x.id)).catch(() => {}); }
+  catch (e) { x.st = "bad"; x.err = e.message || e; x.refused = !!e.refused; if (x.saved && !retryT) { retryT = setTimeout(drain, retryMs); retryMs = Math.min(retryMs * 2, 600000); } }
+  paintUp();
   try { await lock?.release(); } catch {}
-  return ok;
+  return x.st === "ok";
 }
 function stamp() { const d = new Date(), p2 = (n) => String(n).padStart(2, "0"); return `${d.getMonth() + 1}-${d.getDate()}_${d.getHours()}${p2(d.getMinutes())}${p2(d.getSeconds())}`; } // עם שניות: בהמשכים יש כמה סטים בדקה
 async function shareOrDownload(...files) { // לחיצה אחת = חלון שיתוף אחד, לכן כל הקבצים ביחד
@@ -1543,7 +1573,8 @@ function startVoiceCmds() {
   try { r.start(); } catch (e) { vl("startFail", e.message); recog = null; }
 }
 function stopVoiceCmds() { const r = recog; recog = null; if (r) { r.onend = null; try { r.stop(); } catch {} } }
-window.__bag = { get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
+drain();
+window.__bag = { upload, drain, UP, get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
 </script>
 </body>
 </html>
