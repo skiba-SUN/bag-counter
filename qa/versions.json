@@ -7706,6 +7706,107 @@
     ]
    },
    "born": 1798347998000
+  },
+  {
+   "v": "8.1",
+   "line": "v3",
+   "ref": "e0a4daa",
+   "note": "לואו קיק נספר בחופשי, היד שנזרקת לאיזון לא נספרת, תחנת ידיים למטה. זיהוי הידיים לא השתנה",
+   "bad": {
+    "jab_data_12-21_1024.json|lead|41.98|straight": "miss",
+    "jab_data_12-21_120.json|lead|42.45|straight": "miss",
+    "rhook_data_12-21_234703.json|rear|20.53|hook": "miss",
+    "rhook_data_12-21_234703.json|rear|52.98|hook": "miss",
+    "lhook_data_12-21_234231.json|lead|82|hook": "miss",
+    "lhook_data_12-22_230348.json|lead|55.5|hook": "miss",
+    "lhook_data_12-22_230348.json|lead|75.3|hook": "miss",
+    "guided2_flow_pace_data_12-27_141449.json|lead|193.12|upper": "straight",
+    "guided2_flow_pace_data_12-27_141449.json|lead|201.6|upper": "miss",
+    "guided2_flow_pace_data_12-27_141449.json|lead|203.07|upper": "miss",
+    "guided2_flow_pace_data_12-27_141449.json|lead|204.6|upper": "miss",
+    "guided2_flow_pace_data_12-27_141449.json|lead|205|hook": "miss",
+    "guided2_flow_pace_data_12-27_141449.json|lead|206.5|hook": "miss",
+    "guided2_flow_pace_data_12-27_141449.json|rear|101.05|upper": "miss",
+    "guided2_flow_pace_data_12-27_141449.json|rear|201.75|upper": "miss",
+    "guided4_flow_walk_data_12-27_141812.json|rear|61.4|straight": "miss",
+    "guided5_flow_exam_data_12-27_141937.json|lead|80.23|hook": "straight",
+    "plan1_data_12-26_201005.json|rear|25.75|hook": "straight",
+    "plan1_data_12-26_201005.json|rear|33.95|hook": "straight",
+    "plan1_data_12-26_201005.json|rear|118.42|upper": "miss",
+    "guided2_combo123_data_12-25_145634.json|lead|116.7|straight": "miss",
+    "guided3_combo1234_data_12-25_145852.json|rear|87.13|straight": "miss",
+    "guided3_combo1234_data_12-25_145852.json|rear|98.18|straight": "miss",
+    "guided3_knee_combo_data_12-26_90003.json|lead|42.85|straight": "hook"
+   },
+   "fp": [
+    "guided2_flow_pace_data_12-27_141449.json|lead|40.2|straight",
+    "guided2_flow_pace_data_12-27_141449.json|rear|41.6|straight",
+    "guided2_flow_pace_data_12-27_141449.json|rear|120.1|upper",
+    "guided2_flow_pace_data_12-27_141449.json|rear|127.9|hook",
+    "guided3_flow_def_data_12-27_141707.json|rear|62.8|upper",
+    "guided3_flow_def_data_12-27_141707.json|rear|66.2|upper",
+    "guided3_flow_def_data_12-27_141707.json|rear|68.3|upper",
+    "guided3_flow_def_data_12-27_141707.json|rear|69.6|upper",
+    "guided3_flow_def_data_12-27_141707.json|rear|125.1|upper",
+    "guided5_flow_exam_data_12-27_141937.json|rear|54.3|hook",
+    "plan1_data_12-26_201005.json|lead|114.5|upper",
+    "plan1_data_12-26_201005.json|lead|115.0|hook",
+    "plan1_data_12-26_201005.json|rear|114.7|upper",
+    "guided1_free_data_12-26_94919.json|lead|90.9|upper",
+    "guided3_combo1234_data_12-25_145852.json|lead|55.5|straight",
+    "guided1_combo12_data_12-25_181325.json|lead|111.6|upper",
+    "guided3_combo1234_data_12-25_181733.json|lead|46.2|straight",
+    "guided3_combo1234_data_12-25_211827.json|lead|34.0|straight"
+   ],
+   "mix": {
+    "bad": {
+     "jab_data_12-21_1024.json|lead|41.98|straight": "miss",
+     "jab_data_12-21_120.json|lead|42.45|straight": "miss",
+     "rhook_data_12-21_234703.json|rear|20.53|hook": "miss",
+     "rhook_data_12-21_234703.json|rear|52.98|hook": "miss",
+     "lhook_data_12-21_234231.json|lead|82|hook": "miss",
+     "lhook_data_12-22_230348.json|lead|55.5|hook": "miss",
+     "lhook_data_12-22_230348.json|lead|75.3|hook": "miss",
+     "guided2_flow_pace_data_12-27_141449.json|lead|193.12|upper": "straight",
+     "guided2_flow_pace_data_12-27_141449.json|lead|201.6|upper": "miss",
+     "guided2_flow_pace_data_12-27_141449.json|lead|203.07|upper": "miss",
+     "guided2_flow_pace_data_12-27_141449.json|lead|204.6|upper": "miss",
+     "guided2_flow_pace_data_12-27_141449.json|lead|205|hook": "miss",
+     "guided2_flow_pace_data_12-27_141449.json|lead|206.5|hook": "miss",
+     "guided2_flow_pace_data_12-27_141449.json|rear|101.05|upper": "miss",
+     "guided2_flow_pace_data_12-27_141449.json|rear|201.75|upper": "miss",
+     "guided4_flow_walk_data_12-27_141812.json|rear|61.4|straight": "miss",
+     "guided5_flow_exam_data_12-27_141937.json|lead|80.23|hook": "straight",
+     "plan1_data_12-26_201005.json|rear|25.75|hook": "straight",
+     "plan1_data_12-26_201005.json|rear|33.95|hook": "straight",
+     "plan1_data_12-26_201005.json|rear|118.42|upper": "miss",
+     "guided2_combo123_data_12-25_145634.json|lead|116.7|straight": "miss",
+     "guided3_combo1234_data_12-25_145852.json|rear|87.13|straight": "miss",
+     "guided3_combo1234_data_12-25_145852.json|rear|98.18|straight": "miss",
+     "guided3_knee_combo_data_12-26_90003.json|lead|42.85|straight": "hook"
+    },
+    "fp": [
+     "guided2_flow_pace_data_12-27_141449.json|lead|40.2|straight",
+     "guided2_flow_pace_data_12-27_141449.json|rear|41.6|straight",
+     "guided2_flow_pace_data_12-27_141449.json|rear|120.1|upper",
+     "guided2_flow_pace_data_12-27_141449.json|rear|127.9|hook",
+     "guided3_flow_def_data_12-27_141707.json|rear|62.8|upper",
+     "guided3_flow_def_data_12-27_141707.json|rear|66.2|upper",
+     "guided3_flow_def_data_12-27_141707.json|rear|68.3|upper",
+     "guided3_flow_def_data_12-27_141707.json|rear|69.6|upper",
+     "guided3_flow_def_data_12-27_141707.json|rear|125.1|upper",
+     "guided5_flow_exam_data_12-27_141937.json|rear|54.3|hook",
+     "plan1_data_12-26_201005.json|lead|114.5|upper",
+     "plan1_data_12-26_201005.json|lead|115.0|hook",
+     "plan1_data_12-26_201005.json|rear|114.7|upper",
+     "guided1_free_data_12-26_94919.json|lead|90.9|upper",
+     "guided3_combo1234_data_12-25_145852.json|lead|55.5|straight",
+     "guided1_combo12_data_12-25_181325.json|lead|111.6|upper",
+     "guided3_combo1234_data_12-25_181733.json|lead|46.2|straight",
+     "guided3_combo1234_data_12-25_211827.json|lead|34.0|straight"
+    ]
+   },
+   "born": 1798347998000
   }
  ],
  "ids": [
@@ -9202,5 +9303,5 @@
    "stance": "ימנית"
   }
  },
- "truth": "9b873cc44b"
+ "truth": "97166e47c1"
 }
