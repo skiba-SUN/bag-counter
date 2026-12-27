@@ -162,7 +162,7 @@
   html,body,.view,section{overflow-x:clip} #home{padding:0;max-width:560px;margin:0 auto} .view{padding:16px 16px calc(20px + env(safe-area-inset-bottom))} .view>h1{font-size:34px;margin:6px 0 14px} .stick{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:4;margin-top:16px;filter:drop-shadow(0 0 12px #000) drop-shadow(0 0 12px #000)}
   #vMain{height:100vh;height:100svh;min-height:540px;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 16px calc(6px + env(safe-area-inset-bottom));overflow:hidden} #vMain[hidden]{display:none} #vMain:has(.parent){height:auto;overflow:visible} #vMain:has(.parent) #stage{min-height:380px}
   #vMain .verbar{margin:0;flex-wrap:wrap} #vMain .verbar b{margin:0;width:96px} #vMain .verbar img{height:15px;margin:0 auto} #vMain .verbar b{font-size:16px;font-weight:600} #vMain .verbar button{min-height:44px;min-width:96px;font-size:16px;border-width:10px!important;border-image-width:10px!important} #vMain .verbar span{flex-basis:auto;order:-1;font-size:14px;flex:1 1 100%}
-  #vMain #hello{margin:4px 0 0;font-size:34px;line-height:1.1;text-align:center} #stage{position:relative;flex:1;min-height:0;margin:0 -16px;touch-action:pan-y} #floor{position:absolute;inset:0;width:100%;height:100%} #fig{position:absolute;left:50%;bottom:13%;height:86%;transform:translateX(-50%);max-width:none;-webkit-user-drag:none;user-select:none;pointer-events:none}
+  #vMain #hello{margin:4px 0 0;font-size:34px;line-height:1.1;text-align:center} #stage{position:relative;flex:1;min-height:0;margin:0 -16px;touch-action:pan-y} #floor,#mir{position:absolute;inset:0;width:100%;height:100%;pointer-events:none} #floor{opacity:.82} #mir{transition:opacity .35s} #fig{position:absolute;left:50%;bottom:13%;height:86%;transform:translateX(-50%);max-width:none;-webkit-user-drag:none;user-select:none;pointer-events:none}
   .arr{position:absolute;top:38%;width:56px;height:88px;background:none;border:0;padding:0} .arr:before{content:"";position:absolute;inset:26px 18px;background:var(--acc);clip-path:polygon(0 0,34% 0,100% 50%,34% 100%,0 100%,66% 50%)} #figPrev{left:2px} #figPrev:before{transform:scaleX(-1)} #figNext{right:2px} .arr:active:before{background:var(--txt)}
   #figName{margin:0 0 14px;text-align:center;font-size:17px;font-weight:600} #vMain #start{position:relative;bottom:auto;flex:none;min-height:78px;font-size:24px;box-shadow:none;margin:0} #vMain nav{display:flex;flex:none;margin-top:4px} #vMain nav button{flex:1;min-height:52px;background:none;border:0;color:var(--txt);font-size:18px;font-weight:600} #vMain nav button:active{color:var(--acc)} #vMain .err{margin:0 0 8px}
   .big,.tot b,.stats b,#doneCount{font-family:Wide,Assistant;font-weight:400} .big{color:var(--red)}
@@ -466,7 +466,7 @@
 <canvas id="rc"></canvas>
 
 <script type="module">
-const VER = 7.8, APP = "בודקים 5.6"; // VER = מנוע הזיהוי
+const VER = 7.8, APP = "בודקים 5.7"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate, wake as wakeFx, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
