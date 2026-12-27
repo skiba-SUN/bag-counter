@@ -5308,6 +5308,69 @@
     ]
    },
    "born": 1798314844000
+  },
+  {
+   "v": "7.8",
+   "line": "v3",
+   "ref": "f397f3d",
+   "note": "רשת ידיים חדשה, אומנה גם על סטי מאמן",
+   "bad": {
+    "jab_data_12-21_1024.json|lead|41.98|straight": "miss",
+    "jab_data_12-21_120.json|lead|42.45|straight": "miss",
+    "rhook_data_12-21_234703.json|rear|20.53|hook": "miss",
+    "rhook_data_12-21_234703.json|rear|52.98|hook": "miss",
+    "lhook_data_12-21_234231.json|lead|82|hook": "miss",
+    "lhook_data_12-22_230348.json|lead|55.5|hook": "miss",
+    "lhook_data_12-22_230348.json|lead|75.3|hook": "miss",
+    "plan1_data_12-26_201005.json|rear|25.75|hook": "straight",
+    "plan1_data_12-26_201005.json|rear|33.95|hook": "straight",
+    "plan1_data_12-26_201005.json|rear|118.42|upper": "miss",
+    "guided2_combo123_data_12-25_145634.json|lead|116.7|straight": "miss",
+    "guided3_combo1234_data_12-25_145852.json|rear|87.13|straight": "miss",
+    "guided3_combo1234_data_12-25_145852.json|rear|98.18|straight": "miss",
+    "guided3_knee_combo_data_12-26_90003.json|lead|42.85|straight": "hook"
+   },
+   "fp": [
+    "plan1_data_12-26_201005.json|lead|114.5|upper",
+    "plan1_data_12-26_201005.json|lead|115.0|hook",
+    "plan1_data_12-26_201005.json|rear|114.7|upper",
+    "guided1_free_data_12-26_94919.json|lead|90.9|upper",
+    "guided3_combo1234_data_12-25_145852.json|lead|55.5|straight",
+    "guided1_combo12_data_12-25_181325.json|lead|111.6|upper",
+    "guided3_combo1234_data_12-25_181733.json|lead|46.2|straight",
+    "guided3_combo1234_data_12-25_181733.json|lead|54.2|straight",
+    "guided3_combo1234_data_12-25_211827.json|lead|34.0|straight"
+   ],
+   "mix": {
+    "bad": {
+     "jab_data_12-21_1024.json|lead|41.98|straight": "miss",
+     "jab_data_12-21_120.json|lead|42.45|straight": "miss",
+     "rhook_data_12-21_234703.json|rear|20.53|hook": "miss",
+     "rhook_data_12-21_234703.json|rear|52.98|hook": "miss",
+     "lhook_data_12-21_234231.json|lead|82|hook": "miss",
+     "lhook_data_12-22_230348.json|lead|55.5|hook": "miss",
+     "lhook_data_12-22_230348.json|lead|75.3|hook": "miss",
+     "plan1_data_12-26_201005.json|rear|25.75|hook": "straight",
+     "plan1_data_12-26_201005.json|rear|33.95|hook": "straight",
+     "plan1_data_12-26_201005.json|rear|118.42|upper": "miss",
+     "guided2_combo123_data_12-25_145634.json|lead|116.7|straight": "miss",
+     "guided3_combo1234_data_12-25_145852.json|rear|87.13|straight": "miss",
+     "guided3_combo1234_data_12-25_145852.json|rear|98.18|straight": "miss",
+     "guided3_knee_combo_data_12-26_90003.json|lead|42.85|straight": "hook"
+    },
+    "fp": [
+     "plan1_data_12-26_201005.json|lead|114.5|upper",
+     "plan1_data_12-26_201005.json|lead|115.0|hook",
+     "plan1_data_12-26_201005.json|rear|114.7|upper",
+     "guided1_free_data_12-26_94919.json|lead|90.9|upper",
+     "guided3_combo1234_data_12-25_145852.json|lead|55.5|straight",
+     "guided1_combo12_data_12-25_181325.json|lead|111.6|upper",
+     "guided3_combo1234_data_12-25_181733.json|lead|46.2|straight",
+     "guided3_combo1234_data_12-25_181733.json|lead|54.2|straight",
+     "guided3_combo1234_data_12-25_211827.json|lead|34.0|straight"
+    ]
+   },
+   "born": 1798347998000
   }
  ],
  "ids": [
