@@ -4,7 +4,7 @@ import { GuideRun, program, TEXT } from "../guide.js";
 import fs from "fs";
 const clips = JSON.parse(fs.readFileSync(new URL("../audio/clips.json", import.meta.url), "utf8")); let bad = 0;
 const ok = (c, t) => { if (!c) { bad++; console.log("❌", t); } };
-for (const k in TEXT) ok(clips[k] === TEXT[k] && fs.existsSync(new URL(`../audio/${k}.mp3`, import.meta.url)), "קליפ חסר: " + k);
+for (const k in TEXT) ok(clips[k] === TEXT[k] && (fs.statSync(new URL(`../audio/${k}.mp3`, import.meta.url), { throwIfNoEntry: false })?.size || 0) > 2000, "קליפ חסר או ריק: " + k);
 const base = Array(33).fill(0).map(() => ({ x: 0, y: 0, z: 0 }));
 Object.assign(base, { 11: { x: .18, y: -.5, z: 0 }, 12: { x: -.18, y: -.5, z: 0 }, 13: { x: .2, y: -.25, z: -.05 }, 14: { x: -.2, y: -.25, z: -.05 }, 15: { x: .1, y: -.5, z: -.15 }, 16: { x: -.1, y: -.5, z: -.15 }, 23: { x: .1, y: 0, z: 0 }, 24: { x: -.1, y: 0, z: 0 } });
 const armOf = (k) => ARM[["jab", "lhook", "lupper"].includes(k) ? "L" : "R"];
@@ -29,7 +29,7 @@ function run(part, { react = () => 1300, guard = () => true, net = true, as = (k
   if (!cutAt) ok(names.length <= want + again - bursts || names.length === 0, `${part.name}: שם של מכה נאמר ${names.length} פעמים, מותר ${want + again - bursts}`);
   return { g, said, names, beeps, sec: now / 1000, m: g.meta(0) };
 }
-for (const test of ["angles", "fast", "none", "chin", "go", "combo", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
+for (const test of ["angles", "fast", "none", "chin", "go", "combo", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
 for (const sides of [["rear", "lead"], ["rear"], ["lead"]]) {
   const P = program(sides); ok(P.length === sides.length * 3, "מספר חלקים"); ok(P.flatMap((p) => p.steps).filter((s) => s.chin).length === 1, "סנטר פעם אחת");
   P.forEach((p) => { const r = run(p); ok(r.g.done && r.g.ok === 12 && r.beeps.filter((x) => x === true).length === 12, `${p.name}: ${r.g.ok}/12`); if (!p.mix) ok(!r.names.length && r.sec < 35, `${p.name}: אותה מכה, אסור לחזור על השם (${r.names.length}) ואסור לעכב (${r.sec})`); console.log(p.name.padEnd(10), `${r.g.ok}/12`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
