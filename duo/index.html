@@ -36,7 +36,7 @@
   .side{position:absolute;bottom:0;width:50%;height:29vh;display:flex;align-items:center;justify-content:center;gap:.35em;padding:0 2vw env(safe-area-inset-bottom);font-weight:800;pointer-events:none;line-height:1.05}
   .side strong{font-size:min(26vh,13vw);line-height:1;font-variant-numeric:tabular-nums} .side div{font-size:min(10.5vh,5.3vw)} .side div.long{font-size:min(8vh,4vw)} .side small{display:block;font-size:min(6.4vh,3.4vw);font-weight:700;margin-top:.15em}
   #turn{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-content:center;text-align:center;padding:80px 24px 24px} #turn strong{font-size:34px;line-height:1.2}
-  #stop,#now{position:absolute;top:max(10px,env(safe-area-inset-top));z-index:2} #stop{right:max(12px,env(safe-area-inset-right))} #now{left:max(12px,env(safe-area-inset-left))}
+  #stop,#now{position:absolute;top:max(10px,env(safe-area-inset-top));z-index:2} #rules button{white-space:nowrap;padding-inline:4px} #count{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:2;background:#000d;border-radius:10px;padding:4px 12px;font-weight:800;font-size:min(9vh,5vw);line-height:1.2;font-variant-numeric:tabular-nums} #stop{right:max(12px,env(safe-area-inset-right))} #now{left:max(12px,env(safe-area-inset-left))}
   #head{font-size:44px;line-height:1.1;font-weight:800;margin:0}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0} .two>div{border-radius:10px;padding:10px 14px;font-weight:600} .two strong{display:block;font-size:44px;line-height:1.05;font-variant-numeric:tabular-nums}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
@@ -54,12 +54,19 @@
       <p id="stT">איזו רגל קדימה?</p>
       <div class="pick" role="group" aria-label="איזו רגל קדימה אצל כחול"><span class="b">כחול</span><button data-k="s0" data-v="orth">רגל שמאל</button><button data-k="s0" data-v="south">רגל ימין</button></div>
       <div class="pick" role="group" aria-label="איזו רגל קדימה אצל אדום"><span class="r">אדום</span><button data-k="s1" data-v="orth">רגל שמאל</button><button data-k="s1" data-v="south">רגל ימין</button></div>
+      <div id="rules">
+        <p>מי מנצח בכל מכה?</p>
+        <div class="pick" role="group" aria-label="מי מנצח בכל מכה" id="crits"></div>
+        <p id="critHow" class="mute" role="status"></p>
+        <p>כמה מכות?</p>
+        <div class="pick" role="group" aria-label="כמה מכות"><button data-k="n" data-v="5">5</button><button data-k="n" data-v="10">10</button><button data-k="n" data-v="20">20</button><button data-k="n" data-v="30">30</button></div>
+      </div>
     </div>
     <ol>
       <li id="how"></li>
       <li>מגבירים ווליום. מעמידים את הטלפון <b>לרוחב</b>, בערך בגובה המותניים.</li>
       <li>לוחצים "מתחילים" ועומדים זה לצד זה, 3 עד 4 מטר מהטלפון, עם רווח ביניכם. מי שמשמאל הוא <b class="b">כחול</b>, מי שמימין הוא <b class="r">אדום</b>. לא מתחלפים.</li>
-      <li>כששניכם "מוכן", מתחילה ספירה לבד. המשחק נמשך דקה.</li>
+      <li>כששניכם "מוכן", מתחילה ספירה לבד. <span id="len"></span></li>
     </ol>
   </div>
   <p class="mute">זו גרסת ניסיון. בודקים אם טלפון אחד מצליח לעקוב אחרי שניכם. לא נשמר סרטון, והכל נשאר בטלפון עד שאתם שולחים.</p>
@@ -74,35 +81,36 @@
   <div id="call" aria-live="polite"></div>
   <div id="p0" class="side c0"></div><div id="p1" class="side c1"></div>
   <div id="turn" role="status" hidden><strong>לסובב את הטלפון לרוחב</strong><p>המסך לא מסתובב? מבטלים את נעילת הסיבוב.</p></div>
-  <button id="stop">ביטול</button><button id="now">להתחיל בלי לחכות</button>
+  <button id="stop">ביטול</button><div id="count" dir="ltr" hidden></div><button id="now">להתחיל בלי לחכות</button>
 </section>
 <main id="res" hidden>
   <h1 id="head"></h1><p id="sum"></p>
   <div class="two" id="cards"></div>
-  <button id="again" class="go">עוד דקה, אותו משחק</button>
+  <button id="again" class="go">עוד סיבוב, אותו משחק</button>
   <div class="row"><button id="swap"></button><button id="back">חזרה להתחלה</button></div>
   <h2>לשלוח את התוצאות</h2>
   <p>שולחים למי ששלח לכם את הקישור. יש שם רק זמנים ומיקומי הגוף, בלי תמונה ובלי קול.</p>
   <button id="share"></button><p id="shMsg" class="mute" role="status"></p>
-  <h2 id="tblT"></h2><p id="units" class="mute">הזמנים בשניות, מסוף הקריאה. מינוס: היד יצאה לפני שהקריאה נגמרה.</p><p class="mute hint">גוללים את הטבלה הצידה כדי לראות הכל.</p>
+  <h2 id="tblT"></h2><p id="units" class="mute"></p><p class="mute hint">גוללים את הטבלה הצידה כדי לראות הכל.</p>
   <div class="scroll"><table><thead><tr id="cols"></tr></thead><tbody id="rows"></tbody></table></div>
   <details><summary>פרטים טכניים</summary>
     <ul id="tech"></ul>
-    <p id="times" class="mute">הזמן נמדד מסוף הקריאה עד שהיד באמצע הדרך, וכולל את העיכוב של הרמקול והמצלמה. ההפרש ביניכם מדויק יותר, כי העיכוב זהה לשניכם. הפרש קטן מ-<span id="tie"></span> שניות הוא תיקו.</p>
+    <p id="times" class="mute"></p>
     <div id="cmp" hidden><h2>השוואה בין שתי דרכי הזיהוי</h2><div class="scroll"><table><thead><tr><th>זיהוי</th><th>תמונות בשנייה</th><th>ראה כחול</th><th>ראה אדום</th><th>מכות נכונות</th></tr></thead><tbody id="cmpRows"></tbody></table></div></div>
     <button id="other"></button><p class="mute">המצלמה נפתחת מיד.</p>
   </details>
 </main>
 <script type="module">
 import { bodyCheck } from "./counters.js";
-import { Player, CALLS, CLIPS, PLAYERS, TIE, answer, judge, bySide, med, hitName, combos, headline } from "./game.js";
-const VER = "duo 0.4", $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), SECS = +Q.get("secs") || 60;
+import { Player, CALLS, CLIPS, PLAYERS, CRIT, answer, judge, bySide, med, hitName, combos, headline } from "./game.js";
+const VER = "duo 0.5", $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), SECS = +Q.get("secs") || 60;
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14", MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const NAME = PLAYERS.map((p) => p.name), CLS = PLAYERS.map((p) => p.cls), MODE = { split: "כל חצי לחוד", two: "תמונה אחת" }, GAME = { call: "הטלפון קורא מכה", free: "כל אחד חופשי" }, OTHER = { split: "two", two: "split", call: "free", free: "call" };
 const load = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k)) }; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const S = load("duoset", { s0: "orth", s1: "orth", cam: "user", mode: "split", game: "call" }), past = {}, runs = [];
-const paint = () => { $("how").textContent = S.game === "free" ? "כל אחד זורק מה שהוא רוצה, והטלפון רושם מה זרקתם." : "הטלפון קורא שם של מכה, וזורקים אותה פעם אחת. מי שהיד שלו יצאה ראשונה מקבל נקודה, בתנאי שהטלפון קלט את שניכם."; document.querySelectorAll("[data-k]").forEach((b) => { const on = S[b.dataset.k] === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
-document.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { S[b.dataset.k] = b.dataset.v; save("duoset", S); paint(); })); paint(); $("tie").textContent = TIE / 1000;
+const S = load("duoset", { s0: "orth", s1: "orth", cam: "user", mode: "split", game: "call", crit: "react", n: "20" }), past = {}, runs = [];
+const paint = () => { const isFree = S.game === "free"; $("rules").hidden = isFree; $("critHow").textContent = CRIT[S.crit].how + "."; $("len").textContent = isFree ? "המשחק נמשך דקה." : `המשחק נגמר אחרי ${S.n} מכות.`; $("how").textContent = isFree ? "כל אחד זורק מה שהוא רוצה, והטלפון רושם מה זרקתם." : "הטלפון קורא שם של מכה, וזורקים אותה פעם אחת ומחזירים את היד לגארד. נקודה ניתנת רק אם הטלפון קלט את שניכם."; document.querySelectorAll("[data-k]").forEach((b) => { const on = S[b.dataset.k] === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
+$("crits").append(...Object.entries(CRIT).map(([k, c]) => { const b = document.createElement("button"); b.dataset.k = "crit"; b.dataset.v = k; b.textContent = c.name; return b; }));
+document.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { S[b.dataset.k] = b.dataset.v; save("duoset", S); paint(); })); paint();
 const show = (id) => { for (const x of ["home", "run", "res"]) $(x).hidden = x !== id; scrollTo(0, 0); };
 
 // ---------- קול ----------
@@ -148,7 +156,7 @@ async function start() {
     try { wake = await navigator.wakeLock?.request("screen"); } catch {}
   } catch (e) { console.error(e); fail(/Permission|NotAllowed/i.test(e.name + e.message) ? "הטלפון חסם את המצלמה. באייפון: הגדרות, Safari (באייפון חדש זה בתוך אפליקציות), מצלמה, ומאשרים. אחר כך מרעננים את הדף ולוחצים שוב." : /NotFound|NotReadable/.test(e.name) ? "המצלמה לא זמינה. סוגרים אפליקציות אחרות שמשתמשות בה ולוחצים שוב." : "לא הצלחנו לפתוח. בודקים שיש אינטרנט, מרעננים את הדף ולוחצים שוב."); return; }
   finally { b.disabled = false; b.textContent = "מתחילים"; }
-  R = { ph: "frame", mode: LM, game: S.game, pl: [new Player(S.s0), new Player(S.s1)], calls: [], cur: null, vt: -1, at: performance.now(), ok: 0, cd: null, t0: 0, end: Infinity, next: 0, hpx: [[], []], det: [], cpu: [], gaps: [], last: 0, raw: [[], []], bag: [], errs: 0 };
+  $("count").hidden = true; R = { ph: "frame", mode: LM, game: S.game, crit: S.crit, n: +S.n, pl: [new Player(S.s0), new Player(S.s1)], calls: [], cur: null, vt: -1, at: performance.now(), ok: 0, cd: null, t0: 0, end: Infinity, next: 0, hpx: [[], []], det: [], cpu: [], gaps: [], last: 0, raw: [[], []], bag: [], errs: 0 };
   const mir = S.cam === "user"; $("run").classList.toggle("mir", mir); PLAYERS.forEach((p, i) => { $("p" + i).style.cssText = ((p.half === 1) === mir ? "left" : "right") + ":0"; }); $("stop").textContent = "ביטול"; reframe();
   show("run"); play("start"); tick();
 }
@@ -177,7 +185,7 @@ function loop() {
   P.forEach((p, i) => { if (p) R.pl[i].push(p.w, p.lm, now); }); draw(P, W, H);
   if (R.ph === "go") {
     R.det.push(t1 - now); R.cpu.push(performance.now() - now); if (R.last) R.gaps.push(now - R.last); R.last = now;
-    P.forEach((p, i) => { if (!p) return; if (B[i].ok) R.hpx[i].push((Math.max(p.lm[27].y, p.lm[28].y) - p.lm[0].y) * H); R.raw[i].push([Math.round(now - R.t0), "O", p.lm.map((q) => [r3(q.x), r3(q.y), r3(q.visibility ?? 1)]), p.w.map((q) => [r3(q.x), r3(q.y), r3(q.z)])]); });
+    P.forEach((p, i) => { if (!p) return; if (B[i].ok) R.hpx[i].push((Math.max(p.lm[27].y, p.lm[28].y) - p.lm[0].y) * H); R.raw[i].push(JSON.stringify([Math.round(now - R.t0), "O", p.lm.map((q) => [r3(q.x), r3(q.y), r3(q.visibility ?? 1)]), p.w.map((q) => [r3(q.x), r3(q.y), r3(q.z)])])); /* טקסט ולא מערכים: 30 מכות הן הרבה זיכרון */ });
     R.game === "free" ? free(now) : calls(now);
   } else framing(B, now);
 }
@@ -197,33 +205,33 @@ function free(now) { // בלי קריאות: סופרים, ומראים לכל �
 const score = (i) => R.calls.filter((c) => c.res?.win === i).length;
 function calls(now) {
   const c = R.cur;
-  if (c) { const A = R.pl.map((p) => answer(p, c)), end = A.every((a) => a.ready) || now > c.said + 3000; if (end) { close(c, A); R.next = now + 900 + Math.random() * 900; } return; } // רווח אקראי: שלא ינחשו מתי
-  if (now - R.t0 > SECS * 1000) return finish();
-  if (now < R.next) return;
+  if (c) { const A = R.pl.map((p) => answer(p, c, R.crit)), end = A.every((a) => a.ready) || now > c.said + CRIT[R.crit].wait; if (end) { close(c, A); R.next = now + 900 + Math.random() * 900; } return; } // רווח אקראי: שלא ינחשו מתי
+  if (now < R.next) return; // גם אחרי המכה האחרונה: שיספיקו לראות מי לקח אותה
+  if (R.calls.length >= R.n) return finish();
   if (!R.bag.length) R.bag = Object.keys(CALLS).sort(() => Math.random() - 0.5); const k = R.bag.pop(), t = performance.now(), ms = play(CALLS[k].clip);
-  R.cur = { k, t, said: t + ms }; big(CALLS[k].name); tally(0); tally(1);
+  R.cur = { k, t, said: t + ms }; big(CALLS[k].name); $("count").hidden = false; $("count").textContent = `${R.calls.length + 1}/${R.n}`; tally(0); tally(1);
 }
 function close(c, A) {
-  c.a = A; c.res = judge(A[0], A[1]); R.calls.push(c); R.cur = null; const w = c.res.win;
+  c.a = A; c.res = judge(A[0], A[1], CRIT[R.crit].tie); R.calls.push(c); R.cur = null; const w = c.res.win;
   big(w === "tie" ? "תיקו" : w == null ? "אין נקודה" : "נקודה ל" + NAME[w], w === 0 || w === 1 ? "w" + w : ""); beep(w == null ? 300 : 1000);
-  A.forEach((a, i) => tally(i, a.st === "none" ? "לא נקלטה מכה" : a.st === "other" ? "הטלפון ראה: " + a.saw : a.ms == null ? "הזמן לא נמדד" : secs(a.ms)));
+  A.forEach((a, i) => tally(i, a.st === "none" ? "לא נקלטה מכה" : a.st === "other" ? "הטלפון ראה: " + a.saw : a.ms == null ? CRIT[R.crit].miss : secs(a.ms)));
 }
 const sec = (ms) => (ms / 1000).toFixed(2), secs = (ms) => sec(ms) + " שנ'";
 const pct = (a, n) => (n ? Math.round((100 * a) / n) : 0);
 function finish(note = "") {
   if (R.ph !== "go") { R.ph = "over"; closeCam(); return show("home"); }
   R.ph = "over"; try { src?.stop(); } catch {} play("done"); closeCam();
-  const sum = R.gaps.reduce((a, b) => a + b, 0), m = { ver: VER, mode: R.mode, game: R.game, cam: S.cam, stance: [S.s0, S.s1], tie: TIE, note, video: [cv.width, cv.height], secs: Math.round(sum / 1000), fps: sum ? +((R.gaps.length * 1000) / sum).toFixed(1) : 0, slowest: R.gaps.length ? Math.round([...R.gaps].sort((a, b) => a - b)[Math.floor(R.gaps.length * 0.95)]) : null, detMs: med(R.det) && +med(R.det).toFixed(1), allMs: med(R.cpu) && +med(R.cpu).toFixed(1),
+  const sum = R.gaps.reduce((a, b) => a + b, 0), m = { ver: VER, mode: R.mode, game: R.game, cam: S.cam, stance: [S.s0, S.s1], crit: R.crit, n: R.n, tie: CRIT[R.crit].tie, note, video: [cv.width, cv.height], secs: Math.round(sum / 1000), fps: sum ? +((R.gaps.length * 1000) / sum).toFixed(1) : 0, slowest: R.gaps.length ? Math.round([...R.gaps].sort((a, b) => a - b)[Math.floor(R.gaps.length * 0.95)]) : null, detMs: med(R.det) && +med(R.det).toFixed(1), allMs: med(R.cpu) && +med(R.cpu).toFixed(1),
     seen: R.raw.map((x) => pct(x.length, R.det.length)), full: R.hpx.map((x) => pct(x.length, R.det.length)), bodyPx: R.hpx.map((a) => med(a) && Math.round(med(a))), punches: [0, 1].map((i) => thrown(i).length), hits: [0, 1].map((i) => thrown(i).map((h) => ({ t: Math.round(h.t - R.t0), kind: h.kind, arm: h.arm, name: h.name }))), right: [0, 1].map((i) => R.calls.filter((c) => c.a[i].st === "ok").length), none: [0, 1].map((i) => R.calls.filter((c) => c.a[i].st === "none").length), wins: [score(0), score(1)], ties: R.calls.filter((c) => c.res.win === "tie").length,
-    calls: R.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.t0), said: Math.round(c.said - R.t0), a: c.a.map(({ st, saw, ms }) => ({ st, saw, ms })), ...c.res })) };
-  if (m.game === "call") past[m.mode] = m; runs.push(new File([JSON.stringify({ ...m, raw: R.raw })], `duo_${m.game}_${m.mode}_${new Date().toISOString().slice(5, 19).replace(/[:T]/g, "-")}.json`, { type: "application/json" })); if (runs.length > 4) runs.shift(); R.raw = null; /* קובץ מוכן ולא מערכים: פחות זיכרון ליד הזיהוי */ R.sum = m; window.duoResult = m; /* לבדיקות */ results(m); show("res");
+    calls: R.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.t0), said: Math.round(c.said - R.t0), a: c.a.map(({ st, saw, ms }, i) => ({ st, saw, ms, all: st === "none" ? undefined : answer(R.pl[i], c, R.crit).all /* נקרא מחדש: החזרה נמדדת אחרי שהמכה כבר הוכרעה */ })), ...c.res })) };
+  if (m.game === "call") past[m.mode] = m; runs.push(new File([JSON.stringify(m).slice(0, -1), ",\"raw\":[[", R.raw[0].join(), "],[", R.raw[1].join(), "]]}"], `duo_${m.game}_${m.mode}_${new Date().toISOString().slice(5, 19).replace(/[:T]/g, "-")}.json`, { type: "application/json" })); if (runs.length > 4) runs.shift(); R.raw = null; /* קובץ מוכן ולא מערכים: פחות זיכרון ליד הזיהוי */ R.sum = m; window.duoResult = m; /* לבדיקות */ results(m); show("res");
 }
 const el = (t, x, c) => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; };
 const row = (...c) => { const tr = el("tr", ""); tr.append(...c.map((x) => (x instanceof Node ? x : el("td", x)))); return tr; };
 function results(m) {
   const isFree = m.game === "free", n = m.calls.length, open = n - m.wins[0] - m.wins[1] - m.ties, note = m.note ? ` ${m.note}.` : "";
   $("head").textContent = isFree ? "מה זרקתם" : headline(m.wins, m.ties, n, NAME);
-  $("sum").textContent = (isFree ? `${m.secs} שניות. ככה הטלפון ספר, ויכול להיות שהוא פספס או הוסיף מכה.` : n ? `נקודה = המכה הנכונה, והיד יצאה ראשונה. מתוך ${n} מכות: ${m.ties} תיקו, ${open} בלי הכרעה כי מכה או זמן לא נקלטו.` : "") + note;
+  $("sum").textContent = (isFree ? `${m.secs} שניות. ככה הטלפון ספר, ויכול להיות שהוא פספס או הוסיף מכה.` : n ? `${CRIT[m.crit].name}: נקודה ל${CRIT[m.crit].how}. מתוך ${n} מכות: ${m.ties} תיקו, ${open} בלי הכרעה כי מכה או זמן לא נקלטו.` : "") + note;
   $("cards").replaceChildren(...[0, 1].map((i) => { const d = el("div", NAME[i], "c" + i), kinds = {}; for (const h of m.hits[i]) { kinds[h.name] = (kinds[h.name] || 0) + 1; }
     d.append(el("strong", isFree ? m.punches[i] : m.wins[i]), isFree ? Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, c]) => `${k} ${c}`).join(", ") || "לא נקלטו מכות" : `נקודות. המכה הנכונה נקלטה ב-${m.right[i]} מתוך ${n}`); return d; }));
   $("swap").textContent = `עכשיו: ${GAME[OTHER[m.game]]}`; $("share").textContent = runs.length > 1 ? `לשלוח את ${runs.length} המשחקים` : "לשלוח את התוצאות"; $("shMsg").textContent = "";
@@ -231,9 +239,11 @@ function results(m) {
   const A = (a) => (a.st === "none" ? "לא נקלטה" : a.st === "other" ? a.saw : a.ms == null ? "לא נמדד" : sec(a.ms));
   $("rows").replaceChildren(...(isFree ? [0, 1].flatMap((i) => combos(m.hits[i]).map((g) => ({ i, g }))).sort((a, b) => a.g[0].t - b.g[0].t).map(({ i, g }) => row(Math.floor(g[0].t / 1000), el("td", NAME[i], CLS[i]), el("td", g.map((h) => h.name).join(", "), "wrap")))
     : m.calls.map((c, i) => row(i + 1, CALLS[c.k].name, A(c.a[0]), A(c.a[1]), c.gap == null ? "–" : sec(c.gap), el("td", c.win === "tie" ? "תיקו" : c.win == null ? "אין" : NAME[c.win], CLS[c.win] ?? "")))));
+  $("units").textContent = `הזמנים בשניות, ${CRIT[m.crit].from}.`;
+  $("times").textContent = (CRIT[m.crit].lag ? "הזמן כולל את העיכוב של הרמקול והמצלמה. ההפרש ביניכם מדויק יותר, כי העיכוב זהה לשניכם. " : "") + `הפרש קטן מ-${m.tie / 1000} שניות הוא תיקו.`;
   $("tech").replaceChildren(...[`זיהוי: ${MODE[m.mode]}`, `${m.fps} תמונות בשנייה`, ...[0, 1].map((i) => `${NAME[i]}: נראה במצלמה ${m.seen[i]}% מהזמן, ${m.punches[i]} מכות נספרו${m.bodyPx[i] ? `, גובה הגוף ${m.bodyPx[i]} פיקסלים` : ""}`), VER].map((x) => el("li", x)));
   $("times").hidden = $("units").hidden = isFree; $("cmp").hidden = !(past.split && past.two); $("cmpRows").replaceChildren(...Object.values(past).map((x) => row(MODE[x.mode], x.fps, x.seen[0] + "%", x.seen[1] + "%", `${x.right[0] + x.right[1]}/${x.calls.length * 2}`)));
-  $("other").textContent = `עוד דקה, בזיהוי "${MODE[OTHER[m.mode]]}"`;
+  $("other").textContent = `עוד סיבוב, בזיהוי "${MODE[OTHER[m.mode]]}"`;
 }
 async function share() { // רק בלחיצה. נקודות הגוף והזמנים, בלי תמונה. כל המשחקים מאז שהדף נפתח, עד 4
   try { if (navigator.canShare?.({ files: runs })) await navigator.share({ files: runs }); else { for (const f of runs) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } $("shMsg").textContent = "הקבצים ירדו למכשיר. מצרפים אותם להודעה."; } }
