@@ -2,7 +2,7 @@
 # בדיקה לפי סשן: כל סשן נבדק ברשת שלא ראתה אף הקלטה ממנו.
 import os, json, sys, re, numpy as np, torch, torch.nn as nn, time
 SD = int(os.environ.get('SD', '0')); torch.manual_seed(SD); np.random.seed(SD)  # SD = זרע. רשת סופית = ממוצע של כמה זרעים
-S = json.load(open(sys.argv[1], encoding='utf8')); K = ['none', 'straight', 'hook', 'upper']; HZ = 30; LA = 7  # LA = כמה פריימים קדימה (0.23 שנ')
+S = json.load(open(sys.argv[1], encoding='utf8')); HARD = float(os.environ.get('HARD', '0')); K = ['none', 'straight', 'hook', 'upper']; HZ = 30; LA = 7  # LA = כמה פריימים קדימה (0.23 שנ')
 def session(s):
     if 'fast_' in s: return 'fast-' + s.split('fast_')[1][:4]  # כל יד ברצף המהיר = סשן נפרד: מתאמנים על אחת ונבחנים על השנייה
     d, t = re.search(r'12-(\d+)_(\d+)\.json', s).groups(); h = int(t[:-4] or 0) if len(t) > 4 else int(t[:-2] or 0)
@@ -69,22 +69,27 @@ def label(it, P=None):
 def batch(its, L=150, B=48):  # קצב: מ-0.7 (לאט) עד פי 2 מהר
     X, Y, Wt = [], [], []
     for _ in range(B):
-        it = its[np.random.choice(len(its), p=batch.p)]; T = len(it['g']); sp = np.exp(np.random.uniform(np.log(.7), np.log(2.0))); n = int(L * sp) + 2
-        pos = np.where(it['y'] > 0)[0]; c = np.random.choice(pos) if len(pos) and np.random.rand() < .65 else np.random.randint(T); a = int(np.clip(c - np.random.randint(20, n - 10), 0, max(0, T - n)))
+        h = HARD and len(batch.hard) and np.random.rand() < HARD; hi, hc = batch.hard[np.random.randint(len(batch.hard))] if h else (0, 0); it = its[hi] if h else its[np.random.choice(len(its), p=batch.p)]; T = len(it['g']); sp = np.exp(np.random.uniform(np.log(.7), np.log(2.0))); n = int(L * sp) + 2
+        pos = np.where(it['y'] > 0)[0]; c = hc if h else np.random.choice(pos) if len(pos) and np.random.rand() < .65 else np.random.randint(T); a = int(np.clip(c - np.random.randint(20, n - 10), 0, max(0, T - n)))
         idx = np.clip(a + np.arange(L) * sp, 0, T - 1); j = idx.astype(int); k = np.minimum(j + 1, T - 1); f = (idx - j)[:, None, None].astype(np.float32)
         w = it['w'][j] * (1 - f) + it['w'][k] * f; w = w * np.random.uniform(.88, 1.12, (1, 1, 3)); w = w + np.random.normal(0, .012, w.shape)
         X.append(feat(w, it['psi'][j] + np.random.normal(0, .25), it['v'][j])); Y.append(it['y'][j]); Wt.append(it['wt'][j])
     return torch.tensor(np.array(X)).transpose(1, 2), torch.tensor(np.array(Y)), torch.tensor(np.array(Wt))
 def train(tr, steps=700, rounds=2, seeds=1):
     for it in tr: it['y'], it['wt'] = label(it)
-    p = np.array([len(it['g']) * (1 if it['W'] else .5) for it in tr], float); batch.p = p / p.sum()
+    p = np.array([len(it['g']) * (1 if it['W'] else .5) for it in tr], float); batch.p = p / p.sum(); batch.hard = []
     F = np.concatenate([feat(it['w'], it['psi'], it['v']) for it in tr]); mu, sd = torch.tensor(F.mean(0)), torch.tensor(F.std(0) + 1e-3)
     for r in range(rounds + 1):
         net = Net(F.shape[1]); net.mu, net.sd = mu, sd; st = steps if r == rounds else steps // 2; opt = torch.optim.AdamW(net.parameters(), 3e-3, weight_decay=.02); sch = torch.optim.lr_scheduler.OneCycleLR(opt, 4e-3, st)
         for _ in range(st):
             x, y, w = batch(tr); o = net((x - mu[None, :, None]) / sd[None, :, None]); l = nn.functional.cross_entropy(o, y, reduction='none', weight=torch.tensor([1., 1.6, 1.6, 1.6])); l = (l * w).sum() / w.sum(); opt.zero_grad(); l.backward(); opt.step(); sch.step()
         if r < rounds:
-            for it in tr: it['y'], it['wt'] = label(it, np.log(prob(net, it) + 1e-9))
+            batch.hard = []
+            for n, it in enumerate(tr):
+                P = prob(net, it); it['y'], it['wt'] = label(it, np.log(P + 1e-9)); bad = np.where((P[np.arange(len(P)), it['y']] < .5) & (it['wt'] > .5))[0]; last = -99  # הרגעים שבהם הרשת טועה: חסימה שנראית כמו מכה, מכה שפוספסה
+                for i in bad:
+                    if i - last > 8: batch.hard.append((n, int(i))); last = i
+            print('hard', len(batch.hard), flush=True)
     return net
 def prob(net, it):
     net.eval()

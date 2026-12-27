@@ -6,7 +6,7 @@ const MIR = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13], USE = [0, 1, 2, 
 export const TK = ["none", "straight", "hook", "upper"];
 export class MotionNet {
   constructor(net, arm) { this.n = net; this.right = arm === 16; this.h = net.i.b.length; this.reset(); }
-  reset() { this.x = []; this.P = []; this.C = null; this.tor = []; this.prev = null; this.next = null; this.last = -1e9; this.lastKind = 0; this.lo = 1; this.k = 0; this.V = []; this.hold = null; }
+  reset() { this.x = []; this.P = []; this.C = null; this.tor = []; this.prev = null; this.next = null; this.last = -1e9; this.lastKind = 0; this.lo = 1; this.k = 0; this.V = []; this.hold = null; this.reach = []; }
   // w = 33 נקודות עולם, v = נראות. מחזיר מכות שזוהו עכשיו: [{ t, kind, p }] (באיחור של כ-0.3 שנ')
   push(w, lm, now) {
     const f = { t: now, p: TPTS.map((_, i) => { const q = w[TPTS[this.right ? MIR[i] : i]]; return [this.right ? -q.x : q.x, q.y, q.z]; }), v: [5, 6].map((i) => lm[TPTS[this.right ? MIR[i] : i]].visibility ?? 1) };
@@ -18,6 +18,7 @@ export class MotionNet {
     this.prev = f; return out;
   }
   tick(p, v, t) {
+    this.reach.push([t, Math.hypot(...p[5].map((c, k) => c - p[1][k]))]); if (this.reach.length > 75) this.reach.shift();
     const mid = (i, j) => p[i].map((c, k) => (c + p[j][k]) / 2), s = mid(1, 2), h = mid(7, 8), T0 = Math.hypot(...s.map((c, k) => c - h[k]));
     this.tor.push(T0); if (this.tor.length > 300) this.tor.shift();
     if (!(this.k++ % 15) || this.tor.length < 30) this.T = Math.max([...this.tor].sort((a, b) => a - b)[this.tor.length >> 1], 1e-3);
@@ -47,10 +48,14 @@ export class MotionNet {
     if ([n - 3, n - 2].some((j) => top(j) > 0.4 && kind(j) !== kind(i))) { this.hold = { t: P[i].t, p: s }; return null; }
     return this.emit(P[i].t, s, top);
   }
+  stayed(a, b) { // 8.0: היד נשארה בחוץ בין שני רגעים (מכה איטית שמוחזקת ואז חוזרת): לא התקפלה אפילו ב-15%. ג'ב כפול אמיתי תמיד מתקפל
+    const at = (t) => Math.max(...this.reach.filter(([q]) => Math.abs(q - t) < 100).map(([, r]) => r)), low = Math.min(...this.reach.filter(([q]) => q >= a && q <= b).map(([, r]) => r)); return low > 0.85 * Math.min(at(a), at(b));
+  }
   emit(t, p, top) { // הסוג לפי כל התנועה ולא לפי הרגע החזק: קרוס שמתחיל כמו הוק (26.12) נקרא "הוק ימין"
     const P = this.P, i = P.findIndex((x) => x.t === t); let a = i, b = i; while (a > 1 && top(a - 1) > 0.3 && P[a - 1].t > Math.max(this.last + 170, t - 300)) a--; while (b < P.length - 2 && top(b + 1) > 0.3 && P[b + 1].t < t + 270) b++; // לא נכנסים לתוך המכה שלפני ולא לזו שאחרי
     const S = [1, 2, 3].map((k) => P.slice(a, b + 1).reduce((n, x) => n + x.p[k], 0)), kind = S.indexOf(Math.max(...S)) + 1;
     if (t - this.last < 480 && kind === this.lastKind && this.lo > (kind === 1 ? 0.4 : 0.15)) { this.last = t; return null; } // עדיין אותה מכה, גם בדרך חזרה. // אפרקט איטי נתן שני שיאים (25.12: 4 נספרו כ-6). מכה חדשה מאותו סוג = הזיהוי ירד באמת ביניהן
+    if (kind === 1 && this.lastKind === 1 && t - this.last < 1500 && this.stayed(this.last, t)) { this.last = t; this.lo = 1; return null; }
     this.last = t; this.lastKind = kind; this.lo = 1; return { t, kind: TK[kind], p };
   }
 }
