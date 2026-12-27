@@ -70,6 +70,10 @@ export function judge(a, b, crit = "react") {
 // במה שחקן i ניצח
 export const wonParts = (res, crit, i) => CRIT[crit].parts.filter((_, k) => res.per?.[k] === i).map((k) => CRIT[k].name).join(", ");
 
+// מכה בלי הכרעה (לא תיקו) לא נספרת, וקוראים אחרת במקומה. הגבול: עד פי שניים קריאות, שהמשחק לא יימשך בלי סוף כשהטלפון לא קולט
+export const decided = (calls) => calls.filter((c) => c.res.win != null).length;
+export const isOver = (calls, n) => decided(calls) >= n || calls.length >= 2 * n;
+
 // השורה הראשונה בתוצאות
 export function headline(wins, ties, n, names) {
   const [a, b] = wins; if (!n) return "נעצר לפני המכה הראשונה";
