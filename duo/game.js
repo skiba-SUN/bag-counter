@@ -56,14 +56,19 @@ export function answer(p, call, crit = "react") {
   const h = p.hits.filter((x) => x.t > call.t + 250).sort((a, b) => a.t - b.t)[0]; if (!h) return { st: "none" };
   const ms = (x, from = 0) => (x == null ? null : Math.round(x - from)), all = { react: ms(h.out, call.said), out: ms(h.len), ret: ms(h.ret), all: ms(h.back, call.said) };
   const c = CALLS[call.k], ok = h.kind === c.kind && h.arm === c.arm(p.stance);
-  return { st: ok ? "ok" : "other", saw: hitName(h, p.stance), ms: all[crit], all, ready: h[CRIT[crit].needs] !== undefined };
+  return { st: ok ? "ok" : "other", saw: hitName(h, p.stance), ms: all[crit] ?? null, all, ready: h[CRIT[crit].needs] !== undefined };
 }
 // 0 = כחול, 1 = אדום, "tie", או null כשאין מה להשוות. מכה אחרת לא מנצחת, אבל גם לא נקראת טעות: אולי הזיהוי טעה
-export function judge(a, b, tie = CRIT.react.tie) {
-  if (a.st === "ok" && b.st === "ok") { if (a.ms == null || b.ms == null) return { win: null, gap: null, why: "time" }; const gap = b.ms - a.ms; return { win: Math.abs(gap) < tie ? "tie" : gap > 0 ? 0 : 1, gap: Math.abs(gap), why: "" }; }
-  if (a.st === "ok" || b.st === "ok") return { win: null, gap: null, why: "one" };
-  return { win: null, gap: null, why: "none" };
+const duel = (a, b, tie) => (a == null || b == null ? null : { win: Math.abs(b - a) < tie ? "tie" : b > a ? 0 : 1, gap: Math.abs(b - a) });
+export function judge(a, b, crit = "react") {
+  const no = (why) => ({ win: null, gap: null, why }), oks = (a.st === "ok") + (b.st === "ok"); if (oks < 2) return no(oks ? "one" : "none");
+  const { parts, tie } = CRIT[crit]; if (!parts) { const d = duel(a.ms, b.ms, tie); return d ? { ...d, why: "" } : no("time"); }
+  // הטוב מ-3: חלק שלא נמדד או שהיה תיקו לא נותן נקודה לאף אחד. פחות משני חלקים שנמדדו = אין הכרעה, כי זה כבר לא השוואה של כמה דברים
+  const per = parts.map((k) => duel(a.all[k], b.all[k], CRIT[k].tie)?.win ?? null); if (per.filter((w) => w != null).length < 2) return { ...no("time"), per };
+  const pts = [0, 1].map((i) => per.filter((w) => w === i).length); return { win: pts[0] === pts[1] ? "tie" : pts[0] > pts[1] ? 0 : 1, gap: null, why: "", per, pts };
 }
+// במה שחקן i ניצח
+export const wonParts = (res, crit, i) => CRIT[crit].parts.filter((_, k) => res.per?.[k] === i).map((k) => CRIT[k].name).join(", ");
 
 // השורה הראשונה בתוצאות
 export function headline(wins, ties, n, names) {

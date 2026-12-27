@@ -102,12 +102,13 @@
 </main>
 <script type="module">
 import { bodyCheck } from "./counters.js";
-import { Player, CALLS, CLIPS, PLAYERS, CRIT, answer, judge, bySide, med, hitName, combos, headline } from "./game.js";
-const VER = "duo 0.5", $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), SECS = +Q.get("secs") || 60;
+import { Player, CALLS, CLIPS, PLAYERS, CRIT, wonParts, answer, judge, bySide, med, hitName, combos, headline } from "./game.js";
+const VER = "duo 0.6", $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), SECS = +Q.get("secs") || 60;
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14", MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const NAME = PLAYERS.map((p) => p.name), CLS = PLAYERS.map((p) => p.cls), MODE = { split: "כל חצי לחוד", two: "תמונה אחת" }, GAME = { call: "הטלפון קורא מכה", free: "כל אחד חופשי" }, OTHER = { split: "two", two: "split", call: "free", free: "call" };
 const load = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k)) }; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const S = load("duoset", { s0: "orth", s1: "orth", cam: "user", mode: "split", game: "call", crit: "react", n: "20" }), past = {}, runs = [];
+if (!CRIT[S.crit]) S.crit = "react"; // בחירה ששמורה מגרסה קודמת
 const paint = () => { const isFree = S.game === "free"; $("rules").hidden = isFree; $("critHow").textContent = CRIT[S.crit].how + "."; $("len").textContent = isFree ? "המשחק נמשך דקה." : `המשחק נגמר אחרי ${S.n} מכות.`; $("how").textContent = isFree ? "כל אחד זורק מה שהוא רוצה, והטלפון רושם מה זרקתם." : "הטלפון קורא שם של מכה, וזורקים אותה פעם אחת ומחזירים את היד לגארד. נקודה ניתנת רק אם הטלפון קלט את שניכם."; document.querySelectorAll("[data-k]").forEach((b) => { const on = S[b.dataset.k] === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
 $("crits").append(...Object.entries(CRIT).map(([k, c]) => { const b = document.createElement("button"); b.dataset.k = "crit"; b.dataset.v = k; b.textContent = c.name; return b; }));
 document.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { S[b.dataset.k] = b.dataset.v; save("duoset", S); paint(); })); paint();
@@ -212,16 +213,16 @@ function calls(now) {
   R.cur = { k, t, said: t + ms }; big(CALLS[k].name); $("count").hidden = false; $("count").textContent = `${R.calls.length + 1}/${R.n}`; tally(0); tally(1);
 }
 function close(c, A) {
-  c.a = A; c.res = judge(A[0], A[1], CRIT[R.crit].tie); R.calls.push(c); R.cur = null; const w = c.res.win;
+  c.a = A; c.res = judge(A[0], A[1], R.crit); R.calls.push(c); R.cur = null; const w = c.res.win;
   big(w === "tie" ? "תיקו" : w == null ? "אין נקודה" : "נקודה ל" + NAME[w], w === 0 || w === 1 ? "w" + w : ""); beep(w == null ? 300 : 1000);
-  A.forEach((a, i) => tally(i, a.st === "none" ? "לא נקלטה מכה" : a.st === "other" ? "הטלפון ראה: " + a.saw : a.ms == null ? CRIT[R.crit].miss : secs(a.ms)));
+  A.forEach((a, i) => tally(i, a.st === "none" ? "לא נקלטה מכה" : a.st === "other" ? "הטלפון ראה: " + a.saw : CRIT[R.crit].parts && c.res.pts ? wonParts(c.res, R.crit, i) || "לא לקח אף חלק" : a.ms == null ? CRIT[R.crit].miss : secs(a.ms)));
 }
 const sec = (ms) => (ms / 1000).toFixed(2), secs = (ms) => sec(ms) + " שנ'";
 const pct = (a, n) => (n ? Math.round((100 * a) / n) : 0);
 function finish(note = "") {
   if (R.ph !== "go") { R.ph = "over"; closeCam(); return show("home"); }
   R.ph = "over"; try { src?.stop(); } catch {} play("done"); closeCam();
-  const sum = R.gaps.reduce((a, b) => a + b, 0), m = { ver: VER, mode: R.mode, game: R.game, cam: S.cam, stance: [S.s0, S.s1], crit: R.crit, n: R.n, tie: CRIT[R.crit].tie, note, video: [cv.width, cv.height], secs: Math.round(sum / 1000), fps: sum ? +((R.gaps.length * 1000) / sum).toFixed(1) : 0, slowest: R.gaps.length ? Math.round([...R.gaps].sort((a, b) => a - b)[Math.floor(R.gaps.length * 0.95)]) : null, detMs: med(R.det) && +med(R.det).toFixed(1), allMs: med(R.cpu) && +med(R.cpu).toFixed(1),
+  const sum = R.gaps.reduce((a, b) => a + b, 0), m = { ver: VER, mode: R.mode, game: R.game, cam: S.cam, stance: [S.s0, S.s1], crit: R.crit, n: R.n, tie: CRIT[R.crit].tie ?? CRIT[R.crit].parts.map((k) => CRIT[k].tie), note, video: [cv.width, cv.height], secs: Math.round(sum / 1000), fps: sum ? +((R.gaps.length * 1000) / sum).toFixed(1) : 0, slowest: R.gaps.length ? Math.round([...R.gaps].sort((a, b) => a - b)[Math.floor(R.gaps.length * 0.95)]) : null, detMs: med(R.det) && +med(R.det).toFixed(1), allMs: med(R.cpu) && +med(R.cpu).toFixed(1),
     seen: R.raw.map((x) => pct(x.length, R.det.length)), full: R.hpx.map((x) => pct(x.length, R.det.length)), bodyPx: R.hpx.map((a) => med(a) && Math.round(med(a))), punches: [0, 1].map((i) => thrown(i).length), hits: [0, 1].map((i) => thrown(i).map((h) => ({ t: Math.round(h.t - R.t0), kind: h.kind, arm: h.arm, name: h.name }))), right: [0, 1].map((i) => R.calls.filter((c) => c.a[i].st === "ok").length), none: [0, 1].map((i) => R.calls.filter((c) => c.a[i].st === "none").length), wins: [score(0), score(1)], ties: R.calls.filter((c) => c.res.win === "tie").length,
     calls: R.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.t0), said: Math.round(c.said - R.t0), a: c.a.map(({ st, saw, ms }, i) => ({ st, saw, ms, all: st === "none" ? undefined : answer(R.pl[i], c, R.crit).all /* נקרא מחדש: החזרה נמדדת אחרי שהמכה כבר הוכרעה */ })), ...c.res })) };
   if (m.game === "call") past[m.mode] = m; runs.push(new File([JSON.stringify(m).slice(0, -1), ",\"raw\":[[", R.raw[0].join(), "],[", R.raw[1].join(), "]]}"], `duo_${m.game}_${m.mode}_${new Date().toISOString().slice(5, 19).replace(/[:T]/g, "-")}.json`, { type: "application/json" })); if (runs.length > 4) runs.shift(); R.raw = null; /* קובץ מוכן ולא מערכים: פחות זיכרון ליד הזיהוי */ R.sum = m; window.duoResult = m; /* לבדיקות */ results(m); show("res");
@@ -229,18 +230,18 @@ function finish(note = "") {
 const el = (t, x, c) => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; };
 const row = (...c) => { const tr = el("tr", ""); tr.append(...c.map((x) => (x instanceof Node ? x : el("td", x)))); return tr; };
 function results(m) {
-  const isFree = m.game === "free", n = m.calls.length, open = n - m.wins[0] - m.wins[1] - m.ties, note = m.note ? ` ${m.note}.` : "";
+  const isFree = m.game === "free", { parts } = CRIT[m.crit], n = m.calls.length, open = n - m.wins[0] - m.wins[1] - m.ties, note = m.note ? ` ${m.note}.` : "";
   $("head").textContent = isFree ? "מה זרקתם" : headline(m.wins, m.ties, n, NAME);
   $("sum").textContent = (isFree ? `${m.secs} שניות. ככה הטלפון ספר, ויכול להיות שהוא פספס או הוסיף מכה.` : n ? `${CRIT[m.crit].name}: נקודה ל${CRIT[m.crit].how}. מתוך ${n} מכות: ${m.ties} תיקו, ${open} בלי הכרעה כי מכה או זמן לא נקלטו.` : "") + note;
   $("cards").replaceChildren(...[0, 1].map((i) => { const d = el("div", NAME[i], "c" + i), kinds = {}; for (const h of m.hits[i]) { kinds[h.name] = (kinds[h.name] || 0) + 1; }
     d.append(el("strong", isFree ? m.punches[i] : m.wins[i]), isFree ? Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, c]) => `${k} ${c}`).join(", ") || "לא נקלטו מכות" : `נקודות. המכה הנכונה נקלטה ב-${m.right[i]} מתוך ${n}`); return d; }));
   $("swap").textContent = `עכשיו: ${GAME[OTHER[m.game]]}`; $("share").textContent = runs.length > 1 ? `לשלוח את ${runs.length} המשחקים` : "לשלוח את התוצאות"; $("shMsg").textContent = "";
-  $("tblT").textContent = isFree ? "לפי הסדר" : "כל מכה"; $("cols").replaceChildren(...(isFree ? ["שנייה", "מי", "מה נקלט"] : ["#", "מכה", NAME[0], NAME[1], "הפרש", "נקודה"]).map((x) => el("th", x)));
-  const A = (a) => (a.st === "none" ? "לא נקלטה" : a.st === "other" ? a.saw : a.ms == null ? "לא נמדד" : sec(a.ms));
+  $("tblT").textContent = isFree ? "לפי הסדר" : "כל מכה"; $("cols").replaceChildren(...(isFree ? ["שנייה", "מי", "מה נקלט"] : ["#", "מכה", NAME[0], NAME[1], parts ? "תוצאה" : "הפרש", "נקודה"]).map((x) => el("th", x)));
+  const A = (a, c, i) => (a.st === "none" ? "לא נקלטה" : a.st === "other" ? a.saw : parts ? (c.pts ? wonParts(c, m.crit, i) || "–" : "נקלטה") : a.ms == null ? "לא נמדד" : sec(a.ms));
   $("rows").replaceChildren(...(isFree ? [0, 1].flatMap((i) => combos(m.hits[i]).map((g) => ({ i, g }))).sort((a, b) => a.g[0].t - b.g[0].t).map(({ i, g }) => row(Math.floor(g[0].t / 1000), el("td", NAME[i], CLS[i]), el("td", g.map((h) => h.name).join(", "), "wrap")))
-    : m.calls.map((c, i) => row(i + 1, CALLS[c.k].name, A(c.a[0]), A(c.a[1]), c.gap == null ? "–" : sec(c.gap), el("td", c.win === "tie" ? "תיקו" : c.win == null ? "אין" : NAME[c.win], CLS[c.win] ?? "")))));
-  $("units").textContent = `הזמנים בשניות, ${CRIT[m.crit].from}.`;
-  $("times").textContent = (CRIT[m.crit].lag ? "הזמן כולל את העיכוב של הרמקול והמצלמה. ההפרש ביניכם מדויק יותר, כי העיכוב זהה לשניכם. " : "") + `הפרש קטן מ-${m.tie / 1000} שניות הוא תיקו.`;
+    : m.calls.map((c, i) => row(i + 1, CALLS[c.k].name, A(c.a[0], c, 0), A(c.a[1], c, 1), parts ? el("td", c.pts ? c.pts.join(":") : "–") : c.gap == null ? "–" : sec(c.gap), el("td", c.win === "tie" ? "תיקו" : c.win == null ? "אין" : NAME[c.win], CLS[c.win] ?? "")))));
+  $("units").textContent = parts ? CRIT[m.crit].from + ". חלק שהיה בו תיקו או שלא נמדד לא נספר." : `הזמנים בשניות, ${CRIT[m.crit].from}.`;
+  $("times").textContent = (CRIT[m.crit].lag ? "הזמן כולל את העיכוב של הרמקול והמצלמה. ההפרש ביניכם מדויק יותר, כי העיכוב זהה לשניכם. " : "") + (parts ? parts.map((k) => `תיקו ב${CRIT[k].name}: הפרש קטן מ-${CRIT[k].tie / 1000} שניות.`).join(" ") : `הפרש קטן מ-${m.tie / 1000} שניות הוא תיקו.`);
   $("tech").replaceChildren(...[`זיהוי: ${MODE[m.mode]}`, `${m.fps} תמונות בשנייה`, ...[0, 1].map((i) => `${NAME[i]}: נראה במצלמה ${m.seen[i]}% מהזמן, ${m.punches[i]} מכות נספרו${m.bodyPx[i] ? `, גובה הגוף ${m.bodyPx[i]} פיקסלים` : ""}`), VER].map((x) => el("li", x)));
   $("times").hidden = $("units").hidden = isFree; $("cmp").hidden = !(past.split && past.two); $("cmpRows").replaceChildren(...Object.values(past).map((x) => row(MODE[x.mode], x.fps, x.seen[0] + "%", x.seen[1] + "%", `${x.right[0] + x.right[1]}/${x.calls.length * 2}`)));
   $("other").textContent = `עוד סיבוב, בזיהוי "${MODE[OTHER[m.mode]]}"`;
