@@ -70,7 +70,7 @@ export class FloorLayer {
   hand(g, lm, X, Y, now, u) { // קו הסנטר, וכמה היד השנייה מתחתיו. מ-27.12 רק כשהיא נמוכה מדי: פחות דברים על הגוף
     const age = now - this.hitAt; if (lm && this.low > LOW_CM && age < 1100) {
       const o = this.arm === 15 ? 16 : 15, d = handDrop(lm, o, 1); if (d) { const bad = this.low > LOW_CM, c = bad ? R : B, x = X(d.x), y0 = Y(d.chin), y1 = Y(d.top), side = x < X(d.cx) ? -1 : 1, bx = x + side * u * 26; g.save(); g.globalAlpha = Math.min(1, (1100 - age) / 250);
-        g.beginPath(); g.moveTo(X(d.cx), y0); g.lineTo(bx, y0); g.setLineDash([u * 5, u * 4]); glow(g, c, 0.8, u * 0.9); g.setLineDash([]); if (bad) { g.beginPath(); g.moveTo(bx, y0); g.lineTo(bx, Math.max(y1, y0 + u * 6)); glow(g, c, 1, u * 1.8); label(g, `${this.low}`, bx + side * u * 8, (y0 + y1) / 2 - u * 6, u * 30, c, side > 0 ? "left" : "right"); label(g, 'ס"מ', bx + side * u * 8, (y0 + y1) / 2 + u * 18, u * 18, c, side > 0 ? "left" : "right", "Assistant"); } g.restore(); }
+        g.beginPath(); g.moveTo(X(d.cx), y0); g.lineTo(bx, y0); g.setLineDash([u * 5, u * 4]); glow(g, c, 0.8, u * 0.9); g.setLineDash([]); if (bad) { g.beginPath(); g.moveTo(bx, y0); g.lineTo(bx, Math.max(y1, y0 + u * 6)); glow(g, c, 1, u * 1.8); g.font = `700 ${u * 30}px Wide, Assistant`; const half = Math.max(g.measureText(`${this.low}`).width, u * 30) / 2 + u * 4, W0 = g.canvas.width, m = W0 * 0.05, tx = Math.max(m + half, Math.min(W0 - m - half, bx + side * (u * 8 + half))); /* 5.6: תמיד בתוך התמונה, גם כשהיד בקצה */ label(g, `${this.low}`, tx, (y0 + y1) / 2 - u * 6, u * 30, c); label(g, 'ס"מ', tx, (y0 + y1) / 2 + u * 18, u * 18, c, "center", "Assistant"); } g.restore(); }
     }
   }
 }
