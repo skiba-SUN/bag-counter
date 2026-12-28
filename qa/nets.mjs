@@ -6,7 +6,7 @@
 import fs from "fs"; import { MotionNet } from "../tcn.js"; import { rawFrames } from "../feedback.js"; import { findSet } from "./lib.mjs";
 const dir = process.argv[2], at = (f) => new URL(`./nets/${f}`, import.meta.url), json = (u) => JSON.parse(fs.readFileSync(u, "utf8")), { live, nets } = json(at("nets.json")), REAL = json(at("real.json")), T = json(new URL("./truth.json", import.meta.url));
 const KIND = { jab: "straight", cross: "straight", lhook: "hook", rhook: "hook", lupper: "upper", rupper: "upper" }, LEAD = ["jab", "lhook", "lupper"];
-const COACH = ["12-26_101514", "12-26_200116", "12-26_230625", "12-27_12056", "12-27_12356", "12-28_103002"].map((k) => `coach_data_${k}.json`), TEST = /flow_exam|free_data_12-28/; // אף רשת לא התאמנה עליהם
+const COACH = ["12-26_101514", "12-26_200116", "12-26_230625", "12-27_12056", "12-27_12356", "12-28_103002", "12-28_192147", "12-28_192352"].map((k) => `coach_data_${k}.json`), TEST = /flow_exam|free_data_12-28/; // אף רשת לא התאמנה עליהם
 const sets = [...COACH.map((f) => [f, null, "new"]), ...Object.entries(T._combo).map(([f, t]) => [f, t, TEST.test(f) ? "new" : /down_/.test(f) ? "down" : "old"]), ...Object.entries(T._coach).filter(([f]) => f !== "_about").map(([f, t]) => [f, t, "old"])].map(([f, t, group]) => { const d = json(findSet(dir, f)); return { f, t, group, calls: d.coach?.calls, orth: d.settings.stance === "orth", F: rawFrames(d.raw, /12-28/.test(f) ? "OEGLCF" : "OE") }; });
 // לכל מכה: ok / סוג אחר / miss. ולכל מיותרת: שורה
 function score(net) {
