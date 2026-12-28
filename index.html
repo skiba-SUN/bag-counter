@@ -1236,7 +1236,7 @@ function calledK() { // המכה שנקראה עכשיו, או האחרונה ש
 }
 function chinHits() { // כל מכה עם הסוג והזמנים שלה (על בסיס הזמן של R.raw)
   const t = (x) => Math.round(x - R.tC);
-  if (R.guide) return R.guide.run.log.flatMap((c) => c.combo ? c.reps.flatMap((x) => x.hits.filter((h) => h.k && !noStat(h.k)).map((h) => ({ peak: h.t, k: h.k, ok: true }))) : noStat(c.k) ? [] : c.burst ? c.hits.map((h) => ({ ...h, k: c.k, ok: true })) : c).filter((c) => c.ok && c.k).map((c) => ({ t: t(c.peak), ...(c.start != null && { t0: t(c.start), t1: t(c.end) }), k: c.k, kind: kindOf(c.k) }));
+  if (R.guide) return R.guide.run.log.flatMap((c) => withElbow(c) ? [] : c.combo ? c.reps.flatMap((x) => x.hits.filter((h) => h.k && !noStat(h.k)).map((h) => ({ peak: h.t, k: h.k, ok: true }))) : noStat(c.k) ? [] : c.burst ? c.hits.map((h) => ({ ...h, k: c.k, ok: true })) : c).filter((c) => c.ok && c.k).map((c) => ({ t: t(c.peak), ...(c.start != null && { t0: t(c.start), t1: t(c.end) }), k: c.k, kind: kindOf(c.k) }));
   if (R.coach) return R.coach.calls.filter((c) => c.ok && c.k.length === 1 && !isLeg(c.k[0])).map((c) => ({ t: t(c.t + c.rt), k: c.k[0], kind: kindOf(c.k[0]) }));
   return (R.fb?.per || []).map((x) => ({ t: x.tp ?? x.t, t0: x.t0, t1: x.t1, k: S.strike, kind: kindOf(S.strike) }));
 }
@@ -1306,7 +1306,7 @@ async function closeSet() {
   window.__bag.lastMeta = meta;
   files.push(await BOX.dataFile(`${setName}_data_${st}`, meta));
   segs.forEach(({ blob }, i) => files.push(new File([blob], `${setName}_${st}${i ? "_p" + (i + 1) : ""}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type })));
-  if (R.guide) { if (R.t0) callsHistory(R.guide.run.log.flatMap((c) => c.combo ? c.reps.flatMap((x) => x.hits.filter((h) => h.k && !noStat(h.k)).map((h) => h.k)) : noStat(c.k) ? [] : c.burst ? c.hits.map(() => c.k) : c.ok && c.k ? [c.k] : []), sec); }
+  if (R.guide) { if (R.t0) callsHistory(R.guide.run.log.flatMap((c) => withElbow(c) ? [] : c.combo ? c.reps.flatMap((x) => x.hits.filter((h) => h.k && !noStat(h.k)).map((h) => h.k)) : noStat(c.k) ? [] : c.burst ? c.hits.map(() => c.k) : c.ok && c.k ? [c.k] : []), sec); }
   else if (R.coach) { if (R.t0) { coachHistory(sec); R.coach.doubts = R.coach.calls.map((c) => doubtOf(c)).filter(Boolean); addDoubts(R.coach.doubts); } }
   else if (R.t0 && R.count && !isLeg(S.strike)) addHistory({ t: Date.now(), strike: S.strike, stance: S.stance, count: R.count, sec: Math.round(sec), ...(R.fb && { gk: R.fb.guard.kept, go: R.fb.guard.of, out: R.fb.speed.out, ret: R.fb.speed.ret }), ...(R.chinFb?.of && { ck: R.chinFb.ok, co: R.chinFb.of }) });
   if (R.t0) { R.card = setData(sec); try { addSession(R.card); } catch (e) { console.warn("session", e); } }
@@ -1539,7 +1539,7 @@ function coachStep(lm, world, b, now) {
   C.cur = { k, t: now, said: 0, ok: null, rt: null, yaw: Math.round(yawOf(world)) }; C.calls.push(C.cur); C.cur.said = sayTight(k);
 }
 // ---------- סט מודרך (עדן 23.12.2026): guide.js מחליט מה הצעד הבא, כאן הקול, המסך והמעבר בין חלקים ----------
-const noStat = (k) => isLeg(k) || isElbow(k); // רגליים ומרפקים עוד לא במהירות ובהיסטוריה
+const noStat = (k) => isLeg(k) || isElbow(k), withElbow = (c) => !!c.combo?.some(isElbow); // רגליים ומרפקים עוד לא במהירות ובהיסטוריה. קומבינציה עם מרפק יוצאת כולה: הרשת קוראת לו הוק, והוא היה נרשם כהוק
 const guideTitle = (p) => p.title || (p.mix ? "מתחלפות" : STRIKE_NAME[p.k]);
 const clipMs = (key, text) => CLIPS[key] ? CLIPS[key].duration * 1000 : text.length * 85;
 const spokenMs = (key, text) => { // סוף הדיבור בפועל: בקבצים יש שקט בסוף, ועליו לא מודדים תגובה
@@ -1689,7 +1689,7 @@ function speedTable(S0) { // עדן 25.12: כמה מהר היד מגיעה, וכ
 // מהירות ותגובה, בסוף סט של מאמן או סט מודרך. הזמנים כמו ב-R.raw
 function measureSpeed() {
   const rel = (t) => Math.round(t - R.tC), id = (k) => ARM[(STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R"][2], calls = R.coach ? R.coach.calls : R.guide.run.log.filter((c) => c.k || c.combo);
-  const hs = R.coach ? calls.flatMap((c) => (c.hits || []).filter((h) => !isLeg(h.k))) : calls.flatMap((c) => (c.combo ? c.reps.flatMap((x) => x.hits.filter((h) => h.k && !noStat(h.k))) : noStat(c.k) ? [] : c.burst ? c.hits.map((h) => ({ k: c.k, t: h.peak })) : c.ok ? [{ k: c.k, t: c.peak }] : []));
+  const hs = R.coach ? calls.flatMap((c) => (c.hits || []).filter((h) => !isLeg(h.k))) : calls.flatMap((c) => (withElbow(c) ? [] : c.combo ? c.reps.flatMap((x) => x.hits.filter((h) => h.k && !noStat(h.k))) : noStat(c.k) ? [] : c.burst ? c.hits.map((h) => ({ k: c.k, t: h.peak })) : c.ok ? [{ k: c.k, t: c.peak }] : []));
   const T = timeHits(rawFrames(R.raw), hs.map((h) => ({ k: h.k, t: rel(h.t), arm: id(h.k) })), cv.width, cv.height);
   R.speed = speedRows(T); R.timed = T;
   for (const c of calls) { if (!(R.coach ? c.ok : c.go && c.ok)) continue; const first = R.coach ? Math.min(...c.hits.map((h) => h.t)) : c.peak; if (R.coach && isLeg(c.k[0])) continue; const x = T.find((q) => q.t === rel(first)); // היד יצאה = נמדד, ואם לא נמדד: השיא פחות הזמן הרגיל מהגארד לשיא באותה מכה
