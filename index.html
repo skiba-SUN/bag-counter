@@ -517,7 +517,7 @@
 // מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
 import { MASTER } from "./env.js";
 /* const VER = 9.0; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
-const TEST_APP = "בודקים 6.2", MAIN = "מאסטר 9.0", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.1, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+const TEST_APP = "בודקים 6.2", MAIN = "מאסטר 9.0", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
