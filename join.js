@@ -32,8 +32,8 @@ const F = [ // סדר השדות בטופס
   ["phone", "טלפון", 'type="tel" autocomplete="tel" maxlength="20" dir="ltr" placeholder="050-0000000"', (v) => { const d = v.replace(/\D/g, ""); return !d ? "חסר טלפון" : (d.length >= 9 && d.length <= 15) || "הטלפון לא נראה נכון"; }],
 ];
 const DRAFT = "bagv4_draft"; // מה שהוקלד לא נעלם אם הדף נטען מחדש
-let api, done, root;
-const paint = (h) => { if (!h.startsWith('<div class="splash"')) { root.classList.remove("opening"); h = BRAND + h; } root.innerHTML = h; scrollTo(0, 0); };
+let api, done, root, leave = null; // leave = חזרה בלי להירשם (המאסטר, מהגלריה)
+const paint = (h) => { if (!h.startsWith('<div class="splash"')) { root.classList.remove("opening"); h = BRAND + h; } root.innerHTML = h; if (leave) { const b = document.createElement("button"); b.className = "ghost"; b.id = "jback"; b.textContent = "חזרה"; b.onclick = leave; root.append(b); } scrollTo(0, 0); };
 const on = (id, f) => { const e = document.getElementById(id); if (e) e.onclick = f; };
 const send = (b) => Promise.race([api(b), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 45000))]);
 const why = (e) => /fetch|network|timeout|load failed|json/i.test(e.message || "") ? "אין תשובה מהשרת. לבדוק שיש אינטרנט, וללחוץ שוב." : e.message;
@@ -62,8 +62,8 @@ async function packFile(f) { // תמונה מוקטנת בטלפון, כדי ש�
   const k = Math.min(1, 1800 / Math.max(i.naturalWidth, i.naturalHeight)), c = Object.assign(document.createElement("canvas"), { width: Math.round(i.naturalWidth * k), height: Math.round(i.naturalHeight * k) }); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
   return { mime: "image/jpeg", b64: await b64(await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85))) };
 }
-export function join(section, upApi, onDone) { // מחזיר true אם אפשר להיכנס ישר
-  root = section; api = upApi; done = onDone;
+export function join(section, upApi, onDone, back = null) { // מחזיר true אם אפשר להיכנס ישר
+  root = section; api = upApi; done = onDone; leave = back;
   if (Q.get("terms")) { paint(`<h1>התקנון של סופר מכות</h1><div class="terms">${TERMS_HTML}</div>`); return false; } // קישור להורה: רק התקנון
   if (realPhone && realPhone !== phone) { wrong(); return false; }
   const u = user();
@@ -107,7 +107,8 @@ function form() {
     if (sureMail !== mail) { sureMail = mail; document.getElementById("jmail").textContent = mail; conf.hidden = false; b.textContent = "כן, זה המייל שלי"; b.scrollIntoView({ block: "nearest" }); return; }
     b.disabled = true; b.textContent = "רושם ופותח לך תיקייה…";
     try {
-      const r = await send({ action: "register", ...v, weight: +v.weight, age: +v.age, terms: TERMS, device: phone });
+      const reg = (code) => send({ action: "register", ...v, weight: +v.weight, age: +v.age, terms: TERMS, device: phone, ...(code && { code }) });
+      const r = await reg().catch((e) => { if (!/צריך קוד/.test(e.message)) throw e; const c = prompt('בדרייב מחכה לך קוד בן 6 ספרות, בקובץ "קוד כניסה לסופר מכות". להקליד אותו כאן:'); if (!c) throw e; return reg(c); }); // רק לחשבון של הבעלים
       setUser({ uid: r.uid, token: r.token, first: r.first, folder: r.folder, shared: r.shared, minor: r.minor, parentOk: r.parentOk, terms: TERMS });
       try { sessionStorage.removeItem(DRAFT); } catch {}
       welcome(r, v.email.trim());
