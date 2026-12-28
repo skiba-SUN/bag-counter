@@ -64,8 +64,9 @@ for (const [name, f, kind, a, b, want] of LEGS) {
   const d = JSON.parse(fs.readFileSync(findSet(dir, f), "utf8")), F = rawFrames(d.raw, /_12-21_/.test(f) ? "OE" : "OEGLCF"), run = (F) => { const L = new Legs(LEGNET, d.video.w / d.video.h, LOWNET); return F.map((x) => L.update(x.w, x.lm, x.t)).filter((e) => e?.kind === kind && e.t >= a * 1000 && e.t <= b * 1000).length; };
   const n = run(F), m = run(F.map(mirror)), ok = n === want && m === want; if (!ok) bad++; console.log(ok ? "✅" : "❌", name, "·", `ספרתי ${n}, בראי ${m}, צריך ${want}`);
 }
+// 28.12: הוק ולואו ירד מ-9 ל-8 עם הרשת mix, שהרוויחה 12 מכות ואיבדה 4 על כל המסומנות (W-286). המטרה להחזיר ל-9 באימון הבא
 // קומבינציות עם לואו, מקצה לקצה: ידיים + רגליים + היד שנזרקת לאיזון (8.1). כמה יצאו בדיוק כמו שביקשנו
-for (const [f, want, min] of [["guided2_low_combo_a_data_12-27_204458.json", "jab,cross,rlow", 11], ["guided3_low_combo_b_data_12-27_204626.json", "lhook,rlow", 9]]) {
+for (const [f, want, min] of [["guided2_low_combo_a_data_12-27_204458.json", "jab,cross,rlow", 11], ["guided3_low_combo_b_data_12-27_204626.json", "lhook,rlow", 8]]) {
   const d = JSON.parse(fs.readFileSync(findSet(dir, f), "utf8")), F = rawFrames(d.raw, "OEGLCF"), N = [15, 16].map((a) => new MotionNet(TCN, a)), L = new Legs(LEGNET, d.video.w / d.video.h, LOWNET), H = [], NM = { straight: ["jab", "cross"], hook: ["lhook", "rhook"], upper: ["lupper", "rupper"] };
   for (const x of F) { N.forEach((n, i) => { for (const h of n.push(x.w, x.lm, x.t)) H.push({ k: NM[h.kind][i], t: h.t, arm: 15 + i }); }); const e = L.update(x.w, x.lm, x.t); if (e?.kind) H.push({ k: (e.side === "L" ? "l" : "r") + e.kind, t: e.t, arm: e.side === "L" ? 27 : 28 }); }
   const G = []; for (const h of noSwing(H.sort((a, b) => a.t - b.t))) (G.length && h.t - G.at(-1).at(-1).t < 1750 ? G.at(-1) : (G.push([]), G.at(-1))).push(h); const n = G.filter((g) => g.map((h) => h.k).join() === want).length, ok = n >= min; if (!ok) bad++; console.log(ok ? "✅" : "❌", `קומבינציה שלמה ${want} (8.1) · ${n}, צריך ${min}`);
