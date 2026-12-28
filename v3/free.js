@@ -19,7 +19,7 @@ export class FreeRun {
     if (this.st === "go") {
       const c = this.cur;
       for (const h of [...this.early.splice(0), ...hits].sort((a, b) => a.t - b.t)) if (h.t > c.go - (h.sc >= 0.9 || isLeg(h.k) ? SURE : EARLY)) { c.saw.push({ k: h.k, t: h.t, arm: h.arm }); c.last = Math.max(c.last, h.t); c.saw = noSwing(c.saw.sort((a, b) => a.t - b.t)); } // ברך מזוהה מהר יותר מאגרוף. SURE: 26.12 ג'ב ברור יצא 0.6 שנ' לפני ה"צא" ונזרק. אחרי ברך מחכים יותר, כי הרגל צריכה לרדת לפני המכה הבאה
-      const quiet = !c.saw.length ? 6000 : c.saw.length >= c.n ? (isLeg(c.saw.at(-1).k) ? 1500 : 1100) : 1750;
+      const quiet = !c.saw.length ? 6000 : c.saw.length >= c.n ? (isLeg(c.saw.at(-1).k) ? 1500 : 1100) : 2400; // חסרות מכות: אולי אחת באמצע לא זוהתה, והבאות עוד בדרך (28.12: ב-1750 נחתכו 4 סיבובים)
       if (now - c.last > quiet && !(this.knees?.busy && now - c.last < quiet + 1000)) this.tell(now); // 8.1: לואו מדווח 0.4-0.6 שנ' אחרי הבעיטה. רגל באוויר: לא סוגרים לפניה. // הזיהוי מגיע כ-0.33 שנ' אחרי המכה
       return;
     }
