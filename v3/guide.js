@@ -3,7 +3,7 @@
 // אילו השתמשנו במוני ההוק והאפרקט, הטעויות שלהם היו נכנסות לאמת שלפיה מכוונים אותם.
 import { toBody, armMetrics, yawOf } from "./counters.js";
 import { freePart, FREE_TEXT } from "./free.js";
-import { isLeg } from "./knee.js";
+import { isLeg, isElbow } from "./knee.js";
 
 export { yawOf };
 export class MoveWatch {
@@ -104,7 +104,19 @@ const downs = () => [
   down("down_end", "מסיימים למטה", "g_in_de", [0, 1], [["12e", ["jab", "cross"], 3, "ג'ב קרוס · וידיים למטה"], ["32e", ["lhook", "cross"], 3, "הוק קרוס · וידיים למטה"]]),
   down("down_lead", "יד קדמית למטה", "g_in_dl", [0, 2], [["123l", ["jab", "cross", "lhook"], 3, "ג'ב קרוס הוק · יד קדמית נמוכה"], ["563h", ["lupper", "rupper", "lhook"], 3, "אפרקט אפרקט הוק · מהמותן"]]),
   { k: "jab", name: "down_none", title: "ידיים למטה, בלי מכות", intro: "g_in_dn", steps: facing([0, 1], () => [doing("g_n_raise", 9000, { big: "להוריד ולהרים לגארד" }), doing("g_n_hang", 8000, { big: "תזוזה, ידיים למטה" }), doing("g_n_loose", 7000, { big: "לשחרר ידיים וכתפיים" })]) }];
+// מרפקים (8.3, עדן 28.12), באוויר. הסדר של עדן: קודם רק מרפקים, אחר כך מרפק ואז הוק אחד-אחד, ואז אותה קומבינציה פעם עם מרפק ופעם עם הוק או אפרקט במקומו
+// הרשת עוד לא מכירה מרפק ותקרא לו הוק או אפרקט. לכן בתחנה כל מכה או תנועה של היד שביקשנו נספרת, והאמת היא מה שנאמר
+const elbowSet = (name, title, intro, ks) => ({ k: "jab", name, title, intro, steps: facing([0, 1, 2], () => ks.flatMap((k) => [{ name: k }, burst(k, 4, "")])) });
+const EMIX = [["relbow", "rhook", "lelbow", "lhook", "rupelbow", "rupper", "lupelbow", "lupper"], ["rhook", "relbow", "lhook", "lelbow", "rupper", "rupelbow", "lupper", "lupelbow"], ["lelbow", "rhook", "relbow", "lhook", "lupelbow", "rupper", "rupelbow", "lupper"]]; // הסדר מתהפך, כדי שהרשת לא תלמד "השני הוא תמיד הוק"
+const cx = (n, ...L) => L.flatMap((ks) => [{ say: "cx:g_x3:" + ks.join(), hold: 1 }, { combo: ks, id: "cx:" + ks.join(), n }]);
+const elbows = () => [
+  elbowSet("elbow", "מרפק מהצד", "g_in_elbow", ["relbow", "lelbow"]), elbowSet("elbow_up", "מרפק עולה", "g_in_elup", ["rupelbow", "lupelbow"]),
+  { k: "jab", name: "elbow_mix", title: "מרפק או הוק", intro: "g_in_elmix", steps: facing([0, 1, 2], (j) => EMIX[j].map((k) => ({ rep: k, tag: "" }))) },
+  { k: "jab", name: "elbow_combo_a", title: "מרפק במקום הוק", intro: "g_in_elca", steps: facing([0, 1], () => cx(3, ["jab", "rhook"], ["jab", "relbow"], ["relbow", "lhook"], ["rhook", "lhook"])) },
+  { k: "jab", name: "elbow_combo_b", title: "עוד קומבינציות", intro: "g_in_elcb", steps: facing([0, 2], () => cx(3, ["jab", "cross", "lelbow"], ["jab", "cross", "lhook"], ["jab", "rupper"], ["jab", "rupelbow"])) },
+  { k: "jab", name: "elbow_none", title: "דומה, אבל לא מרפק", intro: "g_in_eln", steps: facing([0, 1], () => [doing("g_n_cover", 9000, { big: "לכסות את הראש" }), doing("g_n_face", 6000, { big: "לגעת בפנים" }), doing("g_n_feint", 7000, { big: "הטעיות" })]) }];
 export function program(sides, test = "punches") {
+  if (test === "elbow") return elbows();
   if (test === "legs") return legMix();
   if (test === "low") return lows();
   if (test === "flow") return flow();
@@ -150,6 +162,10 @@ export class GuideRun {
       if (c.combo) return this.combo(c, now, hits ? hits : Object.entries(moves).filter(([, m]) => m && m.start > c.t).map(([id, m]) => ({ arm: +id, t: m.peak, k: null })));
       const id = this.armOf(c.k)[2], w = this.w[id], mv = moves[id];
       const h = hits ? hits.filter((x) => x.arm === id && x.t > this.lastHit + 200 && x.t > c.t - (c.burst ? 600 : 100)).map((x) => ({ start: null, peak: x.t, end: null, got: x.k })) : mv && mv.start > c.t ? [mv] : [];
+      if (hits && isElbow(c.k)) { // כל מכה של היד הזו היא המרפק. ואם הרשת לא ראתה כלום, תנועה שלמה של היד מספיקה: מחכים 0.45 שנ' שהרשת תספיק לדווח, ולא סופרים אותה פעמיים
+        if (mv && mv.peak > c.t) this.soon = { ...mv, at: now }; const m = this.soon;
+        for (const x of h) x.got = c.k; if (h.length) this.soon = null; else if (m && now - m.at > 450) { this.soon = null; if (m.peak > this.lastHit + 450 && m.peak > c.t) h.push({ start: m.start, peak: m.peak, end: m.end, got: c.k, byMove: true }); }
+      }
       if (mv && mv.start > c.t + 400 && mv.size > 0.6) c.moved = now; // היד זזה, גם אם המונה לא זיהה מכה
       if (c.burst) {
         for (const x of h) { if (c.hits.length >= c.n) break; if (x.got && x.got !== c.k) { (c.other ||= []).push(x); continue; } // מכה אחרת: לא מצפצפים, ונרשם
@@ -203,10 +219,11 @@ export class GuideRun {
     if (c.reps.length >= c.n) { c.ok = true; c.end = now; return this.next(now, 700); }
     if (!c.g.length && now - c.last > (c.nags ? 10000 : 8000)) { if (c.nags) { c.ok = false; c.end = now; this.n += c.n - c.reps.length; this.next(now, 700); } else { c.nags = 1; c.last = now; this.say("g_more", true); } }
   }
+  fits(h, k) { return h.k === k || (isElbow(k) && h.arm === this.armOf(k)[2]); } // עד שהרשת תכיר מרפק: היד הנכונה מספיקה
   closeCombo(c, now) {
-    const g = c.g, L = c.combo.length; c.g = []; if (g.length && g.length < L && g[0].k && (g.at(-1).t < c.t || !g.some((h) => c.combo.includes(h.k)))) return; // חלקי, וגם: תנועה שלא שייכת לקומבינציה (הגנה, ניגוב פנים) או שנגמרה לפני הזמן. קומבינציה שלמה נספרת תמיד, גם כשכל הסוגים זוהו לא נכון
+    const g = c.g, L = c.combo.length; c.g = []; if (g.length && g.length < L && g[0].k && (g.at(-1).t < c.t || !g.some((h) => c.combo.some((k) => this.fits(h, k))))) return; // חלקי, וגם: תנועה שלא שייכת לקומבינציה (הגנה, ניגוב פנים) או שנגמרה לפני הזמן. קומבינציה שלמה נספרת תמיד, גם כשכל הסוגים זוהו לא נכון
     if (g.length < Math.max(1, L - 1) && !(L > 3 && g.length > 1) || c.reps.length >= c.n) return; // מכה בודדת באוויר. לא מאפסים את השעון, כדי שלא ניתקע כשיד אחת מוסתרת
-    let i = 0; for (const h of g) if (h.k === c.combo[i]) i++;
+    let i = 0; for (const h of g) if (this.fits(h, c.combo[i])) i++;
     const ok = i === L; c.last = now; c.reps.push({ ok, hits: g }); this.n++; if (ok) this.ok++; this.seen(ok ? true : null);
   }
   // אחרי הפסקה: מה שנקטע באמצע מתחיל מחדש ולא נספר. ברצף, מה שנתפס נשאר. אומרים שוב את שם המכה, כי עבר זמן
@@ -222,10 +239,11 @@ export class GuideRun {
     const nx = this.p.steps[this.i + 1], k = nx?.go || nx?.burst; if (k) this.at = now + this.cue(k, nx.tag || "") + (nx.go ? 600 : 100);
   }
   next(now, gap) { this.cur = null; this.at = now + gap; this.waitSince = 0; }
-  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => ({ ...(c.combo ? { combo: c.combo, id: c.id, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, reps: c.reps.map((x) => ({ ok: x.ok, hits: x.hits.map((h) => [h.k, r(h.t), h.arm]) })) } : c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, cut: c.cut, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }), cut: c.cut })) }; }
+  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => ({ ...(c.combo ? { combo: c.combo, id: c.id, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, reps: c.reps.map((x) => ({ ok: x.ok, hits: x.hits.map((h) => [h.k, r(h.t), h.arm]) })) } : c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), byMove: c.hits.filter((x) => x.byMove).length || undefined, other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, cut: c.cut, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }), cut: c.cut })) }; }
 }
 // הטקסטים. אותם מפתחות ב-audio/clips.json (הקול), וכאן לגיבוי בקול המערכת
 export const TEXT = { ...FREE_TEXT,
+  g_in_elbow: "מרפקים, באוויר. מרפק מהצד, באותו מסלול כמו הוק. אני אומר איזו יד, ואתה זורק ארבע פעמים, בקצב שלך. אחרי כל מרפק חוזרים לגארד", g_in_elup: "עכשיו מרפק עולה, מלמטה למעלה, כמו אפרקט. ארבע פעמים בכל יד", g_in_elmix: "עכשיו מכה אחת בכל פעם, לא בקומבינציה. פעם מרפק, ופעם הוק או אפרקט. תקשיב איזו אני אומר, ואחרי כל אחת תחזור לגארד", g_in_elca: "קומבינציות. אותה קומבינציה, פעם עם הוק ופעם עם מרפק. אחרי כל קומבינציה תחזור לגארד לשנייה", g_in_elcb: "עוד קומבינציות. גם כאן, פעם עם מרפק ופעם בלי", g_in_eln: "חלק אחרון, בלי לזרוק אף מכה. תנועות שדומות למרפק, כדי שאדע להבדיל", g_n_cover: "תכסה את הראש עם שתי הידיים, כמו מול מכה, ותחזור לגארד. כמה פעמים, פעם ימין ופעם שמאל", g_x3: "שלוש פעמים",
   g_intro: "סט מודרך. אני אומר מה זורקים, ואתה זורק בקצב שלך. צפצוף גבוה אומר שתפסתי את המכה. כשהמכה מתחלפת, אני אומר לך",
   g_part1: "חלק ראשון", g_part2: "חלק שני", g_part3: "חלק שלישי", g_part4: "חלק רביעי", g_part5: "חלק חמישי", g_part6: "חלק שישי ואחרון",
   g_in_hook_right: "הוקים ביד ימין", g_in_hook_left: "הוקים ביד שמאל", g_in_upper_right: "אפרקטים ביד ימין", g_in_upper_left: "אפרקטים ביד שמאל",
