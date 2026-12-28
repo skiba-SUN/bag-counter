@@ -515,7 +515,7 @@
 
 <script type="module">
 // מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
-const MASTER = BOX.MASTER;
+import { MASTER } from "./env.js";
 /* const VER = 9.0; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
 const TEST_APP = "בודקים 6.2", MAIN = "מאסטר 9.0", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.1, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
@@ -1771,7 +1771,7 @@ function importHistory() {
 }
 $("statsBtn").onclick = () => { renderStats(); show("stats"); };
 $("statsBack").onclick = () => show("home");
-const gal = gallery($("gallery"), { BOX, api: upApi, token: () => user()?.token, strikeName: (k) => STRIKE_NAME[k], back: () => show("home"), changed: () => drain(), signIn: () => { setUser(null); show("join"); const in_ = () => { asked = false; paintUser(); whoAmI(); openGal(); }; if (join($("join"), upApi, in_, openGal)) in_(); } });
+const gal = gallery($("gallery"), { BOX, api: upApi, token: () => user()?.token, strikeName: (k) => STRIKE_NAME[k], back: () => show("home"), changed: drain, signIn: () => { setUser(null); show("join"); const in_ = () => { asked = false; paintUser(); whoAmI(); openGal(); }; if (join($("join"), upApi, in_, openGal)) in_(); } });
 function openGal() { show("gallery"); return gal.open(); }
 $("galBtn").onclick = openGal;
 addEventListener("hashchange", importHistory);
@@ -1783,7 +1783,7 @@ const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
   const b = $("refresh"), U = [...UP.values()].filter((x) => !x.saved && (x.st === "run" || x.st === "bad")); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
   try {
-    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "outbox.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
+    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "env.js", "outbox.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
     const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
     sessionStorage.setItem("bagv4_fresh", NUM); location.reload();
   } catch (e) { console.warn("refresh", e); b.disabled = false; verMsg("לא הצלחתי לרענן. לבדוק שיש אינטרנט וללחוץ שוב."); }

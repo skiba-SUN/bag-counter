@@ -31,7 +31,7 @@ assert(post({ action: "parent", token: kid.token, mime: "text/html", b64: "x".re
 assert(post({ action: "parent", token: kid.token, mime: "image/jpeg", b64: "x".repeat(3000) }).parentOk); assert(post({ ...up, token: kid.token, app: "v4" }).uri);
 const pf = Object.values(files).find((f) => /kid|דנה.*jpg/.test(f.name)); assert.equal(files[pf.parent].name, "אישורי הורים"); assert.notEqual(pf.parent, kid.folder.split("/").pop());
 { // כניסה של בעלים ממכשיר חדש: רק עם קוד מהדרייב. מייל וטלפון לבד לא מספיקים
-  const B = { ...A, email: "own2@x.com" }, o = post(B); assert(o.ok); const was = props.OWNERS; props.OWNERS = o.uid; const code = () => /: (\d{6})/.exec(files[props.CODE_FILE].text)[1];
+  const B = { ...A, email: "own2@x.com" }, o = post(B); assert(o.ok); const was = props.OWNERS; props.OWNERS = o.uid; const code = () => /: (\d{6})/.exec(files[props["CODE_FILE_" + o.uid]].text)[1];
   assert(/צריך קוד/.test(post(B).error)); const c1 = code(); assert(/צריך קוד/.test(post(B).error)); assert.equal(code(), c1); assert(/לא נכון/.test(post({ ...B, code: c1 === "111111" ? "222222" : "111111" }).error));
   const again = post({ ...B, code: c1 }); assert(again.ok && again.owner && again.token !== o.token); assert(/צריך קוד/.test(post({ ...B, code: c1 }).error)); // חד-פעמי
   const c2 = code(), no = c2 === "111111" ? "222222" : "111111"; for (let i = 0; i < 5; i++) post({ ...B, code: no }); assert(/יותר מדי/.test(post({ ...B, code: c2 }).error)); props.OWNERS = was;

@@ -7,14 +7,14 @@ export function parse(name, at) { // שם קובץ → האימון שלו. בש
   const d = new Date(at), t = new Date(d.getFullYear(), m[3] - 1, m[4], m[5], m[6], m[7] || 0); if (t - d > 864e5 * 2) t.setFullYear(d.getFullYear() - 1); // צולם בדצמבר ועלה בינואר
   return { key: `${m[1]}_${m[3]}-${m[4]}_${m[5]}${m[6]}${m[7] || ""}`, set: m[1], t: +t, video: /mp4|webm/i.test(m[9]), part: +(m[8] || 1) };
 }
-const same = (a, b) => a.name === b.name && a.size === b.size;
+const sig = (f) => f.name + "|" + f.size, sigs = (L) => new Set(L.map(sig));
 export function merge(phone, drive) { // [{ id, name, size, at }] משני המקומות → אימונים, מהחדש לישן
-  const W = new Map(), add = (f, where) => { const p = parse(f.name, f.at); if (!p) return; const w = W.get(p.key) || { key: p.key, set: p.set, t: p.t, phone: [], drive: [] }; W.set(p.key, w); w[where].push({ ...f, video: p.video, part: p.part }); };
+  const W = new Map(), up = sigs(drive), add = (f, where) => { const p = parse(f.name, f.at); if (!p) return; const w = W.get(p.key) || { key: p.key, set: p.set, t: p.t, phone: [], drive: [] }; W.set(p.key, w); w[where].push({ ...f, video: p.video, part: p.part }); };
   for (const f of phone) add(f, "phone"); for (const f of drive) add(f, "drive");
-  for (const w of W.values()) { for (const k of ["phone", "drive"]) w[k].sort((a, b) => b.video - a.video || a.part - b.part); w.where = !w.phone.length ? "drive" : w.phone.every((f) => w.drive.some((d) => same(f, d))) ? "both" : "phone"; }
+  for (const w of W.values()) { for (const k of ["phone", "drive"]) w[k].sort((a, b) => b.video - a.video || a.part - b.part); w.where = !w.phone.length ? "drive" : w.phone.every((f) => up.has(sig(f))) ? "both" : "phone"; }
   return [...W.values()].sort((a, b) => b.t - a.t);
 }
-export const freeable = (phone, drive) => phone.filter((f) => drive.some((d) => same(f, d)));
+export const freeable = (phone, drive) => { const up = sigs(drive); return phone.filter((f) => up.has(sig(f))); };
 
 const NAMES = { coach: "מאמן", free: "קומבינציות חופשיות", fix: "סשן שיפורים", none: "בלי מכות", chin: "סנטר", go_lead: "צא!", go_rear: "צא!", fast_lead: "רצף מהיר", fast_rear: "רצף מהיר", low_like: "דומה ללואו", teep_like: "דומה לטיפ", teep_mix: "טיפים מתחלפים", low: "לואו קיק", teep: "טיפ", jteep: "טיפ יפני", legs_mix: "ברך או טיפ", flow_exam: "שדו חופשי", combo12: "ג'ב קרוס", combo123: "ג'ב קרוס הוק", combo1234: "ג'ב קרוס הוק אפרקט", knee_none: "בלי ברכיים", down_none: "ידיים למטה, בלי מכות" };
 const GROUP = [[/^flow/, "זרימה"], [/^down/, "ידיים למטה"], [/^angle/, "זוויות"], [/^knee/, "אגרופים וברך"], [/^teep/, "אגרופים וטיפ"], [/^low/, "אגרופים ולואו"], [/^mix/, "מכות מתחלפות"]];
@@ -27,14 +27,15 @@ const WHERE = { phone: "רק בטלפון", both: "בטלפון ובדרייב",
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 export function gallery(box, { BOX, api, token, strikeName, signIn, back, changed }) {
-  let drive = [], phone = [], state = "", note = "", sure = false, busy = false, shown = 30, filter = "all", url = null, turn = 0;
+  let drive = [], phone = [], state = "", note = "", sure = false, busy = false, shown = 30, filter = "all", url = null, turn = 0, memo = null; // memo = המיזוג האחרון: סינון ו"עוד" לא מחשבים אלפי קבצים מחדש
+  const workouts = () => (memo?.phone === phone && memo.drive === drive ? memo : (memo = { phone, drive, all: merge(phone, drive) })).all;
   const stopVideo = () => { if (url) URL.revokeObjectURL(url); url = null; };
-  const readPhone = async () => { const out = []; for (const m of await BOX.waiting()) { const size = m.size ?? (await BOX.fileOf(m))?.size; if (size) out.push({ id: m.id, name: m.name, size, at: m.at, type: m.type }); } return out; };
+  const readPhone = async () => { return (await Promise.all((await BOX.waiting()).map(async (m) => ({ id: m.id, name: m.name, at: m.at, size: m.size ?? (await BOX.fileOf(m))?.size })))).filter((f) => f.size); };
   async function load(msg = "") {
     const me = ++turn, t = token(); sure = false; note = msg; try { const c = JSON.parse(localStorage.getItem(CACHE)); drive = c && c.t === t?.slice(0, 8) ? c.files : []; } catch { drive = []; }
-    state = t ? "load" : "sign"; try { phone = await readPhone(); } catch (e) { console.warn("gallery", e); phone = []; note = "לא הצלחתי לקרוא מה שמור בטלפון. לסגור את האפליקציה ולפתוח שוב."; }
+    state = t ? "load" : "sign"; const ask = t && api({ action: "gallery", token: t }); ask?.catch(() => {}); /* במקביל לקריאה מהטלפון */ try { phone = await readPhone(); } catch (e) { console.warn("gallery", e); phone = []; note = "לא הצלחתי לקרוא מה שמור בטלפון. לסגור את האפליקציה ולפתוח שוב."; }
     if (me !== turn) return; paint(); if (!t) return;
-    try { const r = await api({ action: "gallery", token: t }); if (me !== turn) return; drive = r.files.map(([id, name, size, at]) => ({ id, name, size, at })); state = "ok"; try { localStorage.setItem(CACHE, JSON.stringify({ t: t.slice(0, 8), files: drive })); } catch {} }
+    try { const r = await ask; if (me !== turn) return; drive = r.files.map(([id, name, size, at]) => ({ id, name, size, at })); state = "ok"; try { localStorage.setItem(CACHE, JSON.stringify({ t: t.slice(0, 8), files: drive })); } catch {} }
     catch (e) { if (me !== turn) return; console.warn("gallery", e); state = /להירשם מחדש/.test(e.message) ? "sign" : "off"; }
     paint();
   }
@@ -60,7 +61,7 @@ export function gallery(box, { BOX, api, token, strikeName, signIn, back, change
     return row;
   }
   function paint() {
-    stopVideo(); if (!phone.length) filter = "all"; const y = scrollY, all = merge(phone, drive), can = state === "ok" ? freeable(phone, drive) : [], list = filter === "phone" ? all.filter((w) => w.phone.length) : all, F = document.createDocumentFragment();
+    stopVideo(); if (!phone.length) filter = "all"; const y = scrollY, all = workouts(), can = state === "ok" ? freeable(phone, drive) : [], list = filter === "phone" ? all.filter((w) => w.phone.length) : all, F = document.createDocumentFragment();
     F.append(el("h1", "", "הגלריה"));
     const top = el("div", "card"); F.append(top); top.append(el("p", "gs", phone.length ? `בטלפון: ${MB(sum(phone))}` : "הטלפון נקי. אין בו סרטונים של האפליקציה"));
     if (can.length) { const b = el("button", "go", sure ? `כן, למחוק ${MB(sum(can))} מהטלפון` : `לפנות ${MB(sum(can))} בטלפון`); b.id = "gFree"; b.onclick = free; top.append(b, el("p", "note", "נמחק רק מה שכבר בדרייב.")); }

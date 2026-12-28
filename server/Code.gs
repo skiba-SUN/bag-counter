@@ -96,17 +96,19 @@ function sub_(parentId, name, key) { // תיקייה שנוצרת פעם אחת,
   if (id) return DriveApp.getFolderById(id);
   const f = DriveApp.getFolderById(parentId).createFolder(name); P.setProperty(key, f.getId()); return f;
 }
+const regDir_ = () => sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR');
+function propFile_(key, name, text, mime) { // קובץ אחד בתיקייה הפרטית, שמתעדכן במקום להיווצר שוב
+  const P = PropertiesService.getScriptProperties(), id = P.getProperty(key); if (id) DriveApp.getFileById(id).setContent(text); else P.setProperty(key, regDir_().createFile(name, text, mime).getId());
+}
 function regLoad_() {
   const id = PropertiesService.getScriptProperties().getProperty('REG');
   return id ? JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8')) : { users: [] };
 }
 function regSave_(D) {
-  const P = PropertiesService.getScriptProperties(), dir = sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR');
-  const put = (key, name, text, mime) => { const id = P.getProperty(key); if (id) DriveApp.getFileById(id).setContent(text); else P.setProperty(key, dir.createFile(name, text, mime).getId()); };
-  put('REG', '_נרשמים.json', JSON.stringify(D, null, 1), 'application/json');
+  propFile_('REG', '_נרשמים.json', JSON.stringify(D, null, 1), 'application/json');
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', t = (x) => (x ? Utilities.formatDate(new Date(x), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm') : '');
   const rows = D.users.map((u) => [u.id, u.first, u.last, u.age, u.weight, u.email, u.phone, u.device, t(u.at), u.terms, t(u.termsAt), u.shared ? 'כן' : 'לא', minor_(u) ? (u.parentAt ? t(u.parentAt) : 'חסר') : 'לא צריך', 'https://drive.google.com/drive/folders/' + u.folder, t(u.forgetAt)]);
-  put('REG_CSV', 'נרשמים.csv', '\ufeff' + [['מזהה', 'שם פרטי', 'שם משפחה', 'גיל', 'משקל', 'מייל', 'טלפון', 'מכשיר', 'נרשם', 'גרסת תקנון', 'אישר תקנון', 'שותף', 'אישור הורה', 'תיקייה', 'ביקש מחיקה']].concat(rows).map((r) => r.map(q).join(',')).join('\n'), 'text/csv');
+  propFile_('REG_CSV', 'נרשמים.csv', '\ufeff' + [['מזהה', 'שם פרטי', 'שם משפחה', 'גיל', 'משקל', 'מייל', 'טלפון', 'מכשיר', 'נרשם', 'גרסת תקנון', 'אישר תקנון', 'שותף', 'אישור הורה', 'תיקייה', 'ביקש מחיקה']].concat(rows).map((r) => r.map(q).join(',')).join('\n'), 'text/csv');
 }
 function userBy_(D, token) {
   const h = hash_(token), u = /^[0-9a-f]{64}$/.test(String(token)) && D.users.find((x) => x.tokens.indexOf(h) >= 0);
@@ -190,8 +192,8 @@ function ownerCode_(u, code) {
   }
   if (c && c.left <= 0) throw new Error('יותר מדי ניסיונות. לנסות שוב בעוד 10 דקות');
   if (!c) {
-    const n = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0'), dir = sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR'), text = 'הקוד לכניסה לסופר מכות: ' + n + '\nתקף ל-10 דקות. לא ניסית להיכנס? לא לתת אותו לאף אחד.', id = P.getProperty('CODE_FILE');
-    if (id) DriveApp.getFileById(id).setContent(text); else P.setProperty('CODE_FILE', dir.createFile('קוד כניסה לסופר מכות.txt', text, 'text/plain').getId());
+    const n = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0'), text = 'הקוד לכניסה לסופר מכות: ' + n + '\nתקף ל-10 דקות. לא ניסית להיכנס? לא לתת אותו לאף אחד.';
+    propFile_('CODE_FILE_' + u.id, 'קוד כניסה לסופר מכות.txt', text, 'text/plain');
     P.setProperty(key, JSON.stringify({ h: hash_(n), until: now + 600000, left: 5 }));
   }
   throw new Error('כדי להיכנס לחשבון הזה צריך קוד');
@@ -240,7 +242,7 @@ function parent_(m) { // אישור הורה בכתב. נשמר בתיקייה �
   return locked_(() => {
     const D = regLoad_(), u = userBy_(D, m.token); if (!minor_(u)) return pub_(u, m.token);
     if ((u.parentN || 0) >= 5) throw new Error('הועלו כבר כמה אישורים. לכתוב לעדן');
-    const f = sub_(sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR').getId(), 'אישורי הורים', 'PARENTS_DIR').createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, u.first + ' ' + u.last + ' · ' + u.id + '.' + ext));
+    const f = sub_(regDir_().getId(), 'אישורי הורים', 'PARENTS_DIR').createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, u.first + ' ' + u.last + ' · ' + u.id + '.' + ext));
     u.parentAt = Date.now(); u.parentFile = f.getId(); u.parentN = (u.parentN || 0) + 1; regSave_(D);
     wait_('אישור הורה של ' + u.first + ' ' + u.last + ' (גיל ' + u.age + '). לוודא שזה באמת אישור חתום', 'https://drive.google.com/file/d/' + f.getId() + '/view', 'אישור הורה · ' + u.id, '1. לפתוח את הקובץ ולבדוק שיש שם הורה, טלפון וחתימה 2. לא תקין: לכתוב לקלוד "לבטל את אישור ההורה של ' + u.first + '"', 'כשנוח, המתאמן כבר יכול להתחיל');
     return pub_(u, m.token);
