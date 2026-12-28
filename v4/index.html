@@ -495,7 +495,7 @@
 <canvas id="rc"></canvas>
 
 <script type="module">
-const VER = 8.0, APP = "בודקים 6.2", LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+const VER = 8.0, APP = "בודקים 6.3", LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -519,7 +519,7 @@ import { stepText, planParts, planTotal, planHits, sayStep, findPlan, planUI, Pl
 import { MUSIC, playMusic, stopMusic, duck } from "./music.js";
 import { Snap, playHit } from "./snap.js"; // הצליל של המכה
 import { bests, noteCard, notesPage } from "./extra.js"; // שיאים והערה אחרי סט
-import { Legs, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
+import { Legs, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, stillBehind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -1097,7 +1097,7 @@ function restStep(lm, b, now) {
 }
 // ברכיים וטיפים (עדן 26.12.2026), knee.js. נכנסים לאותו תור של המכות, אז המאמן, אימון משלי והסט הרגיל סופרים אותן בלי שינוי
 function kneeStep(lm, world, now) {
-  const L = (R.knees ||= new Legs(LEGNET, cv.width / cv.height, R.coach && S.low ? LOWNET : null)), kn = (side, kind) => ((side === "L") === (S.stance === "orth") ? "l" : "r") + kind, e = L.update(world, lm, now);
+  const L = (R.knees ||= new Legs(LEGNET, cv.width / cv.height, R.coach && S.low ? LOWNET : null)), kn = (side, kind) => ((side === "L") === (S.stance === "orth") ? "l" : "r") + kind, e = (L.want = lowSide(R.coach?.cur?.k), L.update(world, lm, now));
   const snd = () => { if (now - (R.kneeAt ?? -1e9) > 450) { R.kneeAt = now; hitSnd(); } };
   // הצליל יוצא לפני שיודעים אם זו ברך או טיפ (0.35 שנ'), לפי מה שביקשנו. בברך: כשהברך הפסיקה לעלות. בטיפ: כשכף הרגל הגיעה הכי גבוה. נמדד על ההקלטות: 0.12 שנ' לפני השיא עד 0.06 אחריו
   L.find.w.forEach(([s, w], i) => { const m = w.min, foot = i > 1; if (!m) return void (R.kneeSnd[i] = false); if (!R.kneeSnd[i] && m.t < now && m.low < (foot ? 0.62 : 0.32)) { R.kneeSnd[i] = true; if (wants(kn(s, foot ? "teep" : "knee"), now)) snd(); } });
@@ -1469,14 +1469,15 @@ function hudFrame(now) {
 // האפליקציה קוראת מכה באוזניות, ובודקת אם המונה של אותה מכה זיהה אותה בחלון הזמן. כל ששת המונים רצים במקביל (שתי הידיים).
 // לא שופטים "מכה לא נכונה": הוק ואפרקט באותה יד עוד מתבלבלים לפעמים, אז רק "נתפס" או "לא נתפס".
 const PACE = { easy: [2000, 3000], mid: [1200, 2000], fast: [600, 1100] }; // ההפסקה אחרי שקריאה נסגרה
-const coachCalls = () => callPool({ max: +S.maxCombo || 3, knees: S.knees, teeps: S.teeps, low: S.low, ok: (k) => S.coachHand === "both" || hand(k) === S.coachHand }); // coach.js. יד אחת: לפי היד בפועל, גם בעמידה שמאלית
+const coachCalls = () => callPool({ max: +S.maxCombo || 3, knees: S.knees, teeps: S.teeps, low: S.low, focus: focusOn(), ok: (k) => S.coachHand === "both" || hand(k) === S.coachHand }); // coach.js. יד אחת: לפי היד בפועל, גם בעמידה שמאלית
+const lowSide = (ks) => { const k = ks?.find((x) => /low/.test(x)); return k ? ((STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R") : null; };
 const limbOf = (k) => (isLeg(k) ? LEG : ARM)[(STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R"][2];
-const focusOn = () => (S.focus?.length && Date.now() - S.focusAt < 7 * 864e5 ? S.focus : []); // דגש נשאר שבוע
+const focusOn = () => (S.focus?.length && Date.now() - S.focusAt < 7 * 864e5 ? stillBehind(S.focus, weekSums()) : []); // דגש נשאר שבוע, או עד שהמכה הגיעה לשאר הכלים
 const callName = (k) => k.map((x) => STRIKE_NAME[x]).join(", ");
 function newCoach() { return { calls: [], cur: null, nextAt: 0, ctrs: null, hits: [] }; }
 function coachBegin(now) {
   const C = R.coach, lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
-  C.pool = coachCalls();
+  C.focus = focusOn(); C.pool = coachCalls();
   C.ctrs = Object.fromEntries([...new Set(C.pool.flat())].filter((k) => !isLeg(k)).map((k) => { const arm = ARM[STRIKES[k] === "lead" ? lead : rear];
     const c = STRAIGHT_K.has(k) ? new StraightCounter(arm) : new BentCounter(arm, kindOf(k)); c.start(now); return [k, c]; }));
   R.ctr = C.ctrs[S.strike] || Object.values(C.ctrs)[0]; // בשביל הציור והלוג
@@ -1490,10 +1491,12 @@ function coachStep(lm, world, b, now) {
   R.shown = false;
   R.log.push([Math.round(now - R.t0), ...R.ctr.logRow(), R.ctr.state, R.count, 0]);
   if (R.phase !== "go") return;
+  (C.yaws ||= []).push([now, yawOf(world)]); if (C.yaws.length > 600) C.yaws.splice(0, 200);
   const cur = C.cur;
   if (cur) {
     const J = judge(cur, C.hits, limbOf, now); cur.hits = J.hits; if (J.ok === null) return;
     if (J.sub) cur.sub = J.sub; if (J.saw) cur.saw = J.saw; cur.soft = !!J.soft;
+    { const h = (J.saw?.length ? J.saw : J.hits)[0], at = h ? h.t - 400 : cur.t + cur.said, y = C.yaws.reduce((b, x) => (Math.abs(x[0] - at) < Math.abs(b[0] - at) ? x : b)); cur.yaw = Math.round(y[1]); } // הזווית רגע לפני המכה, לא בזמן הקריאה
     if (J.ok) { // נתפס, או ננעל: היד והסדר נכונים, ורק סוג של מכה אחת נראה אחר
       cur.ok = true; cur.rt = Math.round(Math.min(...J.hits.map((h) => h.t)) - cur.t); R.count++; R.flash = now; hudHit("", clk());
       C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid);
@@ -1510,7 +1513,7 @@ function coachStep(lm, world, b, now) {
     const r = R; setTimeout(() => R === r && stop(), 4500);
     return;
   }
-  const k = pickCall(C.pool, C.calls.at(-1)?.k, focusOn()); // לא אותה קריאה פעמיים ברצף
+  const k = pickCall(C.pool, C.calls.at(-1)?.k, C.focus, Math.random, C.calls.map((c) => c.k)); // לא אותה קריאה פעמיים ברצף
   C.cur = { k, t: now, said: 0, ok: null, rt: null, yaw: Math.round(yawOf(world)) }; C.calls.push(C.cur); C.cur.said = sayTight(k);
 }
 // ---------- סט מודרך (עדן 23.12.2026): guide.js מחליט מה הצעד הבא, כאן הקול, המסך והמעבר בין חלקים ----------
@@ -1589,7 +1592,7 @@ function guideStep(lm, world, b, now) {
   if (chin) { R.chinSaid++; G.chinAt.push(Math.round(now - R.tC)); if (G.run.cur?.chin) speak("chin_up", T("שים לב, הסנטר גבוה", "chin down")); } // באמצע מכות רק נרשם, כדי לא לדבר על ההוראות
   if (R.phase !== "go") return;
   if (G.run.knees) {
-    const e = G.run.knees.update(world, lm, now);
+    if (G.fix) G.run.knees.want = lowSide(G.run.cur?.combo); const e = G.run.knees.update(world, lm, now);
     if (e) {
       const c = G.run.cur || G.run.p.steps?.slice(G.run.i + 1).find((x) => x.combo || x.burst || x.rep), jt = /jteep/.test([c?.k, c?.burst, c?.rep, ...(c?.combo || [])].join()); // בין השלבים: מה שיבוא. טיפ יפני = לפי מה שביקשנו. בזיהוי שניהם "טיפ" (עדן 26.12)
       const low = e.kind === "low" && [c?.burst, ...(c?.combo || [])].find((x) => /low/.test(x || "")); if (low) e.side = (STRIKES[low] === "lead") === (S.stance === "orth") ? "L" : "R"; // הקלטת לואו: הרגל לפי מה שביקשנו
@@ -1603,7 +1606,7 @@ function guideStep(lm, world, b, now) {
 }
 async function guideNext() { // החלק נגמר: שומרים, ועוברים לחלק הבא בלי לגעת בטלפון
   const G = R.guide, last = G.i === G.parts.length - 1;
-  R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest; if (G.fix) { G.res.push(fixResult(G.run)); markDoubts(G.run.p.fix.g, { fixed: Date.now() }); }
+  R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest; if (G.fix) { G.res.push(fixResult(G.run)); markDoubts(G.run.p.fix.g, G.res.at(-1).more ? { deep: true } : { fixed: Date.now() }); }
   const ms = G.plan ? gTell(last ? ["p_plan_end"] : ["p_rest", ...sayStep(G.parts[G.i + 1].list[0])]) : gSay(last ? "g_end" : "g_rest"); if (G.plan && last) G.done = true;
   await keepSet(true);
   if (last) return endTraining();
@@ -1637,17 +1640,17 @@ function coachSummary() {
     ${slow || miss ? `<p class="note">${slow ? `הכי איטי: ${slow.n}. ` : ""}${miss ? `הכי הרבה פספוסים: ${miss.n}. ` : ""}פספוס יכול להיות גם זיהוי שלי שלא תפס, במיוחד בצירופים.</p>` : ""}${speedTable(R.speed)}`;
 }
 // ---------- "לא הייתי בטוח" וסשן שיפורים (עדן 28.12.2026) ----------
-const names = (ks) => ks.map((k) => STRIKE_NAME[k]).join(", "), sawText = (d) => (d.sub.length ? d.sub.map((x) => `${STRIKE_NAME[x.got]} במקום ${STRIKE_NAME[d.ask[x.i]]}`).join(", ") : `רק ${names(d.saw)}`);
+const names = (ks) => ks.map((k) => STRIKE_NAME[k]).join(", "), sawText = (d) => (d.sub.length ? d.sub.map((x) => `${STRIKE_NAME[x.got]} במקום ${STRIKE_NAME[d.ask[x.i]]}`).join(", ") : !d.saw.length ? "כלום" : (d.ask.length > 1 ? "רק " : "") + names(d.saw));
 let labelT = 0; const labels = new Map();
 function sendLabels() { clearTimeout(labelT); if (!labels.size || !S.upload) return; const L = [...labels.values()]; labels.clear(); uploadFile(new File([JSON.stringify({ kind: "labels", app: APP, stance: S.stance, at: new Date().toISOString(), labels: L })], `labels_${stamp()}.json`, { type: "application/json" }), () => {}).catch((e) => console.warn("labels", e)); }
 function paintFix(L) { // אחרי סט מאמן: מה לא היה בטוח, מה באמת נזרק, ומעבר לסשן
   const el = $("fixBox"), T = topDoubts(L || []); el.hidden = !T.length; if (!T.length) return;
-  el.innerHTML = `<h2>${T.length === 1 ? "קריאה אחת שלא הייתי בטוח בה" : `${T.length} קריאות שלא הייתי בטוח בהן`}</h2>` + T.map((d, i) => `<div class="fx"><p>ביקשתי: <b>${names(d.ask)}</b><br>ראיתי: <b>${sawText(d)}</b>, ${angleName(d.yaw)}</p><div class="seg" role="group" aria-label="מה זרקת באמת"><button data-i="${i}" data-t="ask">זרקתי מה שביקשת</button><button data-i="${i}" data-t="saw">${d.sub.length ? "צדקת, זרקתי אחרת" : "צדקת, חסרה מכה"}</button></div></div>`).join("") + `<button class="go" id="fixGo">סשן שיפורים, כ-${T.length} דק׳</button><p class="note">תזרוק כל קומבינציה כמה פעמים, כמו שראיתי וכמו שביקשתי. ההקלטה מלמדת את הגרסאות הבאות להבדיל.</p>`;
+  el.innerHTML = `<h2>${T.length === 1 ? "קריאה אחת שלא הייתי בטוח בה" : `${T.length} קריאות שלא הייתי בטוח בהן`}</h2>` + T.map((d, i) => `<div class="fx"><p>ביקשתי: <b>${names(d.ask)}</b><br>ראיתי: <b>${sawText(d)}</b>, ${angleName(d.yaw)}</p><div class="seg" role="group" aria-label="מה זרקת באמת"><button data-i="${i}" data-t="ask">זרקתי מה שביקשת</button><button data-i="${i}" data-t="saw">${d.sub.length ? "צדקת, זרקתי אחרת" : d.ask.length > 1 ? "צדקת, חסרה מכה" : "צדקת, לא זרקתי אותה"}</button></div></div>`).join("") + `<button class="go" id="fixGo">סשן שיפורים, כ-${T.length} דק׳</button><p class="note">תזרוק כל קומבינציה כמה פעמים, כמו שראיתי וכמו שביקשתי. ההקלטה מלמדת את הגרסאות הבאות להבדיל.</p>`;
   const go = () => { fixList = T.filter((d) => d.truth !== "saw"); $("fixGo").hidden = !fixList.length; }; go();
   el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.id === "fixGo") { sendLabels(); again(); return start("fix"); }
     const d = T[+b.dataset.i]; d.truth = b.dataset.t; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); markDoubts(d.g, { truth: d.truth }); labels.set(d.g, { ask: d.ask, sub: d.sub, saw: d.saw, yaw: d.yaw, n: d.n, truth: d.truth, t: d.t }); clearTimeout(labelT); labelT = setTimeout(sendLabels, 4000); go(); };
 }
-function paintFixDone(res) { const el = $("fixBox"); el.hidden = !res?.length; el.onclick = null; if (res?.length) el.innerHTML = `<h2>סשן שיפורים</h2>${res.map((x) => `<p>${names(x.ask)}: זיהיתי <b>${x.ok} מתוך ${x.of}</b></p>`).join("")}<p class="note">ההקלטה נשמרת, ומשמשת לאמן את הזיהוי בגרסאות הבאות.</p>`; }
+function paintFixDone(res) { const el = $("fixBox"), more = topDoubts(doubts().filter((d) => d.deep)); el.hidden = !res?.length; el.onclick = (e) => { if (e.target.closest("#fixMore")) { fixList = more; again(); start("fix"); } }; if (res?.length) el.innerHTML = `<h2>סשן שיפורים</h2>${res.map((x) => `<p>${names(x.ask)}: זיהיתי <b>${x.ok} מתוך ${x.of}</b></p>`).join("")}<p class="note">ההקלטה נשמרת, ומשמשת לאמן את הזיהוי בגרסאות הבאות.</p>${res.some((x) => x.more) && more.length ? `<p>${more.length === 1 ? "קריאה אחת עדיין לא מזוהה" : more.length + " קריאות עדיין לא מזוהות"} טוב. בסשן זיהוי זורקים כל מכה לבד, ואז את הקומבינציה משתי זוויות.</p><button class="go" id="fixMore">סשן זיהוי, כ-${more.length * 2} דק׳</button>` : ""}`; }
 const weekSums = () => { const from = Date.now() - 7 * 864e5, h = loadHistory().filter((x) => x.t > from); return Object.fromEntries(ALL.map((k) => [k, h.filter((x) => x.strike === k).reduce((n, x) => n + x.count, 0)])); };
 function paintFocus(el, wrap = "") { // המכות שנעשו הכי פחות השבוע: שואלים אם להתמקד בהן במאמן. בלי "כן" שום דבר לא משתנה
   const on = focusOn(), L = on.length ? on : Date.now() - (S.focusNo || 0) < 7 * 864e5 ? [] : behind(weekSums()); el.className = L.length ? wrap : ""; if (!L.length) return void (el.innerHTML = "");
