@@ -16,7 +16,7 @@ export function merge(phone, drive) { // [{ id, name, size, at }] משני המ�
 }
 export const freeable = (phone, drive) => phone.filter((f) => drive.some((d) => same(f, d)));
 
-const NAMES = { coach: "מאמן", free: "קומבינציות חופשיות", none: "בלי מכות", chin: "סנטר", go_lead: "צא!", go_rear: "צא!", fast_lead: "רצף מהיר", fast_rear: "רצף מהיר", low_like: "דומה ללואו", teep_like: "דומה לטיפ", teep_mix: "טיפים מתחלפים", low: "לואו קיק", teep: "טיפ", jteep: "טיפ יפני", legs_mix: "ברך או טיפ", flow_exam: "שדו חופשי", combo12: "ג'ב קרוס", combo123: "ג'ב קרוס הוק", combo1234: "ג'ב קרוס הוק אפרקט", knee_none: "בלי ברכיים", down_none: "ידיים למטה, בלי מכות" };
+const NAMES = { coach: "מאמן", free: "קומבינציות חופשיות", fix: "סשן שיפורים", none: "בלי מכות", chin: "סנטר", go_lead: "צא!", go_rear: "צא!", fast_lead: "רצף מהיר", fast_rear: "רצף מהיר", low_like: "דומה ללואו", teep_like: "דומה לטיפ", teep_mix: "טיפים מתחלפים", low: "לואו קיק", teep: "טיפ", jteep: "טיפ יפני", legs_mix: "ברך או טיפ", flow_exam: "שדו חופשי", combo12: "ג'ב קרוס", combo123: "ג'ב קרוס הוק", combo1234: "ג'ב קרוס הוק אפרקט", knee_none: "בלי ברכיים", down_none: "ידיים למטה, בלי מכות" };
 const GROUP = [[/^flow/, "זרימה"], [/^down/, "ידיים למטה"], [/^angle/, "זוויות"], [/^knee/, "אגרופים וברך"], [/^teep/, "אגרופים וטיפ"], [/^low/, "אגרופים ולואו"], [/^mix/, "מכות מתחלפות"]];
 export function titleOf(set, strikeName) {
   if (/^plan\d*$/.test(set)) return "אימון משלי"; const s = set.replace(/^guided\d*_/, "");
@@ -30,8 +30,8 @@ export function gallery(box, { BOX, api, token, strikeName, signIn, back, change
   let drive = [], phone = [], state = "", note = "", sure = false, busy = false, shown = 30, filter = "all", url = null, turn = 0;
   const stopVideo = () => { if (url) URL.revokeObjectURL(url); url = null; };
   const readPhone = async () => { const out = []; for (const m of await BOX.waiting()) { const size = m.size ?? (await BOX.fileOf(m))?.size; if (size) out.push({ id: m.id, name: m.name, size, at: m.at, type: m.type }); } return out; };
-  async function load() {
-    const me = ++turn, t = token(); sure = false; note = ""; try { const c = JSON.parse(localStorage.getItem(CACHE)); drive = c && c.t === t?.slice(0, 8) ? c.files : []; } catch { drive = []; }
+  async function load(msg = "") {
+    const me = ++turn, t = token(); sure = false; note = msg; try { const c = JSON.parse(localStorage.getItem(CACHE)); drive = c && c.t === t?.slice(0, 8) ? c.files : []; } catch { drive = []; }
     state = t ? "load" : "sign"; try { phone = await readPhone(); } catch (e) { console.warn("gallery", e); phone = []; note = "לא הצלחתי לקרוא מה שמור בטלפון. לסגור את האפליקציה ולפתוח שוב."; }
     if (me !== turn) return; paint(); if (!t) return;
     try { const r = await api({ action: "gallery", token: t }); if (me !== turn) return; drive = r.files.map(([id, name, size, at]) => ({ id, name, size, at })); state = "ok"; try { localStorage.setItem(CACHE, JSON.stringify({ t: t.slice(0, 8), files: drive })); } catch {} }
@@ -45,28 +45,29 @@ export function gallery(box, { BOX, api, token, strikeName, signIn, back, change
     catch (e) { console.warn("gallery", e); note = n ? `נמחקו ${n} קבצים, והשאר לא. לנסות שוב.` : "המחיקה לא הצליחה. לנסות שוב."; }
     busy = sure = false; try { phone = await readPhone(); } catch {} changed(); paint();
   }
-  async function play(row, w) {
-    const m = w.phone.find((f) => f.video), open = row.querySelector("video"); box.querySelectorAll("video").forEach((v) => v.remove()); stopVideo(); if (open) return;
-    const f = await BOX.fileOf(m).catch(() => null); if (!f) { note = "הסרטון כבר לא בטלפון."; return load(); }
-    const v = el("video"); v.controls = v.playsInline = true; v.src = url = URL.createObjectURL(f); row.append(v); v.play().catch(() => {});
+  async function play(row, m) {
+    const open = row.querySelector(`video[data-id="${m.id}"]`); box.querySelectorAll("video").forEach((v) => v.remove()); stopVideo(); if (open) return;
+    const f = await BOX.fileOf(m).catch(() => null); if (!f) return load("הסרטון כבר לא בטלפון. בדקתי שוב איפה הוא.");
+    const v = el("video"); v.dataset.id = m.id; v.controls = v.playsInline = true; v.src = url = URL.createObjectURL(f); row.append(v); v.play().catch(() => {});
   }
   function item(w) {
-    const row = el("div", "gi"), d = new Date(w.t), info = el("div", "gt"), onDrive = w.drive.find((f) => f.video); row.dataset.where = w.where;
+    const row = el("div", "gi"), d = new Date(w.t), info = el("div", "gt"), parts = [...new Set([...w.drive, ...w.phone].filter((f) => f.video).map((f) => f.part))].sort(); row.dataset.where = w.where;
     info.append(el("b", "", titleOf(w.set, strikeName)), el("small", "", `${p2(d.getHours())}:${p2(d.getMinutes())}`), el("span", "gw", WHERE[w.where])); row.append(info);
-    if (onDrive) { const a = el("a", "gp", "לצפות"); a.href = `https://drive.google.com/file/d/${encodeURIComponent(onDrive.id)}/view`; a.target = "_blank"; a.rel = "noopener"; row.append(a); }
-    else if (w.phone.some((f) => f.video)) { const b = el("button", "gp", "לצפות"); b.onclick = () => play(row, w); row.append(b); }
-    else row.append(el("small", "gn", "בלי סרטון"));
+    for (const p of parts) { const is = (f) => f.video && f.part === p, onDrive = w.drive.find(is), text = parts.length > 1 ? `חלק ${p}` : "לצפות"; // שיחה באמצע סט מחלקת אותו לכמה סרטונים
+      if (!onDrive) { const m = w.phone.find(is), b = el("button", "gp", text); b.onclick = () => play(row, m); row.append(b); continue; }
+      const a = el("a", "gp", text); a.href = `https://drive.google.com/file/d/${encodeURIComponent(onDrive.id)}/view`; a.target = "_blank"; a.rel = "noopener"; row.append(a); }
+    if (!parts.length) row.append(el("small", "gn", "בלי סרטון"));
     return row;
   }
   function paint() {
-    stopVideo(); const y = scrollY, all = merge(phone, drive), can = state === "ok" ? freeable(phone, drive) : [], list = filter === "phone" ? all.filter((w) => w.phone.length) : all, F = document.createDocumentFragment();
+    stopVideo(); if (!phone.length) filter = "all"; const y = scrollY, all = merge(phone, drive), can = state === "ok" ? freeable(phone, drive) : [], list = filter === "phone" ? all.filter((w) => w.phone.length) : all, F = document.createDocumentFragment();
     F.append(el("h1", "", "הגלריה"));
     const top = el("div", "card"); F.append(top); top.append(el("p", "gs", phone.length ? `בטלפון: ${MB(sum(phone))}` : "הטלפון נקי. אין בו סרטונים של האפליקציה"));
     if (can.length) { const b = el("button", "go", sure ? `כן, למחוק ${MB(sum(can))} מהטלפון` : `לפנות ${MB(sum(can))} בטלפון`); b.id = "gFree"; b.onclick = free; top.append(b, el("p", "note", "נמחק רק מה שכבר בדרייב.")); }
     if (phone.length > can.length && state === "ok") top.append(el("p", "note", `${MB(sum(phone) - sum(can))} עוד לא עלו לדרייב, ולכן הם נשארים בטלפון.`));
     top.append(el("p", "note", "סרטון נמחק מהטלפון לבד אחרי שהוא עולה. סרטון ששמרת לבד לתמונות או לקבצים לא מופיע כאן."));
     const say = el("p", "note"); say.setAttribute("role", "status"); say.textContent = note || (state === "load" ? "בודק מה יש בדרייב…" : state === "off" ? "אין תשובה מהדרייב. זו הרשימה מהפעם הקודמת, ואי אפשר למחוק עכשיו." : ""); if (say.textContent) top.append(say);
-    if (state === "off") { const b = el("button", "ghost", "לנסות שוב"); b.onclick = load; top.append(b); }
+    if (state === "off") { const b = el("button", "ghost", "לנסות שוב"); b.onclick = () => load(); top.append(b); }
     if (state === "sign") { const b = el("button", "ghost", "להתחבר"); b.id = "gSign"; b.onclick = signIn; top.append(el("p", "note", "כדי לראות את האימונים שבדרייב צריך להתחבר פעם אחת בטלפון הזה, עם אותם מייל וטלפון שכבר רשומים."), b); }
     if (phone.length) { const s = el("div", "seg"); for (const [k, t] of [["all", "הכול"], ["phone", "מה שבטלפון"]]) { const b = el("button", filter === k ? "on" : "", t); b.setAttribute("aria-pressed", filter === k); b.onclick = () => { filter = k; shown = 30; paint(); }; s.append(b); } F.append(s); }
     let day = ""; for (const w of list.slice(0, shown)) { const d = new Date(w.t), k = d.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" }); if (k !== day) F.append(el("h2", "gd", day = k)); F.append(item(w)); }

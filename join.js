@@ -107,7 +107,8 @@ function form() {
     if (sureMail !== mail) { sureMail = mail; document.getElementById("jmail").textContent = mail; conf.hidden = false; b.textContent = "כן, זה המייל שלי"; b.scrollIntoView({ block: "nearest" }); return; }
     b.disabled = true; b.textContent = "רושם ופותח לך תיקייה…";
     try {
-      const r = await send({ action: "register", ...v, weight: +v.weight, age: +v.age, terms: TERMS, device: phone });
+      const reg = (code) => send({ action: "register", ...v, weight: +v.weight, age: +v.age, terms: TERMS, device: phone, ...(code && { code }) });
+      const r = await reg().catch((e) => { if (!/צריך קוד/.test(e.message)) throw e; const c = prompt('בדרייב מחכה לך קוד בן 6 ספרות, בקובץ "קוד כניסה לסופר מכות". להקליד אותו כאן:'); if (!c) throw e; return reg(c); }); // רק לחשבון של הבעלים
       setUser({ uid: r.uid, token: r.token, first: r.first, folder: r.folder, shared: r.shared, minor: r.minor, parentOk: r.parentOk, terms: TERMS });
       try { sessionStorage.removeItem(DRAFT); } catch {}
       welcome(r, v.email.trim());

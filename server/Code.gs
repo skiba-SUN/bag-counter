@@ -181,6 +181,22 @@ function gallery_(m) {
   return { ok: true, files: files };
 }
 
+// כניסה של בעלים ממכשיר חדש: קוד ל-10 דקות, שנכתב לקובץ בתיקייה הפרטית בדרייב. מי שלא נכנס לדרייב לא רואה אותו. 5 ניסיונות לכל קוד
+function ownerCode_(u, code) {
+  const P = PropertiesService.getScriptProperties(), key = 'CODE_' + u.id, now = Date.now(); let c = JSON.parse(P.getProperty(key) || 'null'); if (c && now > c.until) c = null;
+  if (c && code && c.left > 0) {
+    if (hash_(String(code).replace(/\D/g, '')) === c.h) { P.deleteProperty(key); return; }
+    c.left--; P.setProperty(key, JSON.stringify(c)); throw new Error('הקוד לא נכון');
+  }
+  if (c && c.left <= 0) throw new Error('יותר מדי ניסיונות. לנסות שוב בעוד 10 דקות');
+  if (!c) {
+    const n = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0'), dir = sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR'), text = 'הקוד לכניסה לסופר מכות: ' + n + '\nתקף ל-10 דקות. לא ניסית להיכנס? לא לתת אותו לאף אחד.', id = P.getProperty('CODE_FILE');
+    if (id) DriveApp.getFileById(id).setContent(text); else P.setProperty('CODE_FILE', dir.createFile('קוד כניסה לסופר מכות.txt', text, 'text/plain').getId());
+    P.setProperty(key, JSON.stringify({ h: hash_(n), until: now + 600000, left: 5 }));
+  }
+  throw new Error('כדי להיכנס לחשבון הזה צריך קוד');
+}
+
 function register_(m) {
   const o = clean_(m), device = String(m.device || '').replace(/[^a-z]/g, '').slice(0, 10);
   return locked_(() => {
@@ -188,6 +204,7 @@ function register_(m) {
     let u = D.users.find((x) => x.email === o.email);
     if (u) { // נרשם שוב, למשל מטלפון אחר: אותה תיקייה. רק אם גם הטלפון זהה, כדי שמי שיודע מייל של מישהו לא ייכנס בשמו
       if (u.phone !== o.phone) throw new Error('המייל הזה כבר רשום עם מספר טלפון אחר');
+      if (owner_(u)) ownerCode_(u, m.code); // הבעלים רואה את כולם, ומייל וטלפון של עסק הם פומביים
       Object.assign(u, { terms: TERMS, termsAt: now, device }); u.tokens = u.tokens.concat(hash_(token)).slice(-5);
       if (!u.shared) u.shared = share_(u.folder, u.email);
       regSave_(D); return pub_(u, token);

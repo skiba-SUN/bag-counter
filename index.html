@@ -515,8 +515,9 @@
 
 <script type="module">
 // מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
-const MASTER = /\/v3\//.test(location.pathname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]master=1/.test(location.search));
-const VER = 8.1, APP = MASTER ? "מאסטר 9.0" : "בודקים 6.2", LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+const MASTER = BOX.MASTER;
+/* const VER = 9.0; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
+const TEST_APP = "בודקים 6.2", MAIN = "מאסטר 9.0", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.1, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -1770,14 +1771,14 @@ function importHistory() {
 }
 $("statsBtn").onclick = () => { renderStats(); show("stats"); };
 $("statsBack").onclick = () => show("home");
-const gal = gallery($("gallery"), { BOX, api: upApi, token: () => user()?.token, strikeName: (k) => STRIKE_NAME[k], back: () => show("home"), changed: () => drain(), signIn: () => { setUser(null); show("join"); if (join($("join"), upApi, openGal, openGal)) openGal(); } });
+const gal = gallery($("gallery"), { BOX, api: upApi, token: () => user()?.token, strikeName: (k) => STRIKE_NAME[k], back: () => show("home"), changed: () => drain(), signIn: () => { setUser(null); show("join"); const in_ = () => { asked = false; paintUser(); whoAmI(); openGal(); }; if (join($("join"), upApi, in_, openGal)) in_(); } });
 function openGal() { show("gallery"); return gal.open(); }
 $("galBtn").onclick = openGal;
 addEventListener("hashchange", importHistory);
 $("ver").textContent = `גרסת ${APP}, מנוע ${VER}`;
 // גרסה ורענון (עדן 26.12.2026: "כפתור של רענון שאני יודע שהוא באמת מתרענן"). השרת מרשה לדפדפן לשמור קבצים 10 דקות, ולכן מורידים מחדש את כולם ורק אז טוענים
 const NUM = APP.match(/[\d.]+/)[0], PAGE = location.pathname + location.search; $("verTop").textContent = "גרסה " + NUM;
-const liveVer = async () => { const t = await (await fetch(PAGE, { cache: "no-store" })).text(), m = /APP = "[^"\d]*([\d.]+)"/.exec(t); if (!m) throw new Error("no version"); return m[1]; };
+const liveVer = async () => { const t = await (await fetch(PAGE, { cache: "no-store" })).text(), m = (MASTER ? /MAIN = "[^"\d]*([\d.]+)"/ : /APP = "[^"\d]*([\d.]+)"/).exec(t); if (!m) throw new Error("no version"); return m[1]; };
 const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
   const b = $("refresh"), U = [...UP.values()].filter((x) => !x.saved && (x.st === "run" || x.st === "bad")); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
@@ -2022,12 +2023,13 @@ const turnFig = (d) => { const L = figs(); S.fig = L[(figAt() + d + L.length) % 
 { let x0 = null; $("stage").addEventListener("pointerdown", (e) => (x0 = e.clientX)); addEventListener("pointerup", (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 45) turnFig(e.clientX > x0 ? -1 : 1); x0 = null; }); }
 const loadMe = async () => { if (LITE) return; try { const m = await store("me"); if (m && !meFig) { meFig = { id: "me", n: "אני", yaw: m.yaw, foot: m.foot, src: URL.createObjectURL(m.blob) }; if (!S.fig) S.fig = "me"; paintFig(false); } } catch (e) { console.warn("me", e); } };
 if (LITE) { $("doneChin").after($("cardMake"), $("cardBox")); $("doneSum").after($("same"), $("again"), $("fixBox")); } else initFx({ idle: () => !$("run").hidden, audio: () => { if (S.music === "ext" || opening) return null; wakeAudio(); return actx; } }); if (!LITE) { useFloor(drawFloor); initStage({}); setMain($("start")); }
-const enter = () => { const u = user(); $("hello").textContent = u?.first ? `${u.first}, מתחילים?` : "סופר מכות"; parentCard($("parent"), () => { $("start").disabled = needsParent(); }); if (!MASTER) account($("account")); show("home"); paintFig(false); loadMe(); if (ASK === S.guideTest && !MASTER /* במאסטר: כפתור ההתחלה בבית כבר מכוון לתחנה */) (view("vPick"), $("guideCard").scrollIntoView({ block: "center" })); importHistory(); note.flush(); whoAmI(); newerVer(); };
+const paintUser = () => { const u = user(); $("hello").textContent = u?.first ? `${u.first}, מתחילים?` : "סופר מכות"; parentCard($("parent"), () => { $("start").disabled = needsParent(); }); if (!MASTER) account($("account")); paintOwner(); };
+const enter = () => { paintUser(); show("home"); paintFig(false); loadMe(); if (ASK === S.guideTest && !MASTER /* במאסטר: כפתור ההתחלה בבית כבר מכוון לתחנה */) (view("vPick"), $("guideCard").scrollIntoView({ block: "center" })); importHistory(); note.flush(); whoAmI(); newerVer(); };
 
 const paintOwner = () => ($("notesBtn").hidden = !user()?.owner);
 $("notesBtn").onclick = () => { preview(null); show("notes"); scrollTo(0, 0); notesPage($("notes"), upApi, user()?.token, () => show("home")); };
 let asked = false;
-async function whoAmI() { paintOwner(); if (asked || !user()?.token) return; asked = true; try { const r = await upApi({ action: "me", token: user().token }); if (r.ok) { setUser({ ...user(), owner: !!r.owner, shared: r.shared, parentOk: r.parentOk }); paintOwner(); } } catch (e) { console.warn("me", e); } } // פעם אחת בכל פתיחה
+async function whoAmI() { paintOwner(); if (asked || !user()?.token) return; asked = true; try { const r = await upApi({ action: "me", token: user().token }); if (r.ok) { const was = user(); setUser({ ...was, owner: !!r.owner, shared: r.shared, parentOk: r.parentOk }); if (was.parentOk !== r.parentOk) paintUser(); /* אישור הורה שבוטל או אושר בינתיים */ else paintOwner(); } } catch (e) { console.warn("me", e); } } // פעם אחת בכל פתיחה
 for (const [id, key] of [["kneeSeg", "knees"], ["teepSeg", "teeps"], ["lowSeg", "low"]]) { const paint = () => { document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", !!b.dataset.v === !!S[key])); teepNote(); }; paintFocus($("focusBox")); $(id).onclick = (e) => { const b = e.target.closest("button"); if (b) { S[key] = !!b.dataset.v; save(); paint(); } }; paint(); }
 const MODES = { plan: "plan", coach: true, single: false, guide: "guide" };
 function paintStart() { opening = false; $("start").textContent = S.mode === "plan" ? `להתחיל: ${findPlan(S.plan).name}` : S.mode === "guide" ? `להתחיל: ${document.querySelector(`.tile[data-test="${S.guideTest}"] b`)?.textContent || "תחנה"}` : S.mode === "coach" ? "להתחיל עם המאמן" : `להתחיל: ${S.target} ${PLURAL(S.strike)}`; }

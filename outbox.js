@@ -1,9 +1,10 @@
 // קבצים שמחכים לעלות, שמורים בטלפון עד שהדרייב אישר (עדן 27.12: 52 דקות מול מסך פתוח).
 // הפרטים והקובץ עצמו במקומות נפרדים, כדי שעדכון קטן לא יכתוב מחדש סרטון של 40MB
 // לכל גרסה תור משלה: אותה כתובת, אבל הבודקים מעלים לתיקייה האישית והמאסטר לתיקייה הראשית
+export const MASTER = /\/v3\//.test(location.pathname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]master=1/.test(location.search)); // הכלל היחיד: המאסטר רק ב-/v3/, וכל כתובת אחרת היא גרסת הבודקים
 let dbP = null;
 const open = () => (dbP ||= new Promise((ok, no) => {
-  const q = indexedDB.open(/\/v4\//.test(location.pathname) ? "bag-outbox-v4" : "bag-outbox", 1);
+  const q = indexedDB.open(MASTER ? "bag-outbox" : "bag-outbox-v4", 1);
   q.onupgradeneeded = () => { q.result.createObjectStore("meta", { keyPath: "id" }); q.result.createObjectStore("blob"); };
   q.onsuccess = () => { q.result.onclose = () => { dbP = null; }; ok(q.result); };
   q.onerror = () => { dbP = null; no(q.error); };
