@@ -519,7 +519,7 @@ import { stepText, planParts, planTotal, planHits, sayStep, findPlan, planUI, Pl
 import { MUSIC, playMusic, stopMusic, duck } from "./music.js";
 import { Snap, playHit } from "./snap.js"; // הצליל של המכה
 import { bests, noteCard, notesPage } from "./extra.js"; // שיאים והערה אחרי סט
-import { Legs, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
+import { Legs, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, stillBehind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -1469,15 +1469,15 @@ function hudFrame(now) {
 // האפליקציה קוראת מכה באוזניות, ובודקת אם המונה של אותה מכה זיהה אותה בחלון הזמן. כל ששת המונים רצים במקביל (שתי הידיים).
 // לא שופטים "מכה לא נכונה": הוק ואפרקט באותה יד עוד מתבלבלים לפעמים, אז רק "נתפס" או "לא נתפס".
 const PACE = { easy: [2000, 3000], mid: [1200, 2000], fast: [600, 1100] }; // ההפסקה אחרי שקריאה נסגרה
-const coachCalls = () => callPool({ max: +S.maxCombo || 3, knees: S.knees, teeps: S.teeps, low: S.low, ok: (k) => S.coachHand === "both" || hand(k) === S.coachHand }); // coach.js. יד אחת: לפי היד בפועל, גם בעמידה שמאלית
+const coachCalls = () => callPool({ max: +S.maxCombo || 3, knees: S.knees, teeps: S.teeps, low: S.low, focus: focusOn(), ok: (k) => S.coachHand === "both" || hand(k) === S.coachHand }); // coach.js. יד אחת: לפי היד בפועל, גם בעמידה שמאלית
 const lowSide = (ks) => { const k = ks?.find((x) => /low/.test(x)); return k ? ((STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R") : null; };
 const limbOf = (k) => (isLeg(k) ? LEG : ARM)[(STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R"][2];
-const focusOn = () => (S.focus?.length && Date.now() - S.focusAt < 7 * 864e5 ? S.focus : []); // דגש נשאר שבוע
+const focusOn = () => (S.focus?.length && Date.now() - S.focusAt < 7 * 864e5 ? stillBehind(S.focus, weekSums()) : []); // דגש נשאר שבוע, או עד שהמכה הגיעה לשאר הכלים
 const callName = (k) => k.map((x) => STRIKE_NAME[x]).join(", ");
 function newCoach() { return { calls: [], cur: null, nextAt: 0, ctrs: null, hits: [] }; }
 function coachBegin(now) {
   const C = R.coach, lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
-  C.pool = coachCalls();
+  C.focus = focusOn(); C.pool = coachCalls();
   C.ctrs = Object.fromEntries([...new Set(C.pool.flat())].filter((k) => !isLeg(k)).map((k) => { const arm = ARM[STRIKES[k] === "lead" ? lead : rear];
     const c = STRAIGHT_K.has(k) ? new StraightCounter(arm) : new BentCounter(arm, kindOf(k)); c.start(now); return [k, c]; }));
   R.ctr = C.ctrs[S.strike] || Object.values(C.ctrs)[0]; // בשביל הציור והלוג
@@ -1513,7 +1513,7 @@ function coachStep(lm, world, b, now) {
     const r = R; setTimeout(() => R === r && stop(), 4500);
     return;
   }
-  const k = pickCall(C.pool, C.calls.at(-1)?.k, focusOn()); // לא אותה קריאה פעמיים ברצף
+  const k = pickCall(C.pool, C.calls.at(-1)?.k, C.focus, Math.random, C.calls.map((c) => c.k)); // לא אותה קריאה פעמיים ברצף
   C.cur = { k, t: now, said: 0, ok: null, rt: null, yaw: Math.round(yawOf(world)) }; C.calls.push(C.cur); C.cur.said = sayTight(k);
 }
 // ---------- סט מודרך (עדן 23.12.2026): guide.js מחליט מה הצעד הבא, כאן הקול, המסך והמעבר בין חלקים ----------

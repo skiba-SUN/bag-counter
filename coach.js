@@ -6,13 +6,21 @@ const HANDS = [[J], [C], [LH], [RH], [LU], [RU], [J, C], [C, LH], [J, RU], [J, C
 const KNEES = [["rknee"], ["lknee"], [J, C, "rknee"], [J, C, LH, "rknee"], [C, LH, C, "lknee"], [J, C, LH, C, "lknee"]];
 const TEEPS = [["rteep"], ["lteep"], [J, C, "rteep"], [J, C, LH, "rteep"]];
 const LOWS = [["rlow"], ["llow"], [LH, "rlow"], [J, C, "llow"], [C, LH, "rlow"], [J, C, LH, "rlow"], [J, C, LH, C, "llow"]]; // הבעיטה תמיד מהצד השני של המכה שלפניה: היד של אותו צד נזרקת לאיזון, ולא נספרת (noSwing)
-export const callPool = ({ max = 3, knees, teeps, low, ok = () => true }) => [...HANDS, ...(knees ? KNEES : []), ...(teeps ? TEEPS : []), ...(low ? LOWS : [])].filter((k) => k.length <= max && k.every(ok));
-// חצי מהקריאות מכה אחת, וחצי קומבינציה בכל אורך שנבחר. focus = מכות שביקש להתמקד בהן: כמחצית מהקריאות מכילות אחת מהן (6.3, עדן: שליש לא הורגש)
-export function pickCall(pool, prev, focus = [], rnd = Math.random) {
-  let L = pool.filter((k) => k !== prev); const any = (xs) => xs[Math.floor(rnd() * xs.length)], F = L.filter((k) => k.some((x) => focus.includes(x)));
-  if (F.length && rnd() < 0.38) L = F; else if (F.length < L.length) L = L.filter((k) => !F.includes(k) || rnd() < 0.5);
-  const one = L.filter((k) => k.length === 1), more = L.filter((k) => k.length > 1); if (!one.length || !more.length) return any(L);
-  if (rnd() < 0.5) return any(one); const n = any([...new Set(more.map((k) => k.length))]); return any(more.filter((k) => k.length === n));
+// רק כשמחזקים מכה: כדי שתופיע גם בתחילת קומבינציה, גם באמצע וגם בסוף (עדן 28.12)
+const BOOST = [[LU, C], [RU, LH], [LU, C, LH], [RU, LH, C], [J, LU, C], [C, LU], [LH, C], [LH, C, LH], [J, LH], [J, LH, C], [RH, LH], [RH, LH, C], [J, RH], [J, RH, LH], [LH, RH], [J, C, LH, RH], [C, LH, RH], [C, J]];
+export const callPool = ({ max = 3, knees, teeps, low, focus = [], ok = () => true }) => [...HANDS, ...BOOST.filter((k) => k.some((x) => focus.includes(x))), ...(knees ? KNEES : []), ...(teeps ? TEEPS : []), ...(low ? LOWS : [])].filter((k) => k.length <= max && k.every(ok));
+// חצי מהקריאות מכה אחת, וחצי קומבינציה בכל אורך שנבחר. הג'ב מכין את רוב הדברים, אז הוא מקבל משקל: בערך 30% מהאגרופים.
+// focus = מכות לחיזוק: 20% עד 40% מהקריאות (עדן 28.12), לפי מה שכבר נקרא בסט (past), ובחלוקה שווה בין מכה בודדת, תחילה, אמצע וסוף
+const weigh = (xs, w, rnd) => { let r = rnd() * xs.reduce((n, x) => n + w(x), 0); return xs.find((x) => (r -= w(x)) < 0) || xs.at(-1); }, jabW = (up) => (k) => (k[0] !== J ? 1 : k.length === 1 ? (up ? 6 : 3) : up ? 2.5 : 1.6); // up = יש מכה לחיזוק, והיא לוקחת מקום מהג'ב
+export const placeOf = (k, focus) => { const at = k.flatMap((x, i) => (focus.includes(x) ? [i] : [])); return !at.length ? null : k.length === 1 ? "one" : at[0] === 0 ? "start" : at.at(-1) === k.length - 1 ? "end" : "mid"; };
+export function pickCall(pool, prev, focus = [], rnd = Math.random, past = []) {
+  const L = pool.filter((k) => k !== prev), any = (xs) => xs[Math.floor(rnd() * xs.length)], F = L.filter((k) => placeOf(k, focus)), rest = L.filter((k) => !F.includes(k));
+  if (F.length && rest.length) {
+    const share = past.length ? past.filter((k) => placeOf(k, focus)).length / past.length : 0.3, p = share < 0.34 ? 0.65 : share < 0.37 ? 0.37 : 0.04; // בחלק הגבוה של הטווח: שליש בממוצע לא הורגש לו
+    if (rnd() < p) { const at = any([...new Set(F.map((k) => placeOf(k, focus)))]), G = F.filter((k) => placeOf(k, focus) === at), n = any([...new Set(G.map((k) => k.length))]); return any(G.filter((k) => k.length === n)); }
+  }
+  const M = F.length && rest.length ? rest : L, W = jabW(M === rest), one = M.filter((k) => k.length === 1), more = M.filter((k) => k.length > 1); if (!one.length || !more.length) return weigh(M, W, rnd);
+  if (rnd() < 0.5) return weigh(one, W, rnd); const n = any([...new Set(more.map((k) => k.length))]); return weigh(more.filter((k) => k.length === n), W, rnd);
 }
 // ההתאמה הטובה ביותר של מה שנראה למה שביקשנו: לפי הסדר, אותה יד או רגל, ועד bad מכות מסוג אחר. null = אין
 export function align(ask, hits, limb, bad = 1) {
@@ -72,5 +80,7 @@ export function fixResult(run) { // כמה פעמים זיהיתי נכון את
   return { ask: run.p.fix.ask, ok, of: R.length, more: !run.p.fix.deep && ok * 3 < R.length * 2 }; // more = פחות משני שלישים: מציעים סשן זיהוי, פעם אחת
 }
 export const FIX_TEXT = { fx_in: "סשן שיפורים. קודם תזרוק את מה שחשבתי שראיתי, ואחר כך את מה שביקשתי. ככה אלמד את ההבדל", fx_next: "עכשיו הקומבינציה הבאה", fx_wrong: "קודם מה שראיתי, שלוש פעמים", fx_right: "ועכשיו מה שביקשתי, שלוש פעמים", fx_only: "שלוש פעמים, בקצב שלך", fx_deep: "סשן זיהוי. קודם כל מכה לבד, ואחר כך הקומבינציה, משתי זוויות", fx_one: "רק המכה הזאת, ארבע פעמים" };
-// המכות שנעשו הכי פחות השבוע: עד שתיים, ורק אם הן באמת מאחור
-export function behind(sums) { const L = Object.entries(sums).sort((a, b) => a[1] - b[1]), avg = L.reduce((n, x) => n + x[1], 0) / (L.length || 1); return avg < 10 ? [] : L.filter((x) => x[1] < 0.7 * avg).slice(0, 2).map((x) => x[0]); }
+// המכות שנעשו הכי פחות השבוע: עד שתיים, ורק אם הן באמת מאחור. משווים לשאר הכלים בלי הג'ב, שאמור לעבוד הרבה יותר
+const level = (sums) => { const L = Object.entries(sums).filter(([k]) => k !== J); return L.reduce((n, x) => n + x[1], 0) / (L.length || 1); };
+export function behind(sums) { const avg = level(sums); return avg < 10 ? [] : Object.entries(sums).sort((a, b) => a[1] - b[1]).filter((x) => x[1] < 0.7 * avg).slice(0, 2).map((x) => x[0]); }
+export const stillBehind = (focus, sums) => focus.filter((k) => (sums[k] ?? 0) < level(sums)); // החיזוק נגמר לבד כשהמכה הגיעה לשאר

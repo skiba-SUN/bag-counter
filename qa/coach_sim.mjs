@@ -1,6 +1,6 @@
 // המאמן (coach.js): בחירת קריאות, נעילה ורישום. node qa/coach_sim.mjs [קבצי coach_data...] = גם השוואה לסטים שמורים
 import fs from "fs";
-import { callPool, pickCall, judge, doubtOf, topDoubts, fixParts, fixResult, behind } from "../coach.js"; import { GuideRun } from "../guide.js"; import { ARM } from "../counters.js"; import { LEG, isLeg } from "../knee.js";
+import { callPool, pickCall, placeOf, stillBehind, judge, doubtOf, topDoubts, fixParts, fixResult, behind } from "../coach.js"; import { GuideRun } from "../guide.js"; import { ARM } from "../counters.js"; import { LEG, isLeg } from "../knee.js";
 const mem = {}; globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v) };
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log("✗", t); } }, near = (a, b, e) => Math.abs(a - b) < e;
 const limbOf = (st) => (k) => { const lead = /^(jab|l)/.test(k), L = lead === (st !== "south"); return /knee|teep|low/.test(k) ? (L ? 27 : 28) : L ? 15 : 16; }, limb = limbOf("orth");
@@ -9,9 +9,14 @@ const H = (...a) => a.map(([k, t]) => ({ k, t, arm: limb(k) }));
 const all = callPool({ max: 5, knees: true, teeps: true, low: true }); ok(all.every((k) => k.length <= 5) && callPool({ max: 2 }).every((k) => k.length < 3), "אורך"); ok(!callPool({ max: 5 }).flat().some((k) => /knee|teep|low/.test(k)), "רגליים כבויות");
 ok(callPool({ max: 5, low: true, ok: (k) => limb(k) === 15 }).every((k) => k.length === 1), "יד אחת");
 for (const k of all) { const i = k.findIndex((x) => /low/.test(x)); ok(i < 1 || limb(k[i]) % 2 !== limb(k[i - 1]) % 2, "לואו אחרי מכה מאותו צד " + k); }
-const draw = (pool, focus, n = 20000) => { let p = null; const o = []; for (let i = 0; i < n; i++) { p = pickCall(pool, p, focus); o.push(p); } return o; }, rate = (L, f) => L.filter(f).length / L.length, up = (k) => k.some((x) => /upper/.test(x));
-const base = draw(all, []), foc = draw(all, ["lupper", "rupper"]); ok(base.every((k, i) => !i || k !== base[i - 1]), "אותה קריאה פעמיים ברצף"); for (const n of [2, 3, 4, 5]) ok(rate(base, (k) => k.length === n) > 0.07, "אורך " + n);
-console.log("אפרקטים בקריאות: רגיל", rate(base, up).toFixed(2), "| עם דגש", rate(foc, up).toFixed(2), "| אורכים", [1, 2, 3, 4, 5].map((n) => rate(base, (k) => k.length === n).toFixed(2)).join(" ")); ok(rate(foc, up) > rate(base, up) + 0.1, "הדגש לא מורגש");
+const draw = (pool, focus, n = 30) => { let p = null; const o = []; for (let i = 0; i < n; i++) { p = pickCall(pool, p, focus, Math.random, o); o.push(p); } return o; }, rate = (L, f) => L.filter(f).length / L.length;
+const base = draw(all, [], 6000); ok(base.every((k, i) => !i || k !== base[i - 1]), "אותה קריאה פעמיים ברצף"); for (const n of [2, 3, 4, 5]) ok(rate(base, (k) => k.length === n) > 0.07, "אורך " + n);
+// עדן 28.12: מכה לחיזוק = 20%-40% מהקריאות בכל סט, בכל מקום בקומבינציה. ג'ב בערך 30% מהאגרופים
+for (const max of [2, 3, 5]) for (const legs of [false, true]) for (const F of [[], ["lupper", "rupper"], ["rhook"], ["rhook", "rupper"], ["lhook"]]) {
+  const pool = callPool({ max, knees: legs, teeps: legs, low: legs, focus: F }), sets = Array.from({ length: 1500 }, () => draw(pool, F)), hit = (k) => placeOf(k, F), r = sets.map((s) => rate(s, hit)), S = sets.flat(2).filter((k) => !isLeg(k)), jab = S.filter((k) => k === "jab").length / S.length, fs = S.filter((k) => F.includes(k)).length / S.length, at = {}; for (const k of sets.flat()) if (hit(k)) at[hit(k)] = (at[hit(k)] || 0) + 1; const T = Object.values(at).reduce((a, b) => a + b, 0);
+  const inR = rate(r, (x) => x >= 0.2 && x <= 0.401); console.log(max, legs ? "עם רגליים" : "ידיים", F.join("+") || "בלי חיזוק", "| ג'ב", (jab * 100).toFixed(0) + "%", F.length ? `| קריאות ${(100 * r.reduce((a, b) => a + b) / r.length).toFixed(0)}%, סטים בטווח ${(inR * 100).toFixed(0)}% | מכות ${(fs * 100).toFixed(0)}% | ${Object.entries(at).map(([k, v]) => k + " " + (100 * v / T).toFixed(0)).join(" ")}` : "");
+  ok(jab > 0.24 && jab < 0.37, `ג'ב ${jab.toFixed(2)} ${max} ${F}`); if (F.length) { ok(inR > 0.97, "חיזוק מחוץ לטווח " + F); ok(Object.keys(at).length >= (max > 2 ? 4 : 3), "חסר מקום בקומבינציה " + F); } }
+ok(stillBehind(["lupper", "rupper"], { jab: 200, cross: 60, lhook: 50, rhook: 50, lupper: 20, rupper: 50 }).join() === "lupper", "החיזוק נגמר כשהמכה הגיעה לשאר");
 // נעילה
 const cur = (k, said = 900) => ({ k, t: 0, said });
 ok(judge(cur(["jab", "cross"]), H(["jab", 1500], ["cross", 1900]), limb, 2250).ok === true, "מדויק מיד");
