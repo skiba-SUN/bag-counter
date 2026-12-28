@@ -487,7 +487,7 @@
 <canvas id="rc"></canvas>
 
 <script type="module">
-const VER = 8.0, APP = "בודקים 6.0", LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+const VER = 8.0, APP = "בודקים 6.1", LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -587,6 +587,14 @@ const CLIPS = {};
 const loadVoices = () => { const vs = speechSynthesis.getVoices(); heVoice = vs.find((v) => /^he|^iw/i.test(v.lang)) || null; };
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 const T = (he, en) => (heVoice ? he : en);
+// 28.12: עדן בחר מוזיקה, יצא מהאפליקציה, חזר והתחיל, ולא שמע אף קריאה. ערוץ קול שהיה פתוח בזמן היציאה לא תמיד חוזר באייפון, גם כשהוא מדווח שהוא עובד. לכן אחרי יציאה פותחים חדש (הקבצים שנטענו נשארים). חייב לרוץ מתוך לחיצה
+let audioOld = false;
+function openAudio() {
+  if (actx && (audioOld || actx.state !== "running")) { const old = actx; stopSpeech(); stopMusic(); actx = null; old.onstatechange = null; old.close?.().catch(() => {}); vl("audio", "new"); }
+  if (!actx) { const a = (actx = new (window.AudioContext || window.webkitAudioContext)()); a.onstatechange = () => vl("audio", a.state); }
+  audioOld = false; actx.resume().catch(() => {});
+}
+async function audioCheck() { const a = actx, t = a.currentTime; await new Promise((ok) => setTimeout(ok, 250)); return { state: a.state, runs: a.currentTime > t, rate: a.sampleRate, session: navigator.audioSession?.type ?? null, clips: Object.keys(CLIPS).length }; } // נשמר עם הסט: האם הקול באמת רץ בהתחלה
 function say(text, interrupt = true) {
   if (S.music === "ext" && actx?.state === "running") return beep(880, 120); // קול המערכת של האייפון עוצר מוזיקה של אפליקציה אחרת
   if (!("speechSynthesis" in window)) return;
@@ -692,8 +700,7 @@ async function start(coach = false) { if (needsParent()) return $("parent").scro
   $("homeErr").hidden = true; askTilt();
   const btn = $("start"); opening = S.rec && S.mic && S.music !== "ext" ? "mic" : true; btn.disabled = true; btn.textContent = "פותח מצלמה…";
   try {
-    soundMode(); actx = actx || new (window.AudioContext || window.webkitAudioContext)(); // קודם סוג הערוץ, ורק אז פותחים אותו
-    actx.resume();
+    soundMode(); openAudio(); // קודם סוג הערוץ, ורק אז פותחים אותו
     soundMode(); // באייפון: נשמע גם במצב שקט, או לצד מוזיקה מאפליקציה אחרת
     { const b = actx.createBuffer(1, 1, 22050), s0 = actx.createBufferSource(); s0.buffer = b; s0.connect(actx.destination); s0.start(); } // פותח את הקול באייפון (חייב לחיצה)
     const clipsP = loadClips();
@@ -704,6 +711,7 @@ async function start(coach = false) { if (needsParent()) return $("parent").scro
     btn.textContent = "טוען זיהוי תנועה…";
     await getLandmarker();
     await Promise.race([clipsP, new Promise((ok) => setTimeout(ok, coach === "guide" || coach === "plan" ? 20000 : 4000))]); // רשת איטית: לא מחכים יותר מ-4 שנ' (עד אז קול המערכת)
+    audioCheck().then((x) => (window.__bag.audio = x));
     speak("start", T("מתחילים. תתרחק עד שכל הגוף בפריים", "starting"));
     music(); await keepAwake();
   } catch (e) {
@@ -814,8 +822,9 @@ function interrupt(why) { // כל מה שעוצר לבד: שיחה, מצלמה, 
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
 async function keepAwake() { if (!wake || wake.released) try { wake = await navigator.wakeLock?.request("screen"); } catch {} }
 async function fixAudio() { // אחרי שיחה האייפון משאיר את הקול "מופרע". אם הוא לא חוזר, פותחים ערוץ קול חדש (הקבצים שנטענו נשארים)
+  if (audioOld) return openAudio(); // יצאו מהאפליקציה: מיד, בתוך הלחיצה
   await Promise.race([actx.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 700))]);
-  if (actx.state !== "running") { const old = actx; actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume().catch(() => {}); old.close?.().catch(() => {}); curEnd = 0; }
+  if (actx.state !== "running") openAudio();
 }
 async function resume() {
   const p = PA; if (!p || p.busy || p.back) return;
@@ -1245,7 +1254,7 @@ async function closeSet() {
   R.shots = []; R.ring = []; R.pool = []; // משחרר זיכרון: נשארים רק הצילומים שנבחרו
   try { meta.chinPics = R.chinPics.map((p) => ({ k: p.k, up: p.up, lv: p.lv, ph: p.ph, img: p.cv.toDataURL("image/jpeg", 0.8), base: p.base?.toDataURL("image/jpeg", 0.8) })); } catch (e) { console.warn("chin pics", e); } // בתוך קובץ הנתונים: השרת מקבל רק mp4, webm ו-json
   if (R.perf?.n) meta.perf = { n: R.perf.n, detMs: +(R.perf.det / R.perf.n).toFixed(1), restMs: +(R.perf.rest / R.perf.n).toFixed(1), drawMs: +(R.perf.draw / (R.perf.draws || 1)).toFixed(1), fps: Math.round((1000 * R.perf.n) / (R.perf.t1 - R.perf.t0 || 1)), screenFps: Math.round((1000 * R.perf.draws) / (R.perf.t1 - R.perf.t0 || 1)), cam: stream?.getVideoTracks()[0]?.getSettings?.().frameRate ?? null, np: npNow, two: +(R.two || 0).toFixed(2), slow: !!R.slow, rec: [rc.width, rc.height], floorMs: R.perf.floor ? +(R.perf.floor / R.perf.n).toFixed(1) : null };
-  meta.knees = R.kneeLog; meta.snaps = R.snapLog || []; meta.hints = R.hints || []; meta.live = R.live || []; meta.recs = R.recs || []; meta.music = S.music; if (R.guide?.plan) meta.plan = R.guide.plan;
+  meta.knees = R.kneeLog; meta.snaps = R.snapLog || []; meta.hints = R.hints || []; meta.live = R.live || []; meta.recs = R.recs || []; meta.music = S.music; meta.audio = window.__bag.audio ?? null; if (R.guide?.plan) meta.plan = R.guide.plan;
   meta.net = R.netAll; // כל מה שהרשת זיהתה: [ms, יד, סוג, ביטחון]
   meta.pauses = R.pauses || []; meta.recAt = segs.map((x) => x.from); // הפסקות: [מתי, כמה זמן, למה]. הזמנים בנתונים לא כוללים אותן
   meta.tilt = R.tilt ?? null; // בתחילת הסט, לפני שנוגעים בטלפון
@@ -1936,7 +1945,7 @@ document.querySelector('[data-key="stance"]').addEventListener("click", paintPla
 const note = noteCard($("noteBox"), { send: (n) => uploadFile(new File([JSON.stringify(n)], `note_${n.stamp}.json`, { type: "application/json" }), () => {}), micOpen: () => soundMode(true), micClose: () => soundMode() });
 // שמיעה לפני שמתחילים: לחיצה על סגנון מנגנת 12 שניות
 let prevT = 0;
-const wakeAudio = () => { soundMode(); actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); };
+const wakeAudio = () => { soundMode(); openAudio(); };
 function preview(kind) { clearTimeout(prevT); stopMusic(); if (!kind) return; wakeAudio(); soundMode(); playMusic(actx, kind, S.musicVol); prevT = setTimeout(stopMusic, 12000); }
 function paintMusic() {
   $("music").innerHTML = MUSIC.map(([k, t, d]) => `<button data-v="${k}" aria-pressed="${S.music === k}" class="${S.music === k ? "on" : ""}">${t}${d ? `<small>${d}</small>` : ""}</button>`).join(""); $("volBox").hidden = ["ext", "off"].includes(S.music); $("musTest").hidden = S.music !== "ext";
@@ -1969,7 +1978,7 @@ function paintMic(on) { for (const id of ["micRun", "micDone"]) { const el = $(i
 let micDenied = false; // סירבו למיקרופון: לא שואלים שוב בכל לחיצה (רק אחרי כיבוי והדלקה של פקודות קול)
 $("vcmd").addEventListener("change", () => { micDenied = false; });
 document.addEventListener("click", () => { if (listening() && !recog && !micDenied) startVoiceCmds(true); }, true);
-document.addEventListener("visibilitychange", () => { vl(document.hidden ? "hidden" : "visible"); if (document.hidden) interrupt("hidden"); });
+document.addEventListener("visibilitychange", () => { vl(document.hidden ? "hidden" : "visible"); if (document.hidden) { audioOld = true; interrupt("hidden"); } });
 let recog = null;
 function startVoiceCmds(tap = false) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
