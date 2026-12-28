@@ -1,6 +1,6 @@
 // המאמן (coach.js): בחירת קריאות, נעילה ורישום. node qa/coach_sim.mjs [קבצי coach_data...] = גם השוואה לסטים שמורים
 import fs from "fs";
-import { callPool, pickCall, align, judge, doubtOf, topDoubts, fixParts, behind, sig } from "../coach.js";
+import { callPool, pickCall, judge, doubtOf, topDoubts, fixParts, fixResult, behind } from "../coach.js"; import { GuideRun } from "../guide.js"; import { ARM } from "../counters.js"; import { LEG, isLeg } from "../knee.js";
 const mem = {}; globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v) };
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log("✗", t); } }, near = (a, b, e) => Math.abs(a - b) < e;
 const limbOf = (st) => (k) => { const lead = /^(jab|l)/.test(k), L = lead === (st !== "south"); return /knee|teep|low/.test(k) ? (L ? 27 : 28) : L ? 15 : 16; }, limb = limbOf("orth");
@@ -25,6 +25,14 @@ ok(judge(cur(["jab", "cross", "lhook", "cross", "lhook"], 2600), H(["jab", 2700]
 const D = [{ k: ["jab", "cross"], ok: true, soft: true, sub: [{ i: 0, got: "lhook" }], saw: [{ k: "lhook" }, { k: "cross" }], yaw: 50 }, { k: ["jab", "cross"], ok: true, soft: true, sub: [{ i: 0, got: "lhook" }], saw: [], yaw: 40 }, { k: ["jab"], ok: false, sub: [], saw: [] }, { k: ["jab", "cross", "rknee"], ok: false, sub: [], saw: [{ k: "jab" }, { k: "cross" }], yaw: 0 }].map((c) => doubtOf(c)).filter(Boolean);
 ok(D.length === 3, "מה נרשם " + D.length); const T = topDoubts(D); ok(T[0].n === 2 && T[0].yaw === 45 && T.length === 2, "איחוד"); const P = fixParts(T); ok(P[0].steps.filter((s) => s.combo).map((s) => s.combo.join()).join("|") === "lhook,cross|jab,cross" && P[1].legs && P[1].steps.filter((s) => s.combo).length === 1, "חלקי הסשן"); ok(topDoubts(D.map((d) => ({ ...d, truth: "saw" }))).length === 0, "תיקון שלו לא נכנס לסשן");
 ok(behind({ jab: 90, cross: 80, lhook: 40, rhook: 40, lupper: 12, rupper: 9 }).join() === "rupper,lupper" && !behind({ jab: 2, cross: 1, lhook: 0, rhook: 0, lupper: 0, rupper: 0 }).length && !behind({ jab: 30, cross: 28, lhook: 27, rhook: 26, lupper: 25, rupper: 25 }).length, "הכי פחות השבוע");
+// סשן שיפורים שלם לכל קומבינציה, בשלושה קצבים ובשתי השהיות של הזיהוי: כל 3 החזרות חייבות להיספר
+const W = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0 })); Object.assign(W, { 11: { x: 0.2, y: -0.5, z: 0 }, 12: { x: -0.2, y: -0.5, z: 0 }, 13: { x: 0.2, y: -0.25, z: -0.05 }, 14: { x: -0.2, y: -0.25, z: -0.05 }, 15: { x: 0.1, y: -0.5, z: -0.15 }, 16: { x: -0.1, y: -0.5, z: -0.15 }, 23: { x: 0.1, y: 0, z: 0 }, 24: { x: -0.1, y: 0, z: 0 } });
+const armOf = (k) => (isLeg(k) ? LEG : ARM)[/^(jab|l)/.test(k) ? "L" : "R"];
+for (const gap of [250, 350, 600]) for (const lag of [330, 500]) for (const ask of all) {
+  const run = new GuideRun(fixParts([{ ask, sub: ask.length > 1 && ask[0] === "jab" ? [{ i: 0, got: "lhook" }] : [], yaw: 0, g: "x", saw: [] }])[0], armOf, { say: () => 800, cue: () => 500, seen() {} }); run.begin(0); let q = [], next = 0;
+  for (let t = 0; t < 120000 && !run.done; t += 33) { const c = run.cur; if (c?.combo && t > next && !q.length && !c.g.length) { c.combo.forEach((k, i) => q.push({ k, t: t + 300 + i * gap, arm: armOf(k)[2] })); next = t + 2000 + c.combo.length * gap; } const now = q.filter((h) => h.t + lag <= t); q = q.filter((h) => h.t + lag > t); run.update(W, t, true, false, () => true, false, now); }
+  ok(run.done && fixResult(run).ok === 3, `סשן ${gap}/${lag} ${ask.join("+")}`);
+}
 // סטים שמורים: מה היה נספר היום. אירוע מגיע 0.35 שנ' אחרי המכה
 let was = 0, is = 0, lost = 0, n = 0;
 for (const p of process.argv.slice(2)) {
