@@ -25,7 +25,7 @@ const srv = http.createServer(async (q, r) => {
   const a = +/bytes (\d+)-/.exec(q.headers["content-range"])[1]; S.puts.push([u, a]); if (a === x.data.length) x.data = Buffer.concat([x.data, b]);
   x.data.length === x.size ? out(200, { id: "x" }) : out(308, null, { Range: `bytes=0-${x.data.length - 1}` });
 });
-await new Promise((ok) => srv.listen(0, "127.0.0.1", ok)); const URL_ = `http://127.0.0.1:${srv.address().port}/index.html`;
+await new Promise((ok) => srv.listen(0, "127.0.0.1", ok)); const URL_ = `http://127.0.0.1:${srv.address().port}/index.html?master=1`; /* מאסטר: בלי מסך ההרשמה, שמכסה את הבית ואת הכפתור */
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log(c ? "✅" : "❌", t); };
 const make = async ([mb, seed]) => { const u = new Uint32Array(mb * 262144); for (let i = 0, v = seed; i < u.length; i++) { v = (Math.imul(v, 1664525) + 1013904223) >>> 0; u[i] = v; }
   const v = new File([u], `t${seed}.mp4`, { type: "video/mp4" }), j = await (await import("./outbox.js")).dataFile(`t${seed}_data`, { raw: Array.from({ length: 20000 }, (_, i) => [i, "G", 0.123]) });
