@@ -1,0 +1,37 @@
+// המאמן (coach.js): בחירת קריאות, נעילה ורישום. node qa/coach_sim.mjs [קבצי coach_data...] = גם השוואה לסטים שמורים
+import fs from "fs";
+import { callPool, pickCall, align, judge, doubtOf, topDoubts, fixParts, behind, sig } from "../coach.js";
+const mem = {}; globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => (mem[k] = v) };
+let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log("✗", t); } }, near = (a, b, e) => Math.abs(a - b) < e;
+const limbOf = (st) => (k) => { const lead = /^(jab|l)/.test(k), L = lead === (st !== "south"); return /knee|teep|low/.test(k) ? (L ? 27 : 28) : L ? 15 : 16; }, limb = limbOf("orth");
+const H = (...a) => a.map(([k, t]) => ({ k, t, arm: limb(k) }));
+// בחירה
+const all = callPool({ max: 5, knees: true, teeps: true, low: true }); ok(all.every((k) => k.length <= 5) && callPool({ max: 2 }).every((k) => k.length < 3), "אורך"); ok(!callPool({ max: 5 }).flat().some((k) => /knee|teep|low/.test(k)), "רגליים כבויות");
+ok(callPool({ max: 5, low: true, ok: (k) => limb(k) === 15 }).every((k) => k.length === 1), "יד אחת");
+for (const k of all) { const i = k.findIndex((x) => /low/.test(x)); ok(i < 1 || limb(k[i]) % 2 !== limb(k[i - 1]) % 2, "לואו אחרי מכה מאותו צד " + k); }
+const draw = (pool, focus, n = 20000) => { let p = null; const o = []; for (let i = 0; i < n; i++) { p = pickCall(pool, p, focus); o.push(p); } return o; }, rate = (L, f) => L.filter(f).length / L.length, up = (k) => k.some((x) => /upper/.test(x));
+const base = draw(all, []), foc = draw(all, ["lupper", "rupper"]); ok(base.every((k, i) => !i || k !== base[i - 1]), "אותה קריאה פעמיים ברצף"); for (const n of [2, 3, 4, 5]) ok(rate(base, (k) => k.length === n) > 0.07, "אורך " + n);
+console.log("אפרקטים בקריאות: רגיל", rate(base, up).toFixed(2), "| עם דגש", rate(foc, up).toFixed(2), "| אורכים", [1, 2, 3, 4, 5].map((n) => rate(base, (k) => k.length === n).toFixed(2)).join(" ")); ok(rate(foc, up) > rate(base, up) + 0.1, "הדגש לא מורגש");
+// נעילה
+const cur = (k, said = 900) => ({ k, t: 0, said });
+ok(judge(cur(["jab", "cross"]), H(["jab", 1500], ["cross", 1900]), limb, 2250).ok === true, "מדויק מיד");
+let j = judge(cur(["jab", "cross"]), H(["lhook", 1500], ["cross", 1900]), limb, 2250); ok(j.ok === null, "לא מחכה למכה הנכונה"); j = judge(cur(["jab", "cross"]), H(["lhook", 1500], ["cross", 1900]), limb, 2700); ok(j.ok && j.soft && j.sub[0].i === 0 && j.sub[0].got === "lhook" && j.hits[0].k === "jab", "נעילה על סוג אחד");
+ok(judge(cur(["jab", "cross"]), H(["lhook", 1000], ["jab", 1700], ["cross", 2100]), limb, 2450).soft === undefined, "תנועה מקדימה ואז נכון: לא ספק");
+ok(!judge(cur(["jab", "cross"]), H(["lhook", 1500], ["rupper", 1900]), limb, 9000).ok, "שתי טעויות נספרו"); ok(!judge(cur(["jab", "cross"]), H(["cross", 1500], ["jab", 1900]), limb, 1900).soft, "סדר הפוך");
+ok(!judge(cur(["jab", "cross"]), H(["lhook", 1500]), limb, 9000).ok, "מכה אחת נספרה כשתיים"); ok(!judge(cur(["jab"]), H(["lhook", 1500]), limb, 9000).ok, "מכה בודדת לא ננעלת"); ok(!judge(cur(["jab", "cross"]), H(["lhook", 1000], ["cross", 3000]), limb, 9000).ok, "רווח גדול מדי");
+ok(judge(cur(["jab", "cross", "rlow"]), H(["jab", 1500], ["cross", 1800], ["cross", 2300], ["rlow", 2600]), limb, 3000).ok === true, "יד לאיזון לפני לואו");
+ok(judge(cur(["jab", "cross", "lhook", "cross", "lhook"], 2600), H(["jab", 2700]), limb, 6000).ok === false && judge(cur(["jab", "cross", "lhook", "cross", "lhook"], 2600), H(["jab", 2900], ["cross", 3300], ["lhook", 3700], ["cross", 4200]), limb, 4700).ok === null, "סבלנות בקומבינציה ארוכה");
+// רישום וסשן
+const D = [{ k: ["jab", "cross"], ok: true, soft: true, sub: [{ i: 0, got: "lhook" }], saw: [{ k: "lhook" }, { k: "cross" }], yaw: 50 }, { k: ["jab", "cross"], ok: true, soft: true, sub: [{ i: 0, got: "lhook" }], saw: [], yaw: 40 }, { k: ["jab"], ok: false, sub: [], saw: [] }, { k: ["jab", "cross", "rknee"], ok: false, sub: [], saw: [{ k: "jab" }, { k: "cross" }], yaw: 0 }].map((c) => doubtOf(c)).filter(Boolean);
+ok(D.length === 3, "מה נרשם " + D.length); const T = topDoubts(D); ok(T[0].n === 2 && T[0].yaw === 45 && T.length === 2, "איחוד"); const P = fixParts(T); ok(P[0].steps.filter((s) => s.combo).map((s) => s.combo.join()).join("|") === "lhook,cross|jab,cross" && P[1].legs && P[1].steps.filter((s) => s.combo).length === 1, "חלקי הסשן"); ok(topDoubts(D.map((d) => ({ ...d, truth: "saw" }))).length === 0, "תיקון שלו לא נכנס לסשן");
+ok(behind({ jab: 90, cross: 80, lhook: 40, rhook: 40, lupper: 12, rupper: 9 }).join() === "rupper,lupper" && !behind({ jab: 2, cross: 1, lhook: 0, rhook: 0, lupper: 0, rupper: 0 }).length && !behind({ jab: 30, cross: 28, lhook: 27, rhook: 26, lupper: 25, rupper: 25 }).length, "הכי פחות השבוע");
+// סטים שמורים: מה היה נספר היום. אירוע מגיע 0.35 שנ' אחרי המכה
+let was = 0, is = 0, lost = 0, n = 0;
+for (const p of process.argv.slice(2)) {
+  const m = JSON.parse(fs.readFileSync(p, "utf8")); if (!m.coach?.calls || !m.net) continue; const st = m.settings.stance, lb = limbOf(st), L = (id) => (id === 15) === (st !== "south") ? "l" : "r";
+  const ev = [...m.net.map(([t, id, kind]) => ({ t, arm: id, k: kind === "straight" ? (L(id) === "l" ? "jab" : "cross") : L(id) + kind })), ...(m.knees || []).filter((x) => /knee|teep|low/.test(x[2])).map(([t, s, kind]) => { const k = ((s === "L") === (st !== "south") ? "l" : "r") + kind; return { t, k, arm: lb(k) }; })];
+  if (!(m.knees || []).some((x) => /knee|teep/.test(x[2]))) for (const c of m.coach.calls) for (const h of c.hits || []) { const [k, t] = Array.isArray(h) ? h : [h.k, h.t]; if (/knee|teep/.test(k)) ev.push({ t, k, arm: lb(k) }); } // עד 4.9 הרגליים נשמרו בלי הסוג
+  m.coach.calls.forEach((c, i) => { if (c.ok === null) return; n++; was += !!c.ok; const end = m.coach.calls[i + 1]?.t ?? 1e12, q = { k: c.k, t: c.t, said: c.k.length > 1 ? 1600 : 700 }; let r = null; for (let t = c.t; t < c.t + 9000 && !r; t += 33) { const x = judge(q, ev.filter((e) => e.t + 350 <= t && e.t < end), lb, t); if (x.ok !== null) r = { ...x, at: t - c.t }; } is += !!r?.ok; if (c.ok && !r?.ok) { lost++; console.log("  אבדה", m.app, c.k.join("+"), r); } if (!c.ok || r?.soft) console.log("  ", m.app, c.k.join("+"), r?.ok ? "נספרת עכשיו" + (r.soft ? " (נעילה: " + r.sub.map((s) => c.k[s.i] + "→" + s.got) + ")" : "") : "עדיין לא", ((r?.at ?? 0) / 1000).toFixed(1) + " שנ'", "ראיתי:", (r?.saw || []).map((h) => h.k).join(" ")); });
+}
+if (n) console.log(`סטים שמורים: ${n} קריאות. נתפסו ${was}, עכשיו ${is}, אבדו ${lost}`); if (lost) bad++;
+console.log(bad ? `✗ ${bad} נכשלו` : "✓ המאמן תקין"); process.exit(bad ? 1 : 0);

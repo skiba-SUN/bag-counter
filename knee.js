@@ -63,16 +63,35 @@ export function legProb(nets, x) { // [אחר, ברך, טיפ]
   return A[0].map((_, k) => A.reduce((s, p) => s + p[k], 0) / A.length);
 }
 export const legKind = ([o, k, p], yaw, send) => (p > 0.3 && p > k && send > 0.7 && Math.abs(yaw) < 30 ? "teep" /* 7.6: מול המצלמה ורואים שכף הרגל נשלחה (הטעיות שם עד 0.42). 27.12 טיפ קדמי אמיתי נפסל */ : p > o && p > k ? (Math.abs(yaw) >= 30 && send < 0.9 && p < 0.9 ? null : "teep") : k > o ? "knee" : null); // מהצד רואים אם כף הרגל נשלחה: הטעיה והגנה ברגל לא נספרות כטיפ. מול המצלמה זה לא נמדד. בסאק הרגל נעצרת כפופה ולא נשלחת, אז ביטחון גבוה מספיק
+// לואו קיק (8.1): LegSwings מוצא את ההנפה, ושתי רשתות קטנות מחליטות יחד: אחת לפי התנועה לאורך זמן (legFeat) ואחת לפי מדידות פשוטות (swingFeat). אימון: qa/low_data.mjs ואז qa/low_train.py
+export const LOW = { d: 1.15, p: 0.5, tail: 355 }; // d: הנפה קטנה יותר היא צעד או רעידה של הזיהוי (לואו אמיתי 1.17 ומעלה, חוץ מ-2 מתוך 70)
+const bend = (w, [h, k, a]) => { const p = AX.map((c) => w[h][c] - w[k][c]), q = AX.map((c) => w[a][c] - w[k][c]); return (Math.acos(Math.max(-1, Math.min(1, p.reduce((s, v, i) => s + v * q[i], 0) / (Math.hypot(...p) * Math.hypot(...q) || 1)))) * 180) / Math.PI; };
+export function swingFeat(F, side, d, asp) { // F כמו ב-legFeat. כמה הרגל ישרה, גובה כף הרגל והברך, כמה רחוק נשלחה, הישענות הגו, וכמה זזו שתי כפות הרגליים בתמונה
+  const leg = LEG[side], ot = LEG[side === "L" ? "R" : "L"][2], [h, , a] = leg, M = F.filter((f) => Math.abs(f.t) < 350).map(({ w, lm }) => ({ ka: bend(w, leg), fl: footLow(w, leg), kl: kneeLow(w, leg), hz: Math.hypot(w[a].x - w[h].x, w[a].z - w[h].z) / (Math.hypot(...torso(w)) || 1), lean: leanBack(w), T: Math.hypot(((lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2) * asp, (lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2) || 1, ax: lm[a].x * asp, ay: lm[a].y, ox: lm[ot].x * asp, oy: lm[ot].y }));
+  if (M.length < 5) return null; const mx = (k) => Math.max(...M.map((m) => m[k])), mn = (k) => Math.min(...M.map((m) => m[k])), pk = M.reduce((p, m) => (m.hz - m.fl > p.hz - p.fl ? m : p)), T = M[M.length >> 1].T, go = (x, y) => Math.hypot(mx(x) - mn(x), mx(y) - mn(y)) / T;
+  return [pk.ka, mn("fl"), pk.fl, mn("kl"), mx("hz"), pk.hz, pk.lean, go("ox", "oy"), go("ax", "ay"), mx("T") / mn("T"), mn("ka"), d];
+}
+// בלואו קיק היד של אותו צד נזרקת לאיזון, ונספרת כישר או כהוק (27.12: ב-13 מתוך 21 קומבינציות, 0.2-0.53 שנ' לפני הבעיטה. קרוס אמיתי לפני לואו: 1.1 ומעלה). hits = [{ k, t, arm }], ימין = מספר זוגי גם ביד וגם ברגל
+export const noSwing = (hits) => hits.filter((h) => isLeg(h.k) || !hits.some((x) => /low/.test(x.k) && x.arm % 2 === h.arm % 2 && x.t > h.t && x.t - h.t < 600));
+export function lowProb(N, F, side, d, asp) { const f = F.length > 11 && legFeat(F, side, asp), m = f && swingFeat(F, side, d, asp); return m ? (legProb(N.t, f.x)[1] + legProb(N.p, m.map((v, i) => Math.min(Math.max(v, N.lo[i]), N.hi[i])))[1]) / 2 : 0; }
 export class Legs { // { t, side, kind: "knee" | "teep" | null, p } כ-0.35 שנ' אחרי השיא. null = הרמת רגל שהיא לא מכה
-  constructor(nets, asp = 9 / 16) { this.n = nets; this.asp = asp; this.find = new LegLifts(); this.F = []; this.q = []; }
+  constructor(nets, asp = 9 / 16, low = null) { this.n = nets; this.low = low; this.asp = asp; this.find = new LegLifts(); this.sw = new LegSwings(); this.F = []; this.q = []; this.lq = []; this.hit = this.lowAt = -1e9; }
   get w() { const [L, R] = this.find.w; return { L: L[1], R: R[1] }; }
-  reset() { this.find.reset(); this.F = []; this.q = []; }
+  reset() { this.find.reset(); this.sw.reset(); this.F = []; this.q = []; this.lq = []; }
+  get busy() { return !!(this.q.length || this.find.c || (this.low && (this.lq.length || this.sw.c || Object.values(this.sw.s).some((x) => x.cur?.d >= LOW.d)))); } // רגל באוויר או בבדיקה: עוד לא יודעים אם זו מכה
+  around(t) { return this.F.filter((f) => f.t > t - 1500).map((f) => ({ ...f, t: f.t - t })); }
+  lowKick(now) { // אותה תנועה נתפסת גם כהרמת רגל: קודם מחכים להחלטה אם זו ברך או טיפ
+    const e = this.lq[0]; if (!e || now - e.t < LOW.tail || this.find.c || this.q.some((c) => Math.abs(c.t - e.t) < 700)) return null; this.lq.shift();
+    if (Math.abs(e.t - this.hit) < 700) return null; const p = lowProb(this.low, this.around(e.t).filter((f) => f.t < LOW.tail - 10), e.side, e.d, this.asp); if (!(p > LOW.p)) return null;
+    this.hit = this.lowAt = e.t; return { t: e.t, side: e.side, kind: "low", p: [1 - p, p], d: e.d };
+  }
   update(w, lm, now) {
     if (this.F.length && now - this.F.at(-1).t > 500) this.reset(); this.F.push({ t: now, w, lm }); while (this.F[0].t < now - 2600) this.F.shift();
     const e = this.find.update(w, now, (i) => (lm[i].visibility ?? 1) >= 0.4); if (e) this.q.push(e);
-    if (!this.q.length || now - this.q[0].t < TAIL) return null;
-    const c = this.q.shift(), F = this.F.filter((f) => f.t > c.t - 1500).map((f) => ({ ...f, t: f.t - c.t })), look = (side) => { const f = F.length > 11 && legFeat(F, side, this.asp); if (!f) return null; const p = legProb(this.n, f.x); return { ...c, side, kind: legKind(p, f.yaw, f.send), p, send: f.send, yaw: f.yaw }; };
-    const a = look(c.side), b = look(c.side === "L" ? "R" : "L"); return (a && b && a.p[0] > 0.5 && b.kind && b.p[0] < 0.2 ? b : a) || { ...c, kind: null }; // 7.5: מהצד המאתר תופס לפעמים את הרגל השנייה. אם ברגל שלו אין מכה ובשנייה יש בבירור, זו השנייה
+    if (this.low) { const s = this.sw.update(w, lm, now); if (s && s.d >= LOW.d) this.lq.push(s); }
+    if (!this.q.length || now - this.q[0].t < TAIL) return this.low ? this.lowKick(now) : null;
+    const c = this.q.shift(), F = this.around(c.t), look = (side) => { const f = F.length > 11 && legFeat(F, side, this.asp); if (!f) return null; const p = legProb(this.n, f.x); return { ...c, side, kind: legKind(p, f.yaw, f.send), p, send: f.send, yaw: f.yaw }; };
+    const a = look(c.side), b = look(c.side === "L" ? "R" : "L"); const r = (a && b && a.p[0] > 0.5 && b.kind && b.p[0] < 0.2 ? b : a) || { ...c, kind: null }; if (r.kind) { if (Math.abs(r.t - this.lowAt) < 700) return null; this.hit = r.t; } return r; // 7.5: מהצד המאתר תופס לפעמים את הרגל השנייה. אם ברגל שלו אין מכה ובשנייה יש בבירור, זו השנייה
   }
 }
 // לואו קיק, שלב ההקלטה (7.6): הברך כמעט לא עולה, אז מודדים כמה כף הרגל התרחקה מהמקום שלה בעמידה, באורכי גו. כל הנפה מצפצפת, והסוג והרגל = מה שביקשנו

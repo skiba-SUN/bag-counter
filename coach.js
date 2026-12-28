@@ -1,0 +1,71 @@
+// מאמן קורא מכות (6.2, עדן 28.12.2026): איזו קריאה באה עכשיו, נעילה על קומבינציה, והרישום של "ראיתי משהו אחר". בלי DOM, נבדק ב-qa/coach_sim.mjs
+// נעילה: בקומבינציה יודעים מה ביקשנו. אם היד והסדר נכונים ורק סוג של מכה אחת אחר, היא נספרת, ונרשם מה ראינו. 28.12: ב-4 מ-5 הקומבינציות שנפלו רק הג'ב הפותח נקרא "הוק"
+import { isLeg, noSwing } from "./knee.js";
+const J = "jab", C = "cross", LH = "lhook", RH = "rhook", LU = "lupper", RU = "rupper";
+const HANDS = [[J], [C], [LH], [RH], [LU], [RU], [J, C], [C, LH], [J, RU], [J, C, LH], [J, C, LU], [C, LH, C], [J, RU, LH], [J, C, LH, C], [J, C, LH, RU], [J, C, LU, C], [J, RU, LH, C], [J, C, LH, C, LH], [J, C, LU, C, LH], [J, C, LH, RU, LH]];
+const KNEES = [["rknee"], ["lknee"], [J, C, "rknee"], [J, C, LH, "rknee"], [C, LH, C, "lknee"], [J, C, LH, C, "lknee"]];
+const TEEPS = [["rteep"], ["lteep"], [J, C, "rteep"], [J, C, LH, "rteep"]];
+const LOWS = [["rlow"], ["llow"], [LH, "rlow"], [J, C, "llow"], [C, LH, "rlow"], [J, C, LH, "rlow"], [J, C, LH, C, "llow"]]; // הבעיטה תמיד מהצד השני של המכה שלפניה: היד של אותו צד נזרקת לאיזון, ולא נספרת (noSwing)
+export const callPool = ({ max = 3, knees, teeps, low, ok = () => true }) => [...HANDS, ...(knees ? KNEES : []), ...(teeps ? TEEPS : []), ...(low ? LOWS : [])].filter((k) => k.length <= max && k.every(ok));
+// חצי מהקריאות מכה אחת, וחצי קומבינציה בכל אורך שנבחר. focus = מכות שביקש להתמקד בהן: שליש מהקריאות מכילות אחת מהן
+export function pickCall(pool, prev, focus = [], rnd = Math.random) {
+  let L = pool.filter((k) => k !== prev); const any = (xs) => xs[Math.floor(rnd() * xs.length)], F = L.filter((k) => k.some((x) => focus.includes(x)));
+  if (F.length && rnd() < 1 / 3) L = F; else if (F.length < L.length) L = L.filter((k) => !F.includes(k) || rnd() < 0.5);
+  const one = L.filter((k) => k.length === 1), more = L.filter((k) => k.length > 1); if (!one.length || !more.length) return any(L);
+  if (rnd() < 0.5) return any(one); const n = any([...new Set(more.map((k) => k.length))]); return any(more.filter((k) => k.length === n));
+}
+// ההתאמה הטובה ביותר של מה שנראה למה שביקשנו: לפי הסדר, אותה יד או רגל, ועד bad מכות מסוג אחר. null = אין
+export function align(ask, hits, limb, bad = 1) {
+  const H = [...hits].sort((a, b) => a.t - b.t); let best = null;
+  const go = (j, from, seq, sub) => {
+    if (j === ask.length) { if (!best || sub.length < best.sub.length) best = { seq, sub }; return; }
+    for (let q = from; q < H.length; q++) {
+      const h = H[q]; if (seq.length && h.t - seq.at(-1).t > (isLeg(ask[j]) ? 2200 : 1300)) break;
+      if (h.k === ask[j]) go(j + 1, q + 1, [...seq, h], sub); else if (h.arm === limb(ask[j]) && sub.length < bad) go(j + 1, q + 1, [...seq, h], [...sub, { i: j, got: h.k }]);
+    }
+  };
+  go(0, 0, [], []); return best;
+}
+// מצב הקריאה עכשיו. מחזיר null (מחכים), או { ok, soft, hits, sub, saw }. said = כמה מ"ש ההקראה
+export function judge(cur, all, limb, now) {
+  const H = noSwing(all.filter((h) => h.t > cur.t + 100)), n = cur.k.length, need = [...cur.k], hits = []; // פחות מ-100 מ"ש אחרי הקריאה זו לא תגובה, אלא מכה שכבר הייתה באוויר
+  for (const h of H) { const i = need.indexOf(h.k); if (i >= 0) { need.splice(i, 1); hits.push({ ...h }); } }
+  if (!need.length) return { ok: true, hits };
+  const saw = H.map((h) => ({ k: h.k, t: h.t })), last = H.at(-1), quiet = last ? now - last.t : 0;
+  if (n > 1 && quiet > 700) { const a = align(cur.k, H, limb); if (a) return { ok: true, soft: true, sub: a.sub, saw, hits: a.seq.map((h, i) => ({ ...h, k: cur.k[i], ...(h.k !== cur.k[i] && { got: h.k }) })) }; } // 700: הזיהוי מגיע 0.35 שנ' אחרי המכה, ואולי המכה הנכונה עוד בדרך
+  const over = now - cur.t > cur.said + (n > 1 ? 4200 + 350 * n : 3500), gone = last && last.t > cur.t + cur.said && quiet > (cur.k.some(isLeg) ? 3000 : 2300); // כבר זרק ונגמר: לא משאירים אותו לחכות
+  if (over || gone) { const a = align(cur.k, H, limb, n); return { ok: false, hits, saw, sub: a?.sub || (n === 1 && last && H.find((h) => h.arm === limb(cur.k[0])) ? [{ i: 0, got: H.find((h) => h.arm === limb(cur.k[0])).k }] : []) }; }
+  return { ok: null, hits };
+}
+
+// ---------- הרישום: מה ביקשתי, מה ראיתי, מאיזו זווית, ומה באמת נזרק ----------
+const KEY = "bagv4_doubts";
+export const doubts = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
+const put = (L) => { try { localStorage.setItem(KEY, JSON.stringify(L.slice(-300))); } catch (e) { console.warn("doubts", e); } };
+export const sig = (d) => d.ask.join() + "/" + (d.sub || []).map((s) => s.i + s.got).join();
+export const angleOf = (yaw) => { const a = Math.abs(yaw); return a < 25 ? 0 : a < 62 ? 45 * Math.sign(yaw) : 75 * Math.sign(yaw); };
+export const angleName = (yaw) => ({ 0: "מלפנים", 45: "באלכסון", 75: "מהצד" })[Math.abs(angleOf(yaw))];
+export function doubtOf(c, at = Date.now()) { // קריאה שנגמרה בספק. מכה בודדת שלא נראה בה כלום: כנראה לא נזרקה, ולא נרשמת
+  if (c.ok && !c.soft) return null; if (!c.sub?.length && (c.k.length === 1 || (c.saw?.length || 0) < c.k.length - 1)) return null; // בקומבינציה: רק כשחסרה מכה אחת, אחרת כנראה הוא עצר באמצע
+  return { t: at, ask: c.k, sub: c.sub || [], saw: (c.saw || []).map((h) => h.k), yaw: c.yaw ?? 0, ok: !!c.ok };
+}
+export const addDoubts = (L) => L.length && put([...doubts(), ...L]);
+export const markDoubts = (g, x) => put(doubts().map((d) => (sig(d) === g && !d.fixed ? { ...d, ...x } : d)));
+export function topDoubts(L, n = 3) { // אותה טעות באותה קריאה = שורה אחת. הזווית: זו שחזרה הכי הרבה
+  const by = new Map(); for (const d of L) { if (d.fixed || d.truth === "saw") continue; const g = sig(d), x = by.get(g) || { ...d, g, n: 0, yaws: [] }; x.n++; x.yaws.push(angleOf(d.yaw)); by.set(g, x); }
+  return [...by.values()].map((x) => ({ ...x, yaw: x.yaws.reduce((b, y) => (x.yaws.filter((q) => q === y).length > x.yaws.filter((q) => q === b).length ? y : b)) })).sort((a, b) => b.n - a.n || !!b.sub.length - !!a.sub.length || b.t - a.t).slice(0, n);
+}
+// סשן שיפורים: לכל טעות, באותה זווית: 3 פעמים מה שחשבתי שראיתי, ואז 3 פעמים מה שביקשתי. ככה יש דוגמה נקייה לכל צד של ההבדל
+export const FACES = { 0: "g_f_front", 45: "g_f_left", "-45": "g_f_right", 75: "g_f_side", "-75": "g_f_right" };
+export function fixParts(L) {
+  return L.map((d, i) => {
+    const wrong = d.sub.length ? d.ask.map((k, j) => d.sub.find((s) => s.i === j)?.got || k) : null, yaw = d.yaw === -75 ? -45 : d.yaw, set = (ks, w) => [{ say: `cx:${w}:${ks.join()}` }, { combo: ks, n: 3, id: "cx:" + ks.join() }];
+    return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן שיפורים", intro: i ? "fx_next" : "fx_in", fix: d, legs: [...d.ask, ...(wrong || [])].some(isLeg), steps: [{ face: yaw, say: FACES[yaw] }, ...(wrong ? set(wrong, "fx_wrong") : []), ...set(d.ask, wrong ? "fx_right" : "fx_only")] };
+  });
+}
+export function fixResult(run) { // כמה פעמים זיהיתי נכון את מה שביקשתי הפעם
+  const c = run.log.findLast((x) => x.combo && x.combo.join() === run.p.fix.ask.join()); return { ask: run.p.fix.ask, ok: c ? c.reps.filter((r) => r.ok).length : 0, of: c?.reps.length || 0 };
+}
+export const FIX_TEXT = { fx_in: "סשן שיפורים. קודם תזרוק את מה שחשבתי שראיתי, ואחר כך את מה שביקשתי. ככה אלמד את ההבדל", fx_next: "עכשיו הקומבינציה הבאה", fx_wrong: "קודם מה שראיתי, שלוש פעמים", fx_right: "ועכשיו מה שביקשתי, שלוש פעמים", fx_only: "שלוש פעמים, בקצב שלך" };
+// המכות שנעשו הכי פחות השבוע: עד שתיים, ורק אם הן באמת מאחור
+export function behind(sums) { const L = Object.entries(sums).sort((a, b) => a[1] - b[1]), avg = L.reduce((n, x) => n + x[1], 0) / (L.length || 1); return avg < 10 ? [] : L.filter((x) => x[1] < 0.7 * avg).slice(0, 2).map((x) => x[0]); }

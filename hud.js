@@ -34,8 +34,8 @@ const set = (k, v, f) => { if (last[k] === v) return false; last[k] = v; f(v); r
 function fit(box, spans, gap = 0) { // המילה הכי גדולה שנכנסת, בלי לחתוך
   const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
   box.style.fontSize = "100px"; const cells = root.dataset.screen === "2" && spans.length > 1;
-  const cols = spans.length > 3 ? 2 : spans.length, w = cells ? Math.max(...spans.map((s) => s.firstChild.offsetWidth)) / ((1 / cols) * 0.9) : (spans.reduce((n, s) => n + s.offsetWidth, 0) * W) / (W - gap * (spans.length - 1)); // הרווח בין המילים לא קטן עם הפונט
-  box.style.fontSize = Math.floor(Math.min((W / w) * 100, H / (cells ? (cols < spans.length ? 2.4 : 1.9) : 1.02))) + "px";
+  const cols = spans.length > 3 ? 2 : spans.length, rows = Math.ceil(spans.length / cols), tall = spans.some((s) => s.querySelector("em")) ? 1.6 : 1, w = cells ? Math.max(...spans.map((s) => s.firstChild.offsetWidth)) / ((1 / cols) * 0.9) : (spans.reduce((n, s) => n + s.offsetWidth, 0) * W) / (W - gap * (spans.length - 1)); // הרווח בין המילים לא קטן עם הפונט
+  box.style.fontSize = Math.floor(Math.min((W / w) * 100, H / (cells ? Math.max(rows > 1 ? rows * 1.2 * tall : 1.9, rows * 1.05 * tall) : 1.02 * tall))) + "px";
 }
 const pulse = (c, ms) => { el.h.classList.remove(c); void el.h.offsetWidth; el.h.classList.add(c); clearTimeout(timers[c]); timers[c] = setTimeout(() => el.h.classList.remove(c), ms); };
 export function hit(info = "", now = 0) { pulse("hit", 420); hitAct(now); if (info) note(info); } // המהירות של המכה הקודמת נשארת על המסך גם כשבאה מכה חדשה
@@ -47,8 +47,8 @@ export function paintHud(s, now) {
   set("msg", s.msg || "", (v) => { const [a, b] = v.split("\n"); el.msg.textContent = b ? "" : v; if (b) for (const [t, x] of [["b", a], ["span", b]]) el.msg.appendChild(document.createElement(t)).textContent = x; }); // שתי שורות = מנוחה: השעון גדול, ומתחתיו השלב הבא
   el.h.classList.toggle("say", !!s.msg); el.h.classList.toggle("bad", !!s.msg && !!s.bad); el.h.classList.toggle("good", !!s.msg && s.bad === false);
   el.h.classList.toggle("multi", s.words.length > 1); el.h.classList.toggle("four", s.words.length > 3); el.h.classList.toggle("timed", !!s.timed);
-  const key = s.words.map((w) => w.t).join("|") + "/" + s.side;
-  const fresh = set("words", key, () => { el.words.innerHTML = s.words.map((w) => `<span><b>${w.t}</b></span>`).join(""); fit(el.words, [...el.words.children], 14); el.side.textContent = s.side || ""; });
+  const key = s.words.map((w) => w.t + (w.sd || "")).join("|") + "/" + s.side;
+  const fresh = set("words", key, () => { el.words.innerHTML = s.words.map((w) => `<span><b>${w.t}${w.sd ? `<em>${w.sd}</em>` : ""}</b></span>`).join(""); fit(el.words, [...el.words.children], 14); el.side.textContent = s.side || ""; });
   set("on", s.words.map((w) => +!!w.on).join(""), () => [...el.words.children].forEach((x, i) => x.classList.toggle("on", !!s.words[i].on))); if (fresh) last.on = null;
   set("n", s.n ?? "", (v) => (el.n.textContent = v)); set("of", s.of || "", (v) => (el.of.textContent = v));
   set("cd", s.cd ?? "", (v) => { el.cdT.textContent = v; el.cd.hidden = v === ""; });
