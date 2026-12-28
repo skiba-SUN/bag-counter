@@ -55,6 +55,8 @@
   .stats span{color:var(--mute);font-size:13px}
   #playback{width:100%;border-radius:12px;background:#000;margin-top:10px;max-height:50vh}
   .chinp{margin:10px 0 14px}.chinp p{margin:0 0 8px;font-size:15px;line-height:1.5}.chinp>div{display:flex;gap:8px}.chinp figure{margin:0;flex:1;text-align:center;font-size:13px;color:var(--mute)}.chinp img{width:100%;border-radius:10px;display:block;margin-bottom:4px}
+  .gd{font-size:16px;margin:18px 0 8px} .gi{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)} .gi .gt{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline} .gi b{font-size:18px} .gi small{font-size:15px;color:var(--mute)} .gi .gw{flex-basis:100%;font-size:15px;color:var(--mute)} .gi:not([data-where="drive"]) .gw{color:var(--acc);font-weight:700}
+  .gp{display:flex;align-items:center;justify-content:center;min-width:86px;min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--txt);font:inherit;font-size:17px;font-weight:600;text-decoration:none} .gp:active{opacity:.6} .gi video{width:100%;max-height:70vh;background:#000;border-radius:12px} .gs{font-size:19px;font-weight:700;margin:0 0 10px}
   .note{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.5}
   .err{color:var(--txt);font-size:15px;font-weight:600;margin-top:10px;line-height:1.5;border-inline-start:4px solid var(--red);padding-inline-start:10px}
   .ver{color:var(--mute);font-size:12px;text-align:center;margin-top:16px}
@@ -258,7 +260,7 @@
   <button class="ghost" id="homeSave" hidden>לשמור את מה שלא עלה</button>
   <div class="err" id="homeErr" hidden></div>
   <button class="go" id="start">התחל</button>
-    <nav><button id="toPick">האימונים</button><button id="statsBtn">הנתונים שלי</button><button id="toSet">הגדרות</button></nav>
+    <nav><button id="toPick">האימונים</button><button id="statsBtn">הנתונים שלי</button><button id="galBtn" hidden>הגלריה</button><button id="toSet">הגדרות</button></nav>
   </div>
   <div class="view" id="vPick" hidden>
     <h1>מה מתאמנים?</h1>
@@ -464,6 +466,7 @@
 <!-- עורך האימון (plan.js) -->
 <section id="plan" hidden></section>
 <section id="notes" hidden></section>
+<section id="gallery" hidden></section>
 
 <!-- סיכום -->
 <section id="stats" hidden>
@@ -539,6 +542,7 @@ import { Snap, playHit } from "./snap.js"; // הצליל של המכה
 import { bests, noteCard, notesPage } from "./extra.js"; // שיאים והערה אחרי סט
 import { Legs, LegSwings, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
+import { gallery } from "./gallery.js"; // כל האימונים, ואיפה כל אחד נמצא
 import * as BOX from "./outbox.js"; // קבצים שמחכים לעלות
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -1766,6 +1770,9 @@ function importHistory() {
 }
 $("statsBtn").onclick = () => { renderStats(); show("stats"); };
 $("statsBack").onclick = () => show("home");
+const gal = gallery($("gallery"), { BOX, api: upApi, token: () => user()?.token, strikeName: (k) => STRIKE_NAME[k], back: () => show("home"), changed: () => drain(), signIn: () => { setUser(null); show("join"); if (join($("join"), upApi, openGal, openGal)) openGal(); } });
+function openGal() { show("gallery"); return gal.open(); }
+$("galBtn").onclick = openGal;
 addEventListener("hashchange", importHistory);
 $("ver").textContent = `גרסת ${APP}, מנוע ${VER}`;
 // גרסה ורענון (עדן 26.12.2026: "כפתור של רענון שאני יודע שהוא באמת מתרענן"). השרת מרשה לדפדפן לשמור קבצים 10 דקות, ולכן מורידים מחדש את כולם ורק אז טוענים
@@ -1775,7 +1782,7 @@ const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
   const b = $("refresh"), U = [...UP.values()].filter((x) => !x.saved && (x.st === "run" || x.st === "bad")); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
   try {
-    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "outbox.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
+    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "outbox.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
     const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
     sessionStorage.setItem("bagv4_fresh", NUM); location.reload();
   } catch (e) { console.warn("refresh", e); b.disabled = false; verMsg("לא הצלחתי לרענן. לבדוק שיש אינטרנט וללחוץ שוב."); }
@@ -2001,7 +2008,7 @@ function playParts(vs, i = 0) { // סט שהייתה בו שיחה = כמה קט
   partUrl = vs[i] ? URL.createObjectURL(vs[i]) : null; if (!partUrl) return pb.removeAttribute("src");
   pb.src = partUrl; pb.onended = i + 1 < vs.length ? () => { playParts(vs, i + 1); pb.play().catch(() => {}); } : null;
 }
-function show(id) { const was = !$(id).hidden; for (const s of ["join", "home", "run", "done", "stats", "plan", "notes"]) $(s).hidden = s !== id; $("vid").classList.toggle("live", id === "run"); if (id !== "run") { $("sp").hidden = true; /* 5.5 השאירה את הרקע של הלוח פתוח, והוא כיסה את הסיכום ואת הבית */ $("vid").removeAttribute("style"); for (const c of [cv, fl, bk, rc]) if (c.width > 1) c.width = c.height = 1; } /* 6.0: הקנבסים הגדולים של האימון משתחררים כשיוצאים ממנו */ if (id === "home") for (const v of ["vMain", "vPick", "vSet"]) $(v).hidden = v !== "vMain"; if (!was) gate(id === "home" ? $("vMain") : id === "run" ? null : $(id)); wakeFx(); }
+function show(id) { const was = !$(id).hidden; for (const s of ["join", "home", "run", "done", "stats", "plan", "notes", "gallery"]) $(s).hidden = s !== id; $("vid").classList.toggle("live", id === "run"); if (id !== "run") { $("sp").hidden = true; /* 5.5 השאירה את הרקע של הלוח פתוח, והוא כיסה את הסיכום ואת הבית */ $("vid").removeAttribute("style"); for (const c of [cv, fl, bk, rc]) if (c.width > 1) c.width = c.height = 1; } /* 6.0: הקנבסים הגדולים של האימון משתחררים כשיוצאים ממנו */ if (id === "home") for (const v of ["vMain", "vPick", "vSet"]) $(v).hidden = v !== "vMain"; if (!was) gate(id === "home" ? $("vMain") : id === "run" ? null : $(id)); wakeFx(); }
 
 chooser($("screens"), () => S.screen, (v) => { S.screen = v; save(); });
 // שלוש תצוגות בתוך הבית: הדמות והכפתור, האימונים, ההגדרות
@@ -2046,7 +2053,7 @@ $("same").onclick = () => { const m = lastMode; again(); start(m); };
 $("skip").onclick = () => { if (R?.restUntil) { R.restSaid = true; R.restUntil = clk(); } };
 document.querySelectorAll(".tile").forEach((b) => (b.classList.toggle("on", b.dataset.test === (MASTER ? S.guideTest : ASK)), b.onclick = () => { S.guideTest = b.dataset.test; save(); start("guide"); })); // לחיצה אחת ומתחילים
 if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של הזיהוי, ובחירת המראה
-  $("modeGuide").hidden = $("proSet").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
+  $("modeGuide").hidden = $("proSet").hidden = $("galBtn").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
   $("lookSeg").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === look); b.setAttribute("aria-pressed", b.dataset.v === look); b.onclick = () => { localStorage.setItem("baglook", b.dataset.v); location.reload(); }; });
 }
 $("stop").onclick = $("stop2").onclick = stop;

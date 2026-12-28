@@ -30,6 +30,14 @@ const kid = post({ ...A, age: 14, email: "kid@c.com" }); assert(kid.ok && kid.mi
 assert(post({ action: "parent", token: kid.token, mime: "text/html", b64: "x".repeat(3000) }).error); assert(post({ action: "parent", token: kid.token, mime: "image/jpeg", b64: "" }).error); assert(post({ action: "parent", token: "0".repeat(64), mime: "image/jpeg", b64: "x".repeat(3000) }).error);
 assert(post({ action: "parent", token: kid.token, mime: "image/jpeg", b64: "x".repeat(3000) }).parentOk); assert(post({ ...up, token: kid.token, app: "v4" }).uri);
 const pf = Object.values(files).find((f) => /kid|דנה.*jpg/.test(f.name)); assert.equal(files[pf.parent].name, "אישורי הורים"); assert.notEqual(pf.parent, kid.folder.split("/").pop());
+{ // הגלריה: כל אחד רק התיקייה שלו, הבעלים גם הראשית, ובלי מפתח כלום
+  const real = ctx.UrlFetchApp.fetch; let q = "", page = 0; ctx.UrlFetchApp.fetch = (u, o) => { if (!/drive\/v3\/files\?pageSize/.test(u)) return real(u, o); q = decodeURIComponent(u.split("&q=")[1].split("&pageToken")[0]); const second = /pageToken=n2/.test(u); page++;
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify(second ? { files: [{ id: "v2", name: "coach_12-28_103002.mp4", size: "20", createdTime: "2026-12-28T04:00:00Z" }] } : { nextPageToken: "n2", files: [{ id: "v1", name: "jab_12-28_103001.mp4", size: "10", createdTime: "2026-12-28T03:00:00Z" }, { id: "n", name: "note_1.json", size: "5", createdTime: "2026-12-28T03:00:00Z" }] }) }; };
+  assert(post({ action: "gallery" }).error); assert(post({ action: "gallery", token: "0".repeat(64) }).error); assert.equal(page, 0);
+  const g = post({ action: "gallery", token: a.token }); assert.deepEqual(JSON.parse(JSON.stringify(g.files)), [["v1", "jab_12-28_103001.mp4", 10, Date.parse("2026-12-28T03:00:00Z")], ["v2", "coach_12-28_103002.mp4", 20, Date.parse("2026-12-28T04:00:00Z")]]);
+  const own = a.folder.split("/").pop(); assert(q.includes(`'${own}'`) && !q.includes("1i28At7V3dPqpBn") && !q.includes(kid.folder.split("/").pop()));
+  const o = post({ ...A, email: "gal@x.com" }); props.OWNERS = o.uid; post({ action: "gallery", token: o.token }); assert(q.includes("1i28At7V3dPqpBn") && !q.includes(`'${own}'`)); ctx.UrlFetchApp.fetch = real;
+}
 { // מסך ההערות: רק לבעלים, ורק קבצים של נרשמים
   const nt = (tok, note, audio) => { post({ ...up, token: tok, app: "v4" }); const dir = files.last.parents[0], id = "f" + ++n; files[id] = { id, name: `note_${n}.json`, parent: dir, text: JSON.stringify({ note, set: "סט", audio }) }; return id; };
   const n1 = nt(a.token, "ראשונה"), n2 = nt(b.token, "שנייה", { type: "audio/mp4", b64: "QUJD" });

@@ -16,6 +16,7 @@ function doPost(e) {
     if (m.action === 'forget') return out_(forget_(m));
     if (m.action === 'parent') return out_(parent_(m));
     if (m.action === 'me') return out_(me_(m));
+    if (m.action === 'gallery') return out_(gallery_(m));
     if (m.action === 'notes') return out_(notes_(m));
     if (m.action === 'noteAudio') return out_(noteAudio_(m));
     return out_({ error: 'פעולה לא מוכרת' });
@@ -163,6 +164,21 @@ function noteAudio_(m) {
   if (!/^note_.*\.json$/.test(f.getName()) || !D.users.some((u) => { try { const d = dataDir_(u); return d && d.getId() === dir; } catch (e) { return false; } })) throw new Error('לא נמצא'); // רק הערות של נרשמים, לא קובץ אחר בדרייב
   const j = JSON.parse(f.getBlob().getDataAsString('UTF-8')); if (!j.audio) throw new Error('אין הקלטה');
   return { ok: true, type: String(j.audio.type || 'audio/mp4'), b64: String(j.audio.b64) };
+}
+
+// ---------- הגלריה (עדן 28.12.2026): רק שמות, גדלים ומזהים. הצפייה עצמה בדרייב, עם ההרשאות של הדרייב ----------
+// כל אחד רואה את התיקייה שלו. OWNERS רואים גם את התיקייה הראשית, שאליה המאסטר מעלה. אף אחד לא רואה כאן תיקייה של מישהו אחר
+function gallery_(m) {
+  const u = userBy_(regLoad_(), m.token), data = dataDir_(u), dirs = [u.folder].concat(data ? [data.getId()] : [], owner_(u) ? [FOLDER_ID] : []), files = [];
+  const q = '(' + dirs.map((d) => "'" + d + "' in parents").join(' or ') + ") and trashed = false and (mimeType contains 'video/' or mimeType = 'application/json')";
+  let page = '';
+  for (let i = 0; i < 10; i++) { // עד 10,000 קבצים
+    const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?pageSize=1000&orderBy=createdTime%20desc&fields=nextPageToken,files(id,name,size,createdTime)&q=' + encodeURIComponent(q) + (page ? '&pageToken=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('הדרייב לא ענה (' + r.getResponseCode() + ')');
+    const j = JSON.parse(r.getContentText()); j.files.forEach((f) => { if (!/^(labels|note)_/.test(f.name)) files.push([f.id, f.name, +f.size || 0, Date.parse(f.createdTime)]); });
+    page = j.nextPageToken; if (!page) break;
+  }
+  return { ok: true, files: files };
 }
 
 function register_(m) {

@@ -13,7 +13,7 @@ async function tx(mode, fn, again = true) {
   try { t = db.transaction(["meta", "blob"], mode); } catch (e) { dbP = null; if (again) return tx(mode, fn, false); throw e; } // אחרי שיחה ספארי סוגר את החיבור לאחסון: פותחים מחדש
   return new Promise((ok, no) => { const r = fn(t.objectStore("meta"), t.objectStore("blob")); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error || new Error("outbox")); });
 }
-export const keep = (id, file) => tx("readwrite", (m, b) => { m.put({ id, name: file.name, type: file.type, at: Date.now(), uri: null }); b.put(file, id); });
+export const keep = (id, file) => tx("readwrite", (m, b) => { m.put({ id, name: file.name, type: file.type, size: file.size, at: Date.now(), uri: null }); b.put(file, id); });
 export const setUri = (id, uri) => tx("readwrite", (m) => { const q = m.get(id); q.onsuccess = () => { if (q.result) m.put({ ...q.result, uri }); }; });
 export const uriOf = async (id) => (await tx("readonly", (m) => m.get(id)))?.uri;
 export const drop = (id) => tx("readwrite", (m, b) => { m.delete(id); b.delete(id); });
