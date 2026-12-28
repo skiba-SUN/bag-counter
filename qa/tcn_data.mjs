@@ -9,7 +9,7 @@ const T = JSON.parse(fs.readFileSync(new URL("./truth.json", import.meta.url), "
 export const PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 7, 8];
 const sets = [];
 for (const set of [...new Set([...fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)), ...Object.keys(T._combo), ...Object.keys(T._coach).filter((k) => k !== "_about")])].sort()) {
-  const t = T[set], g = /^(guided|plan)/.test(set), co = /^coach/.test(set), lab = T._coach[set]; if (!t && !g && !co) continue; const kn = /knee|teep|legs|low_|_low/.test(set) && g; if (/flow_exam/.test(set)) continue; /* מבחן בלבד (7.7) */ if (/(knee|teep|low)_combo|flow_(pace|def|walk)/.test(set) && !T._combo?.[set]) continue; /* האגרופים שם אמיתיים: רק אחרי סימון ידני */ // בסט ברכיים משיכת הידיים היא לא אגרוף, חוץ ממה שסומן ב-_combo
+  const t = T[set], g = /^(guided|plan)/.test(set), co = /^coach/.test(set), lab = T._coach[set]; if (!t && !g && !co) continue; const kn = /knee|teep|legs|low_|_low/.test(set) && g; if (/flow_exam|free_data_12-(27_205405|28)/.test(set)) continue; /* מבחן בלבד (7.7, 28.12) */ if (/(knee|teep|low)_combo|flow_(pace|def|walk)|down_/.test(set) && !T._combo?.[set]) continue; /* האגרופים שם אמיתיים: רק אחרי סימון ידני */ // בסט ברכיים משיכת הידיים היא לא אגרוף, חוץ ממה שסומן ב-_combo
   const m = JSON.parse(fs.readFileSync(findSet(dir, set), "utf8")); if (!m.raw) continue;
   const orth = m.settings.stance === "orth", side = (lead) => (orth === lead ? "L" : "R"), W = [], ignore = (t?.ignore || []).map(([a, b]) => [a * 1000, b * 1000]);
   const fr = loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"); if (fr.length < 50) continue;
