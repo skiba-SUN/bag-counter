@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <title>סופר מכות, סקיבה ארטס</title>
 <link rel="icon" href="img/mark.png"><link rel="apple-touch-icon" href="img/icon.png">
-<script>/* שני מראות, קוד אחד (עדן 27.12): הבודקים מקבלים את הפשוט. המעוצב נפתח רק עם design=1 בקישור */document.documentElement.dataset.look = /[?&]design=1/.test(location.search) ? "design" : "simple";</script>
+<script>/* שני מראות, קוד אחד (עדן 27.12): הבודקים מקבלים את הפשוט. המעוצב נפתח רק עם design=1 בקישור */document.documentElement.dataset.look = /[?&]design=1/.test(location.search) || (/\/v3\/|[?&]master=1/.test(location.pathname + location.search) && localStorage.getItem("baglook") === "design") ? "design" : "simple";</script>
 <style>
   @font-face{font-family:Assistant;src:url(img/assistant.woff) format("woff");font-weight:200 800;font-display:swap}
   :root{--bg:#000;--card:#111315;--line:#34383c;--txt:#ECE8E0;--mute:#aaa69f;--acc:#4AAAE1;--red:#E0342B;--ok:#4AAAE1;--warn:#E0342B}
@@ -44,7 +44,8 @@
   .mic{font-size:14px;color:var(--mute);text-align:center;margin:8px 0}
   .mic.on{color:var(--acc);font-weight:700}
   #micRun{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin:0;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:14px}
-  #upStatus{font-size:16px;font-weight:600;text-align:center;margin:12px 0;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+  .tiles{display:grid;gap:8px} .tile{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;text-align:right;min-height:64px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#000;color:var(--txt)} .tile b{font-size:17px} .tile small{grid-column:1;color:var(--mute);font-size:14px} .tile i{grid-column:2;grid-row:1/3;color:var(--mute);font-style:normal;font-size:14px} .tile.on{border-color:var(--acc);background:rgba(74,170,225,.16)} .tile:active{transform:scale(.97)}
+  .up{white-space:pre-line;font-size:16px;font-weight:600;text-align:center;margin:12px 0;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
   #pauseBox{z-index:5;position:absolute;inset:0;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
   #pauseBox h2{font-size:34px;margin:0}#pauseBox p{margin:0;font-size:18px;color:var(--txt);line-height:1.5}#pauseBox .go{max-width:380px;min-height:84px;font-size:25px}#pauseBox .ghost{max-width:380px}
   #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -134,7 +135,7 @@
   .terms{font-size:15px;line-height:1.6} .terms h3{font-size:16px;margin:14px 0 4px} .terms p{margin:0} .terms ul{margin:4px 0;padding-inline-start:20px} .terms.open{margin-bottom:16px}
   .verbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px} .verbar b{font-size:22px;font-weight:800;margin-inline-end:auto} .verbar button{min-height:46px;min-width:112px;border-radius:10px;border:2px solid var(--acc);background:#000;color:var(--txt);font-size:17px;font-weight:700;padding:4px 14px} .verbar button.new{background:var(--acc);color:#04121c} .verbar button:active{transform:scale(.97)} .verbar button:disabled{opacity:.6} .verbar span{flex-basis:100%;color:var(--mute);font-size:15px} .verbar span:empty{display:none}
   /* אימון משלי, מוזיקה, הערה */
-  .modes{margin-bottom:12px} .modes button{min-height:64px;font-size:18px} .modes small,.mus small{font-size:13px!important} .seg.mus button{flex:1 1 30%}
+  .modes{margin-bottom:12px} .modes button{min-height:64px;font-size:18px} .modes:has(#modeGuide:not([hidden])) button{flex:1 1 40%} .modes small,.mus small{font-size:13px!important} .seg.mus button{flex:1 1 30%}
   .pl{display:flex;gap:8px;margin-top:8px} .pl button{border-radius:12px;border:2px solid var(--line);background:#000;color:var(--txt);min-height:60px;padding:10px 12px} .pl .pick{flex:1;min-width:0;text-align:start} .pl .pick b{display:block;font-size:18px} .pl .pick small{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:3px} .pl .ed{flex:none;width:72px;font-size:15px} .pl.on .pick{border-color:var(--acc);background:rgba(74,170,225,.16)} .pl button:active{transform:scale(.98)} #planList .new{margin-top:0;border:2px solid var(--acc);font-weight:700;font-size:18px;min-height:56px} #planList .note{margin-top:14px}
   #plan{max-width:560px;margin:0 auto} #plan h1{margin-bottom:12px} #plan .steps{list-style:none;counter-reset:s;margin:14px 0;padding:0} #plan .steps li{counter-increment:s;padding:12px 0;border-top:1px solid var(--line)} #plan .steps li>div{display:grid;grid-template-columns:30px 1fr} #plan .steps li>div:before{content:counter(s);color:var(--acc);font-weight:800;font-size:22px;line-height:1.1;grid-row:span 2} #plan .steps b{font-size:19px} #plan .steps small{color:var(--mute);font-size:14px} #plan .steps span{display:flex;gap:6px;margin-top:8px} #plan .steps span button{flex:1;min-height:44px;padding:0 2px;border-radius:8px;border:1px solid var(--line);background:#000;color:var(--txt);font-size:14px} #plan button:disabled{opacity:.35} #plan .steps .on{background:rgba(74,170,225,.12)}
   #plan .combo{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;margin-bottom:8px;color:var(--mute);line-height:1.4} #plan .combo b{color:var(--acc);font-size:22px;font-weight:800} #plan .combo button{flex:none;background:none;border:0;color:var(--txt);text-decoration:underline;font-size:14px;min-height:44px} #plan .ks button{flex:1 1 30%} #plan .add .q:not(:first-child){margin-top:16px} #plan .put{border:2px solid var(--acc);font-weight:700;margin-top:16px} #plan .dl{display:block;margin:14px auto 0;color:var(--txt)} #plan .sv{margin-top:14px} #plan .rs button{min-width:64px}
@@ -250,6 +251,8 @@
   <div id="parent"></div>
     <div id="stage"><canvas id="floor" aria-hidden="true"></canvas><img id="fig" alt=""><button class="arr" id="figPrev" aria-label="הדמות הקודמת"></button><button class="arr" id="figNext" aria-label="הדמות הבאה"></button></div>
     <p id="figName" role="status"></p>
+  <div class="up" id="homeUp" role="status" hidden></div>
+  <button class="ghost" id="homeSave" hidden>לשמור את מה שלא עלה</button>
   <div class="err" id="homeErr" hidden></div>
   <button class="go" id="start">התחל</button>
     <nav><button id="toPick">האימונים</button><button id="statsBtn">הנתונים שלי</button><button id="toSet">הגדרות</button></nav>
@@ -268,6 +271,7 @@
     <button data-v="plan">אימון משלי<small>אני בונה</small></button>
     <button data-v="coach">מאמן<small>קורא לי מכות</small></button>
     <button data-v="single">מכה אחת<small>סט רגיל</small></button>
+    <button data-v="guide" id="modeGuide" hidden>תחנות<small>תרגול ולימוד</small></button>
   </div>
   <div class="card" data-mode="plan"><div id="planList"></div></div>
   <div class="card" data-mode="single">
@@ -315,25 +319,35 @@
 
   <p class="note" id="learnInfo" hidden></p>
   <div class="card coach" id="guideCard" style="margin-top:14px" hidden>
-    <div class="q">סט מודרך (לשיפור הזיהוי)</div>
-    <p class="note" style="margin:0 0 8px">אני אומר בקול כל מכה, מחכה לראות אותה וממשיך לבד. בין חלקים יש מנוחה, ומרימים גארד כדי להמשיך. בסוף הכל עולה לדרייב. אימון צל, כל הגוף בפריים.</p>
-    <div class="seg" data-key="guideTest" style="flex-wrap:wrap;margin-bottom:8px">
-      <button data-v="angles">זוויות<small>אני אומר לאן להסתובב</small></button>
-      <button data-v="none">בלי מכות<small>שלא אספור סתם</small></button>
-      <button data-v="fast">רצף מהיר<small>5 מכות ברצף</small></button>
-      <button data-v="punches">מכה-מכה<small>הסט הרגיל</small></button>
-      <button data-v="go">צא!<small>תזמון: זורקים רק על "צא"</small></button>
-      <button data-v="combo">קומבינציות<small>שתי הידיים, 5 מכל זווית</small></button>
-      <button data-v="free">קומבינציה חופשית<small>אתה ממציא, אני אומר מה זיהיתי</small></button>
-      <button data-v="knee">ברכיים<small>חדש: מלמדים אותי לזהות</small></button>
-      <button data-v="chin">סנטר<small>ללמד אותי מה גבוה</small></button>
+    <div class="q">תרגול מודרך</div>
+    <div class="tiles">
+      <button class="tile" data-test="combo"><b>קומבינציות</b><small>ג'ב-קרוס, הוק, אפרקט. 5 מכל זווית</small><i>5 דק׳</i></button>
+      <button class="tile" data-test="go"><b>צא!</b><small>תזמון: זורקים רק על ״צא״</small><i>4 דק׳</i></button>
+      <button class="tile" data-test="punches"><b>מכה-מכה</b><small>12 חזרות מכל מכה</small><i>6 דק׳</i></button>
+      <button class="tile" data-test="angles"><b>זוויות</b><small>כל מכה פעמיים מכל זווית</small><i>5 דק׳</i></button>
+      <button class="tile" data-test="fast"><b>רצף מהיר</b><small>5 מכות ברצף</small><i>2 דק׳</i></button>
     </div>
+    <p class="note" style="margin:10px 0 6px">ב"צא!", ב"זוויות" וב"מכה-מכה" עובדים עם:</p>
     <div class="seg" data-key="guideHand">
       <button data-v="ימין">רק ימין</button>
       <button data-v="שמאל">רק שמאל</button>
       <button data-v="both">שתי הידיים</button>
     </div>
-    <button class="ghost" id="guideBtn" style="margin-top:10px;border-color:var(--acc);font-weight:700">התחל סט מודרך</button>
+    <div class="q" style="margin-top:18px">ללמד את האפליקציה</div>
+    <p class="note" style="margin:0 0 8px">באוויר, כל הגוף בפריים. לחיצה מתחילה מיד, ובסוף הכול עולה לדרייב.</p>
+    <div class="tiles">
+      <button class="tile" data-test="free"><b>קומבינציה חופשית</b><small>אתה ממציא, אני אומר מה זיהיתי</small><i>כמה שבא לך</i></button>
+      <button class="tile" data-test="down"><b>ידיים למטה</b><small>חדש, באוויר: מכות שיוצאות מהמותן</small><i>6 דק׳</i></button>
+      <button class="tile" data-test="flow"><b>זרימה</b><small>תנועה, שלושה קצבים, והגנה בין מכות</small><i>9 דק׳</i></button>
+      <button class="tile" data-test="low"><b>לואו קיק</b><small>באוויר: ללמד אותי לזהות</small><i>8 דק׳</i></button>
+      <button class="tile" data-test="legs"><b>ברך או טיפ</b><small>לבדוק אם אני מבדיל</small><i>4 דק׳</i></button>
+      <button class="tile" data-test="teep"><b>טיפ</b><small>תאילנדי, קומבינציה, ומה שדומה לו</small><i>7 דק׳</i></button>
+      <button class="tile" data-test="jteep"><b>טיפ יפני</b><small>ואז מתחלפים, לראות אם אני מבדיל</small><i>6 דק׳</i></button>
+      <button class="tile" data-test="kneemix"><b>ברך עם אגרופים</b><small>מכות לפני הברך ומיד אחריה</small><i>5 דק׳</i></button>
+      <button class="tile" data-test="knee"><b>ברכיים</b><small>לחזק: סט נוסף</small><i>6 דק׳</i></button>
+      <button class="tile" data-test="none"><b>בלי מכות</b><small>סנטר, הגנות ותזוזה. שלא אספור סתם</small><i>4 דק׳</i></button>
+      <button class="tile" data-test="chin"><b>סנטר</b><small>ללמד אותי מה גבוה</small><i>2 דק׳</i></button>
+    </div>
   </div>
     <button class="go stick" id="pickOk">זה האימון</button>
   </div>
@@ -383,7 +397,9 @@
       <button data-v="voice">מספרים בקול</button>
       <button data-v="beep">בלי מספרים</button>
     </div>
-    <div hidden><div class="q" style="margin-top:12px">קול ההנחיות</div>
+    <div id="proSet" hidden><div class="q" style="margin-top:12px">מראה האפליקציה</div>
+    <div class="seg" id="lookSeg"><button data-v="simple">פשוט</button><button data-v="design">מעוצב<small>דמויות ואפקטים</small></button></div>
+    <div class="q" style="margin-top:12px">קול ההנחיות</div>
     <div class="seg" data-key="voiceSrc">
       <button data-v="eden">הקול שלי<small>עדן</small></button>
       <button data-v="pc">קול מחשב</button>
@@ -471,7 +487,7 @@
   </div></div>
   <video id="playback" controls playsinline hidden></video>
   <button class="ghost" id="save" hidden style="border-color:var(--acc);font-weight:700">לשתף או לשמור את הסרטון הנקי</button>
-  <div id="upStatus" role="status" hidden></div>
+  <div class="up" id="upStatus" role="status" hidden></div>
   <div id="bestBox" class="card" hidden></div>
   <div id="coachSum" class="card" hidden></div>
   <div id="doneFb" class="note" style="font-size:16px;line-height:1.7" hidden></div>
@@ -487,7 +503,9 @@
 <canvas id="rc"></canvas>
 
 <script type="module">
-const VER = 8.0, APP = "בודקים 6.1", LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+// מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
+const MASTER = /\/v3\//.test(location.pathname) || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]master=1/.test(location.search));
+const VER = 8.1, APP = MASTER ? "מאסטר 9.0" : "בודקים 6.1", LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -511,8 +529,9 @@ import { stepText, planParts, planTotal, planHits, sayStep, findPlan, planUI, Pl
 import { MUSIC, playMusic, stopMusic, duck } from "./music.js";
 import { Snap, playHit } from "./snap.js"; // הצליל של המכה
 import { bests, noteCard, notesPage } from "./extra.js"; // שיאים והערה אחרי סט
-import { Legs, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; // ברכיים וטיפים (עדן 26.12)
+import { Legs, LegSwings, LEG, isKnee, isLeg } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
+import * as BOX from "./outbox.js"; // קבצים שמחכים לעלות
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODELS = {
@@ -535,11 +554,11 @@ const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[
 
 const $ = (id) => document.getElementById(id);
 const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "pc", chin: true, upload: true, chain: true, pace: "mid", coachHand: "both", guideHand: "both", guideTest: "angles", screen: "2", mode: "plan", plan: "r1", knees: true, teeps: false, music: "ext", musicVol: "mid", hitSnd: "boom", floor: "on", fig: "" }; // coachHand: יד אחת כשהשנייה בגבס או מול שק
-const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem("bagv4") || "null")); // מפתח משלה: v3 באותה כתובת וחולקת את הזיכרון
+const SKEY = MASTER ? "bagmaster" : "bagv4", S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(SKEY) || (MASTER && localStorage.getItem("bagcounter2")) || "null")); // מפתח משלה: v3 באותה כתובת וחולקת את הזיכרון
 if (!["1", "2"].includes(S.screen)) S.screen = "2"; // ההבזק ירד (4.9)
-const save = () => localStorage.setItem("bagv4", JSON.stringify(S));
+const save = () => localStorage.setItem(SKEY, JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
-if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs"].includes(ASK)) { S.guideTest = ASK; save(); $("guideCard").hidden = false; }
+if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down"].includes(ASK)) { S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
 
 // ---------- מסך הבית ----------
 document.querySelectorAll(".seg").forEach((seg) => {
@@ -552,7 +571,7 @@ const paintTgt = () => ($("tgt").textContent = S.target);
 $("minus").onclick = () => { S.target = Math.max(5, S.target - 5); save(); paintTgt(); };
 $("plus").onclick = () => { S.target = Math.min(200, S.target + 5); save(); paintTgt(); };
 paintTgt();
-for (const k of ["rec", "mic", "auto", "vcmd", "chin", "upload", "chain"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); }; }
+for (const k of ["rec", "mic", "auto", "vcmd", "chin", "upload", "chain"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); if (k === "upload") drain(); }; }
 
 // ---------- פרופיל לימוד (דוגמאות של המכה, לכל עמידה ומכה) ----------
 const profKey = (k = S.strike) => `bagprofile:${S.stance}:${k}`;
@@ -758,7 +777,7 @@ function startRecording() {
   const cands = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   recMime = cands.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   try {
-    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 1_000_000 } : {});
+    rec = new MediaRecorder(cs, recMime ? { mimeType: recMime, videoBitsPerSecond: 600_000 } : {});
     const parts = (rec.parts = []); rec.from = Math.round(clk() - R.tC); // from: איפה ההקלטה מתחילה בזמן של הנתונים
     rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
     rec.start(1000);
@@ -971,7 +990,7 @@ function step(res, now) {
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
     if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world && inGuard(lm, b.torso) && Math.min(vis(lm, 15), vis(lm, 16)) > 0.4) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
     else { R.guardSince = 0; if (now - R.lastNag > 7000 && (handLow(lm, b.torso, cv.height) || (now - R.lastNag > 15000 && [15, 16].some((i) => vis(lm, i) > 0.6 && !guardArm(lm, i, b.torso))))) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
-    if (world && !(R.guide && !R.guide.plan && ["angles", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "none", "chin"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
+    if (world && !(R.guide && !R.guide.plan && ["angles", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "none", "chin"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
       if (S.rec && !rec) startRecording();
@@ -1263,7 +1282,7 @@ async function closeSet() {
   if (R.guide) meta.guide = { idx: R.guide.i + 1, of: R.guide.parts.length, ...R.guide.run.meta(R.tC), speed: R.speed, react: R.goReact, chinAt: R.guide.chinAt, knees: R.guide.kneeLog?.splice(0) }; // מה נאמר ומתי: ספירת אמת
   if (R.coach) meta.coach = coachMeta(); // כל קריאה עם הזמן שלה: ספירת אמת לבדיקת הזיהוי
   window.__bag.lastMeta = meta;
-  files.push(new File([JSON.stringify(meta)], `${setName}_data_${st}.json`, { type: "application/json" }));
+  files.push(await BOX.dataFile(`${setName}_data_${st}`, meta));
   segs.forEach(({ blob }, i) => files.push(new File([blob], `${setName}_${st}${i ? "_p" + (i + 1) : ""}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type })));
   if (R.guide) { if (R.t0) callsHistory(R.guide.run.log.flatMap((c) => c.combo ? c.reps.flatMap((x) => x.hits.filter((h) => h.k && !isLeg(h.k)).map((h) => h.k)) : isLeg(c.k) ? [] : c.burst ? c.hits.map(() => c.k) : c.ok && c.k ? [c.k] : []), sec); }
   else if (R.coach) { if (R.t0) coachHistory(sec); }
@@ -1528,7 +1547,7 @@ function freeVoice(e) { // בתרגול החופשי: צדקת / טעית / עו
   for (let k = 0; k < 2; k++) { const x = freeWord(W, run.wants); if (!x || !freePick(x[0], "voice")) break; if (!k) beep(990, 120); W = x[1]; }
 }
 function gRun(part, prev) {
-  if (part.free) return Object.assign(new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) { R.flash = clk(); hudHit("", clk()); } beep(ok === true ? 1200 : ok === "undo" ? 440 : 660, ok === true ? 70 : 150); } }), { knees: new Legs(LEGNET, cv.width / cv.height) });
+  if (part.free) return Object.assign(new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) { R.flash = clk(); hudHit("", clk()); } beep(ok === true ? 1200 : ok === "undo" ? 440 : 660, ok === true ? 70 : 150); } }), { knees: new Legs(LEGNET, cv.width / cv.height, LOWNET) });
   const lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
   if (part.plan) return planRun(part, (k) => (isLeg(k) ? LEG : ARM)[STRIKES[k] === "lead" ? lead : rear]);
   const run = new GuideRun(part, (k) => (isLeg(k) ? LEG : ARM)[STRIKES[k] === "lead" ? lead : rear], { say: gSay, cue: gCue, seen: (ok) => { if (ok === null) return beep(660, 150); if (ok) { R.count++; R.flash = clk(); hudHit("", clk()); } ok ? hitSnd() : beep(300, 120); } });
@@ -1716,7 +1735,7 @@ const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
   const b = $("refresh"); b.disabled = true; verMsg("בודק…");
   try {
-    const v = await liveVer(), files = ["index.html", "fx.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
+    const v = await liveVer(), files = ["index.html", "fx.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "outbox.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
     const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
     sessionStorage.setItem("bagv4_fresh", NUM); location.reload();
   } catch (e) { console.warn("refresh", e); b.disabled = false; verMsg("לא הצלחתי לרענן. לבדוק שיש אינטרנט וללחוץ שוב."); }
@@ -1730,17 +1749,44 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) newe
 let upQ = Promise.resolve(), dataQ = Promise.resolve();
 const UP = new Map(); // כל הקבצים של האימון: { sent, st: run/ok/bad }. אחוז אחד לכולם, ו"הכל עלה" רק כשבאמת הכל עלה
 function paintUp() {
-  const F = [...UP], run = F.filter(([, x]) => x.st === "run"), bad = F.filter(([, x]) => x.st === "bad"), el = $("upStatus"), sum = (f) => F.reduce((n, x) => n + f(x), 0); el.hidden = !F.length;
+  const F = [...UP], run = F.filter(([, x]) => x.st === "run"), bad = F.filter(([, x]) => x.st === "bad"), sum = (f) => F.reduce((n, x) => n + f(x), 0), lost = bad.filter(([, x]) => !x.saved), safe = !lost.length && run.every(([, x]) => x.saved), no = bad.find(([, x]) => x.refused);
   const pct = Math.min(99, Math.floor((100 * sum(([f, x]) => (x.st === "run" ? x.sent * f.size : f.size))) / (sum(([f]) => f.size) || 1)));
-  el.textContent = run.length ? `מעלה לדרייב… ${pct}%${run.length > 1 ? ` · נשארו ${run.length} קבצים` : ""}${bad.length ? `, ${bad.length} לא עלו` : ""} (לא לסגור את המסך)`
-    : bad.length ? `${bad.length} קבצים לא עלו (${bad[0][1].err}). אפשר לשמור אותם בכפתור למטה` : "✓ הכל עלה לדרייב. אפשר לסגור";
+  const text = run.length ? `מעלה לדרייב… ${pct}%${run.length > 1 ? ` · נשארו ${run.length} קבצים` : ""}${lost.length ? ` · ${lost.length} לא עלו` : ""}\n${safe ? "✓ שמור בטלפון. אפשר לסגור, וזה ימשיך כשתפתח שוב את האפליקציה" : "לא לסגור את המסך"}`
+    : !S.upload && bad.length && !lost.length ? `${bad.length} קבצים שמורים בטלפון. ההעלאה לדרייב כבויה בהגדרות`
+    : lost.length ? `${lost.length} קבצים לא עלו (${lost[0][1].err}). אפשר לשמור אותם בכפתור`
+    : no ? `${bad.length} קבצים שמורים בטלפון, אבל הדרייב לא קיבל אותם (${no[1].err}). אנסה שוב`
+    : bad.length ? `✓ ${bad.length} קבצים שמורים בטלפון. הם יעלו לבד כשיהיה אינטרנט והאפליקציה פתוחה` : "✓ הכל עלה לדרייב. אפשר לסגור";
+  for (const id of ["upStatus", "homeUp"]) { $(id).hidden = !F.length; if ($(id).textContent !== text) $(id).textContent = text; }
+  $("homeSave").hidden = !lost.length || !!run.length; $("homeSave").onclick = () => shareOrDownload(...lost.map(([f]) => f));
 }
-function upload(files, quiet = false) { // מחזיר את הקבצים שלא עלו
-  if (S.upload) { for (const f of files) UP.set(f, { sent: 0, st: "run" }); } paintUp(); // מופיע מהרגע הראשון, גם ב-0% (עדן 25.12): 30 שניות בלי סימן נראו כאילו לא עולה כלום
-  if (!quiet) return (upQ = upQ.then(() => autoUpload(files))).then((ok) => (ok ? [] : files));
-  const one = (f) => () => autoUpload([f], true).then((ok) => (ok ? [] : [f]));
-  return Promise.all(files.map((f) => (/json/.test(f.type) ? (dataQ = dataQ.then(one(f))) : (upQ = upQ.then(one(f)))))).then((r) => r.flat());
+const enqueue = (f, x, awake) => { // הנתונים והסרטונים בשני תורים. מחזיר true אם עלה
+  const job = () => sendOne(f, x, awake); return /json/.test(f.type) ? (dataQ = dataQ.then(job)) : (upQ = upQ.then(job));
+};
+function upload(files, quiet = false) { // מחזיר את הקבצים שלא עלו וגם לא נשמרו בטלפון
+  if (!S.upload) return Promise.resolve(files);
+  navigator.storage?.persist?.().catch(() => {}); // מבקש מהדפדפן לא לפנות את הקבצים כשהמקום בטלפון נגמר
+  const X = files.map((f) => { const x = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, sent: 0, st: "run" }; UP.set(f, x); x.keep = BOX.keep(x.id, f).then(() => { x.saved = true; paintUp(); }, (e) => console.warn("outbox", e)); return x; }); paintUp(); // מופיע מהרגע הראשון, גם ב-0% (עדן 25.12): 30 שניות בלי סימן נראו כאילו לא עולה כלום
+  return Promise.all(files.map((f, i) => enqueue(f, X[i], true))).then((ok) => {
+    if (!quiet && ok.every(Boolean)) { $("saveLog").hidden = true; speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false); } // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
+    return files.filter((_, i) => !ok[i] && (!X[i].saved || X[i].refused));
+  });
 }
+// ממשיך את מה שנשאר בטלפון: בפתיחה, כשחוזרים לאפליקציה, כשהאינטרנט חוזר, ואחרי כישלון (30 שנ', ואז כל פעם פי 2 עד 10 דק')
+let draining = false, retryMs = 30000, retryT = 0;
+async function drain() {
+  clearTimeout(retryT); retryT = 0; if (!S.upload || draining) return; draining = true;
+  try {
+    const box = await within(BOX.waiting(), 15000), ids = new Set(box.map((m) => m.id));
+    for (const x of UP.values()) if (x.st === "bad" && x.saved && !ids.has(x.id)) x.st = "ok"; // עלה בינתיים מלשונית אחרת
+    for (const m of box) {
+      const old = [...UP].find(([, x]) => x.id === m.id); if (old && old[1].st !== "bad") continue;
+      const f = old?.[0] || await BOX.fileOf(m); if (!f) { await BOX.drop(m.id); continue; }
+      const x = Object.assign(old?.[1] || { id: m.id, uri: m.uri, sent: 0, saved: true }, { st: "run" }); UP.set(f, x); enqueue(f, x, false);
+    }
+  } catch (e) { console.warn("outbox", e); }
+  draining = false; if (UP.size) paintUp();
+}
+addEventListener("online", drain); document.addEventListener("visibilitychange", () => { if (!document.hidden) drain(); });
 
 // ---------- אימון בהמשכים (עדן 21.12.2026): בסוף כל סט שואלים אם להמשיך ולאן, בקול או בהרמת יד ----------
 // אחרי מכה: המכות שנשארו באותה יד. אחרי שלוש המכות של היד: להחליף יד, לחזור על מכה, או לסיים
@@ -1854,20 +1900,23 @@ function turnHint(world) {
 // ---------- העלאה אוטומטית לדרייב, לתיקייה "קלוד/מאמן מכות" (עדן 21.12.2026, לשלב הבדיקות) ----------
 // השרת: server/Code.gs (Apps Script, Web app). הקובץ נשלח בחלקים ישירות לדרייב, ואם הדפדפן חוסם, דרך השרת.
 const UP_URL = "https://script.google.com/macros/s/AKfycbydxccwV5kUuw2zaRubOLpCqc86nd5IhhxNV_DzdK21zimDM3MCMsoiXA-gWI9mZl-S/exec";
-const CH = 8 * 1024 * 1024, CH_PX = 3 * 1024 * 1024;
+const CH = 2 * 1024 * 1024, /* חלק קטן: סגירה באמצע מאבדת עד 2MB */ CH_PX = 3 * 1024 * 1024;
 async function upApi(body) {
-  const r = await fetch(UP_URL, { method: "POST", body: JSON.stringify(body) }); // text/plain: בלי בקשת הרשאה מקדימה
-  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+  const r = await fetch(UP_URL, { method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout?.(180000) }); // text/plain: בלי בקשת הרשאה מקדימה
+  const j = await r.json(); if (j.error) throw Object.assign(new Error(j.error), { refused: true }); return j;
 }
 function xhrPut(uri, blob, range, onSent) {
   return new Promise((ok, no) => { const x = new XMLHttpRequest(); x.open("PUT", uri); x.setRequestHeader("Content-Range", range);
-    if (onSent) x.upload.onprogress = (e) => onSent(e.loaded);
+    let t; const alive = () => { clearTimeout(t); t = setTimeout(() => x.abort(), 60000); }; alive(); // דקה בלי תזוזה = החיבור מת (מעבר מ-Wi-Fi לסלולר), ומנסים שוב
+    x.upload.onprogress = (e) => { alive(); onSent(e.loaded); }; x.onloadend = () => clearTimeout(t); x.onabort = () => no(new Error("stalled"));
     x.onload = () => ok({ status: x.status, text: x.responseText, range: x.getResponseHeader("Range") }); x.onerror = () => no(new Error("network")); x.send(blob); });
 }
 const b64of = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
-async function uploadFile(file, onProg) {
-  const total = file.size, { uri } = await upApi({ action: "start", name: file.name, mime: file.type, size: total, origin: location.origin, app: "v4", token: user()?.token });
-  let off = 0, direct = true, fails = 0;
+async function uploadFile(file, x, onProg) {
+  const total = file.size; let uri = x.uri || (x.saved && (await BOX.uriOf(x.id).catch(() => null))), off = 0, direct = true, fails = 0; const status = () => upApi({ action: "status", uri, total });
+  if (uri) try { const s = await status(); if (s.done) return s.id; off = s.next; onProg(off / total); } // ממשיכים מאיפה שנעצר. גם מונע קובץ כפול אם רק האישור אבד
+  catch (e) { if (!/\(4(04|10)\)/.test(e.message)) throw e; uri = null; } // הכתובת של הדרייב פגה (שבוע): מתחילים מחדש
+  if (!uri) { ({ uri } = await upApi({ action: "start", name: file.name, mime: file.type, size: total, origin: location.origin, ...(MASTER ? {} : { app: "v4", token: user()?.token }) })); x.uri = uri; if (x.saved) await BOX.setUri(x.id, uri).catch(() => {}); }
   while (off < total) {
     if (direct) {
       const end = Math.min(off + CH, total);
@@ -1879,7 +1928,7 @@ async function uploadFile(file, onProg) {
       } catch (e) { // ניתוק או חסימה: שואלים איפה עצרנו. פעמיים ברצף = ממשיכים דרך השרת
         if (++fails >= 2) direct = false;
         await new Promise((ok) => setTimeout(ok, 2500)); // ייתכן שהקובץ הגיע ורק התשובה אבדה. בלי ההמתנה הוא נשלח שוב ונשמר פעמיים (25.12)
-        const s = await upApi({ action: "status", uri, total }); if (s.done) return s.id; off = s.next;
+        const s = await status(); if (s.done) return s.id; off = s.next;
       }
     } else {
       const end = Math.min(off + CH_PX, total);
@@ -1888,21 +1937,18 @@ async function uploadFile(file, onProg) {
       off = r.next ?? end; onProg(off / total);
     }
   }
-  const s = await upApi({ action: "status", uri, total }); // נגמרו הבייטים ואין מזהה: לא מכריזים "עלה" בלי אישור מהדרייב
+  const s = await status(); // נגמרו הבייטים ואין מזהה: לא מכריזים "עלה" בלי אישור מהדרייב
   if (s.done) return s.id;
   throw new Error("הקובץ לא עלה במלואו");
 }
-async function autoUpload(files, quiet = false) {
-  if (!S.upload || !files.length) return;
-  let lock = null, ok = true; try { lock = await navigator.wakeLock?.request("screen"); } catch {} // מסך כבוי באמצע = ההעלאה נעצרת
-  for (const f of files) {
-    const x = UP.get(f) || {};
-    try { await uploadFile(f, (p) => { x.sent = p; paintUp(); }); x.st = "ok"; } catch (e) { x.st = "bad"; x.err = e.message || e; ok = false; }
-    paintUp();
-  }
-  if (ok && !quiet) { $("saveLog").hidden = true; speak("uploaded", T("הסרטון עלה לדרייב", "uploaded to drive"), false); } // באמצע אימון: לא נוגעים בכפתורים של מסך הסיום
+async function sendOne(f, x, awake) {
+  await within(x.keep, 15000).catch(() => {}); // קודם בטוח בטלפון, אחר כך ברשת. אחסון תקוע לא עוצר את ההעלאה
+  let lock = null; if (awake) try { lock = await navigator.wakeLock?.request("screen"); } catch {} // מסך כבוי באמצע = ההעלאה נעצרת
+  try { await uploadFile(f, x, (p) => { x.sent = p; paintUp(); }); x.st = "ok"; UP.delete(f); UP.set({ size: f.size }, x); /* הסרטון עצמו יוצא מהזיכרון, נשאר רק הגודל בשביל האחוז */ retryMs = 30000; Promise.resolve(x.keep).then(() => x.saved && BOX.drop(x.id)).catch(() => {}); }
+  catch (e) { x.st = "bad"; x.err = e.message || e; x.refused = !!e.refused; if (x.saved && !retryT) { retryT = setTimeout(drain, retryMs); retryMs = Math.min(retryMs * 2, 600000); } }
+  paintUp();
   try { await lock?.release(); } catch {}
-  return ok;
+  return x.st === "ok";
 }
 function stamp() { const d = new Date(), p2 = (n) => String(n).padStart(2, "0"); return `${d.getMonth() + 1}-${d.getDate()}_${d.getHours()}${p2(d.getMinutes())}${p2(d.getSeconds())}`; } // עם שניות: בהמשכים יש כמה סטים בדקה
 async function shareOrDownload(...files) { // לחיצה אחת = חלון שיתוף אחד, לכן כל הקבצים ביחד
@@ -1929,20 +1975,20 @@ const turnFig = (d) => { const L = figs(); S.fig = L[(figAt() + d + L.length) % 
 { let x0 = null; $("stage").addEventListener("pointerdown", (e) => (x0 = e.clientX)); addEventListener("pointerup", (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 45) turnFig(e.clientX > x0 ? -1 : 1); x0 = null; }); }
 const loadMe = async () => { if (LITE) return; try { const m = await store("me"); if (m && !meFig) { meFig = { id: "me", n: "אני", yaw: m.yaw, foot: m.foot, src: URL.createObjectURL(m.blob) }; if (!S.fig) S.fig = "me"; paintFig(false); } } catch (e) { console.warn("me", e); } };
 if (LITE) { $("doneChin").after($("cardMake"), $("cardBox")); $("doneSum").after($("same"), $("again")); } else initFx({ idle: () => !$("run").hidden, audio: () => { if (S.music === "ext" || opening) return null; wakeAudio(); return actx; } }); if (!LITE) { useFloor(drawFloor); initStage({}); setMain($("start")); }
-const enter = () => { const u = user(); $("hello").textContent = u?.first ? `${u.first}, מתחילים?` : "סופר מכות"; parentCard($("parent"), () => { $("start").disabled = needsParent(); }); account($("account")); show("home"); paintFig(false); loadMe(); if (ASK === S.guideTest) (view("vPick"), $("guideCard").scrollIntoView({ block: "center" })); importHistory(); note.flush(); whoAmI(); newerVer(); };
+const enter = () => { const u = user(); $("hello").textContent = u?.first ? `${u.first}, מתחילים?` : "סופר מכות"; parentCard($("parent"), () => { $("start").disabled = needsParent(); }); if (!MASTER) account($("account")); show("home"); paintFig(false); loadMe(); if (ASK === S.guideTest && !MASTER /* במאסטר: כפתור ההתחלה בבית כבר מכוון לתחנה */) (view("vPick"), $("guideCard").scrollIntoView({ block: "center" })); importHistory(); note.flush(); whoAmI(); newerVer(); };
 
 const paintOwner = () => ($("notesBtn").hidden = !user()?.owner);
 $("notesBtn").onclick = () => { preview(null); show("notes"); scrollTo(0, 0); notesPage($("notes"), upApi, user()?.token, () => show("home")); };
 let asked = false;
 async function whoAmI() { paintOwner(); if (asked || !user()?.token) return; asked = true; try { const r = await upApi({ action: "me", token: user().token }); if (r.ok) { setUser({ ...user(), owner: !!r.owner, shared: r.shared, parentOk: r.parentOk }); paintOwner(); } } catch (e) { console.warn("me", e); } } // פעם אחת בכל פתיחה
 for (const [id, key] of [["kneeSeg", "knees"], ["teepSeg", "teeps"]]) { const paint = () => { document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", !!b.dataset.v === !!S[key])); teepNote(); }; $(id).onclick = (e) => { const b = e.target.closest("button"); if (b) { S[key] = !!b.dataset.v; save(); paint(); } }; paint(); }
-const MODES = { plan: "plan", coach: true, single: false };
-function paintStart() { opening = false; $("start").textContent = S.mode === "plan" ? `להתחיל: ${findPlan(S.plan).name}` : S.mode === "coach" ? "להתחיל עם המאמן" : `להתחיל: ${S.target} ${PLURAL(S.strike)}`; }
+const MODES = { plan: "plan", coach: true, single: false, guide: "guide" };
+function paintStart() { opening = false; $("start").textContent = S.mode === "plan" ? `להתחיל: ${findPlan(S.plan).name}` : S.mode === "guide" ? `להתחיל: ${document.querySelector(`.tile[data-test="${S.guideTest}"] b`)?.textContent || "תחנה"}` : S.mode === "coach" ? "להתחיל עם המאמן" : `להתחיל: ${S.target} ${PLURAL(S.strike)}`; }
 function paintMode() { document.querySelectorAll("#home [data-mode]").forEach((x) => (x.hidden = !x.dataset.mode.split(" ").includes(S.mode))); paintStart(); }
 $("home").addEventListener("click", () => { if (!opening) paintMode(); });
 const paintPlans = planUI({ list: $("planList"), page: $("plan"), name: (k) => STRIKE_NAME[k], get: () => S.plan, set: (id) => { S.plan = id; save(); }, open: () => { preview(null); show("plan"); scrollTo(0, 0); }, close: () => { show("home"); for (const v of ["vMain", "vPick", "vSet"]) $(v).hidden = v !== "vPick"; paintMode(); $("planList").scrollIntoView({ block: "start" }); } });
 document.querySelector('[data-key="stance"]').addEventListener("click", paintPlans);
-const note = noteCard($("noteBox"), { send: (n) => uploadFile(new File([JSON.stringify(n)], `note_${n.stamp}.json`, { type: "application/json" }), () => {}), micOpen: () => soundMode(true), micClose: () => soundMode() });
+const note = noteCard($("noteBox"), { send: (n) => uploadFile(new File([JSON.stringify(n)], `note_${n.stamp}.json`, { type: "application/json" }), {}, () => {}), micOpen: () => soundMode(true), micClose: () => soundMode() });
 // שמיעה לפני שמתחילים: לחיצה על סגנון מנגנת 12 שניות
 let prevT = 0;
 const wakeAudio = () => { soundMode(); openAudio(); };
@@ -1958,7 +2004,11 @@ paintMode();
 $("start").onclick = () => start(MODES[S.mode]);
 $("same").onclick = () => { const m = lastMode; again(); start(m); };
 $("skip").onclick = () => { if (R?.restUntil) { R.restSaid = true; R.restUntil = clk(); } };
-$("guideBtn").onclick = () => start("guide");
+document.querySelectorAll(".tile").forEach((b) => (b.classList.toggle("on", b.dataset.test === (MASTER ? S.guideTest : ASK)), b.onclick = () => { S.guideTest = b.dataset.test; save(); start("guide"); })); // לחיצה אחת ומתחילים
+if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של הזיהוי, ובחירת המראה
+  $("modeGuide").hidden = $("proSet").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
+  $("lookSeg").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === look); b.setAttribute("aria-pressed", b.dataset.v === look); b.onclick = () => { localStorage.setItem("baglook", b.dataset.v); location.reload(); }; });
+}
 $("stop").onclick = $("stop2").onclick = stop;
 $("pause").onclick = () => pause(); $("resume").onclick = resume;
 function again() { note.leave(); playParts([]); dropCutter(); CARD = null; $("saveLog").hidden = false; paintLearn(); show("home"); }
@@ -2017,8 +2067,9 @@ function startVoiceCmds(tap = false) {
   try { r.start(); } catch (e) { vl("startFail", e.message); stopVoiceCmds(); }
 }
 function stopVoiceCmds() { const r = recog; recog = null; micPrime = false; if (r) { r.onend = r.onresult = null; try { r.abort(); } catch {} } soundMode(); paintMic(false); }
-if (join($("join"), upApi, enter)) enter(); else show("join");
-window.__bag = { missHint, music: () => S.music, get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); curEnd = 0; stopSpeech(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
+drain();
+if (MASTER || join($("join"), upApi, enter)) enter(); else show("join");
+window.__bag = { upload, drain, UP, missHint, music: () => S.music, get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); curEnd = 0; stopSpeech(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
 </script>
 </body>
 </html>

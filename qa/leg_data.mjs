@@ -6,9 +6,11 @@ const L={};for(const f in T._knee){if(f[0]=="_")continue;(L[f]??=[]).push(...T._
 for(const f in T._teep){if(f[0]=="_")continue;const v=T._teep[f];L[f]=[...(L[f]||[]),...(v.teeps||[]).map(([t,s])=>[t,s,"teep"])]}
 // teep_like: 3 ברכיים ראשונות בכל זווית לפי הקריאות
 {const f="guided4_teep_like_data_12-26_191701.json",d=JSON.parse(fs.readFileSync(G+f)),br=d.guide.calls.filter(c=>c.burst);L[f]=T._teep[f].like.map(([t,s])=>{const b=br.find(c=>t*1000>c.t-700&&t*1000<(c.end??c.t+12000)+300);return[t,s,b?"knee":"other"]})}
+for(const f in T._low)if(f[0]!="_")L[f]??=[]; // 8.1: לואו קיק הוא "אחר" בשביל הרשת הזו
+const TEST=/^(coach|plan)|free_data_12-27_2/; // יש בהם ברכיים וטיפים אמיתיים בלי סימון, והם רק למבחן: לא נכנסים לאימון (8.1)
 const out=[];let miss={};
 const med=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]};
-for(const f of fs.readdirSync(G).filter(f=>/_data_.*json$/.test(f)&&!/\(\d\)/.test(f))){let F;const d=JSON.parse(fs.readFileSync(G+f));if(!d.raw)continue;F=rawFrames(d.raw,L[f]?"OEGLCF":"OE");if(F.length<50)continue;
+for(const f of fs.readdirSync(G).filter(f=>/_data_.*json$/.test(f)&&!/\(\d\)/.test(f)&&!TEST.test(f))){let F;const d=JSON.parse(fs.readFileSync(G+f));if(!d.raw)continue;F=rawFrames(d.raw,L[f]?"OEGLCF":"OE");if(F.length<50)continue;
  const ev=[];const C=new K.LegLifts();for(const x of F){const e=C.update(x.w,x.t,i=>vis(x.lm,i)>=0.4);if(e)ev.push(e)}
  const lab=L[f];const used=new Set();
  for(const e of ev){let y="other",s="?";if(lab){const m=lab.map((l,i)=>[Math.abs(l[0]*1000-e.t),i]).sort((a,b)=>a[0]-b[0])[0];if(m&&m[0]<600){if(used.has(m[1]))y="dup";else{used.add(m[1]);y=lab[m[1]][2];s=lab[m[1]][1]}}else if(/knee_combo|free/.test(f))y="other"}

@@ -82,12 +82,33 @@ const jteeps = () => [teepMain("jteep", "טיפ יפני", "g_in_jteep"),
 const lows = () => [{ k: "jab", name: "low", title: "לואו קיק", intro: "g_in_low", legs: true, swing: true, steps: FACE.flatMap(([say, yaw], i) => [{ face: yaw, say }, ...(i ? [] : [{ say: "g_x4" }]), { name: "rlow" }, burst("rlow", 4, ""), { name: "llow" }, burst("llow", 4, "")]) },
   { ...mixed("12l", "low_combo_a", "ג'ב קרוס לואו", "g_in_lc", ["jab", "cross", "rlow"], 3), swing: true }, { ...mixed("3l", "low_combo_b", "הוק ולואו", "g_next_cmb", ["lhook", "rlow"], 3), swing: true },
   { k: "jab", name: "low_like", title: "דומה, אבל לא לואו", intro: "g_in_ln", legs: true, steps: FACE.slice(0, 2).flatMap(([say, yaw]) => [{ face: yaw, say }, { name: "rteep" }, burst("rteep", 3, ""), { name: "rknee" }, burst("rknee", 3, ""), doing("g_n_check", 8000, { big: "רגל להגנה" }), doing("g_n_lunge", 7000, { big: "צעד גדול" }), doing("g_n_step", 8000, { big: "צעדים" })]) }];
+// זרימה (7.7, עדן 27.12: "רצף שיכול לכלול אפילו דברים שלא רק אגרופים"). מה שחסר בכל ההקלטות עד היום: תנועת גוף וידיים בלי מכה (נקראה אפרקט), אותה קומבינציה בשלושה קצבים
+// (פחות מ-0.35 שנ' בין מכות: 61% בלבד), הגנה בין מכות, וזווית שמשתנה תוך כדי. החלק האחרון הוא מבחן ולא נכנס לאימון (qa/tcn_data.mjs)
+const cmb = (id, ks, n, show) => [{ say: "g_cmb_" + id, hold: 1 }, { combo: ks, id, n, show }];
+const PACE = [["123", ["jab", "cross", "lhook"], "ג'ב קרוס הוק"], ["563", ["lupper", "rupper", "lhook"], "אפרקט אפרקט הוק"]], SPEED = [["s", 2, "לאט"], ["n", 3, "רגיל"], ["f", 5, "הכי מהר"]];
+const facing = (is, f) => is.flatMap((i, j) => [{ face: FACE[i][1], say: FACE[i][0] }, ...f(j)]);
+const flow = () => [
+  { k: "jab", name: "flow_move", title: "זזים בלי מכות", intro: "g_in_flow", steps: facing([0, 1], (j) => [doing("g_n_duck", 7000, { big: "למטה ולמעלה" }), doing("g_n_slip", 7000, { big: "התחמקויות" }), doing("g_fl_roll", 7000, { big: "גלגול" }), doing("g_fl_load", 8000, { big: "נטענים, לא זורקים" }), ...(j ? [] : [doing("g_n_feint", 8000, { big: "הטעיות" }), doing("g_fl_parry", 8000, { big: "חסימות" }), doing("g_fl_reset", 7000, { big: "ידיים למטה ולגארד" })])]) },
+  { k: "jab", name: "flow_pace", title: "שלושה קצבים", intro: "g_in_pace", steps: facing([0, 2], () => PACE.flatMap(([id, ks, name]) => SPEED.flatMap(([s, n, how]) => cmb(id + s, ks, n, `${name} · ${how}`)))) },
+  { k: "jab", name: "flow_def", title: "הגנה בין מכות", intro: "g_in_def", steps: facing([1, 3], () => [...cmb("12d2", ["jab", "cross", "cross"], 3, "ג'ב קרוס · התחמקות · קרוס"), ...cmb("3r3", ["lhook", "lhook"], 3, "הוק · גלגול · הוק"), ...cmb("f12", ["jab", "cross"], 3, "הטעיה · ג'ב קרוס")]) },
+  { k: "jab", name: "flow_walk", title: "תוך כדי תנועה", intro: "g_in_walk", steps: cmb("walk", ["jab", "cross", "lhook"], 10, "ג'ב קרוס הוק · במעגל") },
+  { k: "jab", name: "flow_exam", title: "שדו חופשי", intro: "g_in_exam", steps: [doing("g_fl_free", 60000, { big: "חופשי, רק ידיים" })] }];
 // בדיקה (7.4): ברך וטיפ מתחלפים, כל רגל, 3 זוויות. צפצוף נמוך = זיהיתי משהו אחר, ועל המסך כתוב מה
 const LMIX = [["rteep", "lknee", "lteep", "rknee", "rteep", "rknee", "lteep", "lknee"], ["lknee", "lteep", "rknee", "rteep", "lteep", "rteep", "lknee", "rknee"], ["rknee", "rteep", "lknee", "lteep", "rknee", "lteep", "rteep", "lknee"]];
 const legMix = () => [{ k: "jab", name: "legs_mix", title: "ברך או טיפ", intro: "g_in_legs", legs: true, steps: FACE.slice(0, 3).flatMap(([say, yaw], i) => [{ face: yaw, say }, ...LMIX[i].map((k) => ({ rep: k, tag: "" }))]) }, mixed("12t", "teep_combo_a", "ג'ב קרוס טיפ", "g_in_tc", ["jab", "cross", "rteep"], 3)];
+// ידיים למטה (8.1, רעיון של עדן 27.12): יש מי שנלחם כשהיד יוצאת מהמותן או חוזרת לשם. זה לא טעות, והמכה צריכה להיספר. מ-1,700 מכות מסומנות רק 24 ישרים והוקים יצאו מלמטה, והקרוס היחיד כזה בחופשי נקרא הוק
+// בסוף: ידיים שעולות לגארד, תלויות או משוחררות, בלי מכה. בלי זה הרשת תלמד ש"יד שעולה מלמטה" היא מכה
+const down = (name, title, intro, is, L) => ({ k: "jab", name, title, intro, steps: facing(is, () => L.flatMap(([id, ks, n, show]) => cmb(id, ks, n, show))) });
+const downs = () => [
+  down("down_start", "ידיים מהמותן", "g_in_down", [0, 1, 2], [["123h", ["jab", "cross", "lhook"], 4, "ג'ב קרוס הוק · מהמותן"]]),
+  down("down_end", "מסיימים למטה", "g_in_de", [0, 1], [["12e", ["jab", "cross"], 3, "ג'ב קרוס · וידיים למטה"], ["32e", ["lhook", "cross"], 3, "הוק קרוס · וידיים למטה"]]),
+  down("down_lead", "יד קדמית למטה", "g_in_dl", [0, 2], [["123l", ["jab", "cross", "lhook"], 3, "ג'ב קרוס הוק · יד קדמית נמוכה"], ["563h", ["lupper", "rupper", "lhook"], 3, "אפרקט אפרקט הוק · מהמותן"]]),
+  { k: "jab", name: "down_none", title: "ידיים למטה, בלי מכות", intro: "g_in_dn", steps: facing([0, 1], () => [doing("g_n_raise", 9000, { big: "להוריד ולהרים לגארד" }), doing("g_n_hang", 8000, { big: "תזוזה, ידיים למטה" }), doing("g_n_loose", 7000, { big: "לשחרר ידיים וכתפיים" })]) }];
 export function program(sides, test = "punches") {
   if (test === "legs") return legMix();
   if (test === "low") return lows();
+  if (test === "flow") return flow();
+  if (test === "down") return downs();
   if (test === "kneemix") return kneeMix();
   if (test === "teep") return teeps();
   if (test === "jteep") return jteeps();
@@ -169,7 +190,7 @@ export class GuideRun {
     if (nx.name) { this.lastK = nx.name; this.log.push({ say: "name:" + nx.name, t: now }); this.at = now + this.cue(nx.name, "") + 600; return; }
     if (nx.burst) { this.cur = { k: nx.burst, tag: nx.tag, burst: true, n: nx.n, hits: [], t: now, last: now, ok: null }; this.lastK = nx.burst; this.log.push(this.cur); return; }
     if (nx.combo && this.tell) { this.tell = false; this.i--; this.at = now + this.say("g_cmb_" + nx.id, true); return; } // אחרי הפסקה מזכירים מה זורקים
-    if (nx.combo) { this.cur = { combo: nx.combo, id: nx.id, n: this.left ?? nx.n, reps: [], g: [], t: now, last: now }; this.left = null; this.log.push(this.cur); const e = this.early; this.early = []; this.combo(this.cur, now, e, true); return; }
+    if (nx.combo) { this.cur = { combo: nx.combo, id: nx.id, show: nx.show, n: this.left ?? nx.n, reps: [], g: [], t: now, last: now }; this.left = null; this.log.push(this.cur); const e = this.early; this.early = []; this.combo(this.cur, now, e, true); return; }
     if (nx.go) { this.goAt ||= now + 1200 + Math.random() * 2000; if (now < this.goAt) { this.i--; return; } this.goAt = 0; this.cur = { k: nx.go, go: true, tag: "", try: 1, t: now, ok: null }; this.log.push(this.cur); this.say("g_go", true); return; } // זמן אקראי, כדי שלא ינחש
     this.cur = { k: nx.rep, tag: nx.tag, try: this.retry ? 2 : 1, t: now, ok: null }; this.retry = false;
     this.log.push(this.cur); if (nx.rep !== this.lastK) this.cue(nx.rep, nx.tag); this.lastK = nx.rep;
@@ -201,7 +222,7 @@ export class GuideRun {
     const nx = this.p.steps[this.i + 1], k = nx?.go || nx?.burst; if (k) this.at = now + this.cue(k, nx.tag || "") + (nx.go ? 600 : 100);
   }
   next(now, gap) { this.cur = null; this.at = now + gap; this.waitSince = 0; }
-  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => ({ ...(c.combo ? { combo: c.combo, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, reps: c.reps.map((x) => ({ ok: x.ok, hits: x.hits.map((h) => [h.k, r(h.t), h.arm]) })) } : c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, cut: c.cut, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }), cut: c.cut })) }; }
+  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => ({ ...(c.combo ? { combo: c.combo, id: c.id, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, reps: c.reps.map((x) => ({ ok: x.ok, hits: x.hits.map((h) => [h.k, r(h.t), h.arm]) })) } : c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, cut: c.cut, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }), cut: c.cut })) }; }
 }
 // הטקסטים. אותם מפתחות ב-audio/clips.json (הקול), וכאן לגיבוי בקול המערכת
 export const TEXT = { ...FREE_TEXT,
@@ -232,6 +253,12 @@ export const TEXT = { ...FREE_TEXT,
   g_in_tc: "טיפ בתוך קומבינציה", g_cmb_12t: "ג'ב, קרוס, טיפ ברגל האחורית. שלוש פעמים", g_cmb_t23: "טיפ ברגל הקדמית, קרוס, הוק. שלוש פעמים", g_in_km: "ברך בין אגרופים", g_cmb_65k3: "אפרקט אחורי, אפרקט קדמי, ברך אחורית, הוק. ארבע פעמים", g_cmb_123k: "ג'ב, קרוס, הוק, ברך אחורית. ארבע פעמים", g_cmb_2j2: "קרוס, ברך קדמית, קרוס. ארבע פעמים",
   g_in_tn: "חלק אחרון. תנועות שדומות לטיפ, כדי שאדע להבדיל", g_n_tfake: "תרים את הברך כאילו אתה נותן טיפ, ותחזיר בלי לבעוט", g_n_lunge: "צעד גדול קדימה, וצעד גדול אחורה",
   g_in_low: "לואו קיק, באוויר. אני אומר איזו רגל, ואתה בועט ארבע פעמים, לגובה הירך, בקצב שלך. אחרי כל בעיטה חוזרים לעמידה", g_in_lc: "לואו קיק בתוך קומבינציה", g_cmb_12l: "ג'ב, קרוס, לואו קיק ברגל האחורית. שלוש פעמים", g_cmb_3l: "הוק ביד הקדמית, לואו קיק ברגל האחורית. שלוש פעמים", g_in_ln: "חלק אחרון. תנועות שדומות ללואו קיק, כדי שאדע להבדיל",
+  g_in_down: "ידיים למטה, באוויר. הפעם כל קומבינציה מתחילה כששתי הידיים בגובה המותן, וגם חוזרת לשם. בלי גארד, זה בכוונה", g_cmb_123h: "ג'ב, קרוס, הוק. הידיים יוצאות מהמותן וחוזרות למותן", g_in_de: "עכשיו מתחילים מהגארד, ומסיימים עם הידיים למטה", g_cmb_12e: "ג'ב, קרוס, ומורידים ידיים", g_cmb_32e: "הוק, קרוס, ומורידים ידיים", g_in_dl: "עכשיו רק היד הקדמית למטה, והאחורית ליד הסנטר", g_cmb_123l: "ג'ב, קרוס, הוק. היד הקדמית מתחילה מהמותן", g_cmb_563h: "אפרקט, אפרקט, הוק. שתי הידיים יוצאות מהמותן", g_in_dn: "חלק אחרון. ידיים למטה, בלי לזרוק אף מכה, ואני לומד מה לא לספור", g_n_raise: "תוריד את הידיים למותן, ותרים אותן חזרה לגארד. שוב ושוב, פעם לאט ופעם מהר", g_n_hang: "תזוז בעמידה כשהידיים למטה", g_n_loose: "תשחרר ידיים וכתפיים, כמו בין סיבובים",
+  g_in_flow: "זרימה. קודם זזים בלי לזרוק אף מכה, ואני לומד מה לא לספור", g_fl_roll: "גלגול מתחת להוק, מצד לצד, עם הידיים בגארד", g_fl_load: "תיטען כאילו אתה עומד לזרוק מכה, ותחזור לגארד בלי לזרוק", g_fl_parry: "חסימות והסטות עם הידיים, כאילו מישהו זורק עליך", g_fl_reset: "תוריד את הידיים, תנער אותן, ותחזור לגארד. כמה פעמים",
+  g_in_pace: "עכשיו אותה קומבינציה בשלושה קצבים: לאט, רגיל, והכי מהר שלך. אחרי כל אחת חוזרים לגארד לשנייה", g_cmb_123s: "ג'ב, קרוס, הוק, לאט. פעמיים", g_cmb_123n: "ג'ב, קרוס, הוק, בקצב רגיל. שלוש פעמים", g_cmb_123f: "ג'ב, קרוס, הוק, הכי מהר שלך. חמש פעמים",
+  g_cmb_563s: "אפרקט קדמי, אפרקט אחורי, הוק, לאט. פעמיים", g_cmb_563n: "אפרקט קדמי, אפרקט אחורי, הוק, בקצב רגיל. שלוש פעמים", g_cmb_563f: "אפרקט קדמי, אפרקט אחורי, הוק, הכי מהר שלך. חמש פעמים",
+  g_in_def: "הגנה בין מכות. עושים את הכל ברצף אחד", g_cmb_12d2: "ג'ב, קרוס, התחמקות עם הראש, ועוד קרוס. שלוש פעמים", g_cmb_3r3: "הוק ביד הקדמית, גלגול, ועוד הוק באותה יד. שלוש פעמים", g_cmb_f12: "הטעיה, ואז ג'ב, קרוס. שלוש פעמים",
+  g_in_walk: "עכשיו זזים כל הזמן, במעגל, ולא נשארים בזווית אחת", g_cmb_walk: "כל כמה צעדים, ג'ב, קרוס, הוק. עשר פעמים", g_in_exam: "חלק אחרון, המבחן שלי", g_fl_free: "דקה של שדו חופשי, רק ידיים. מכות, התחמקויות ותנועה, איך שבא לך",
   g_in_legs: "ברך או טיפ. כל פעם אני אומר מה לזרוק, ואיזו רגל. צפצוף גבוה אומר שזיהיתי נכון. צפצוף נמוך אומר שזיהיתי משהו אחר",
   g_in_tm: "עכשיו מתחלפים. תקשיב טוב, כל פעם אני אומר טיפ תאילנדי או טיפ יפני, ואיזו רגל", g_c_teep_right_thai: "טיפ תאילנדי, ימין", g_c_teep_left_thai: "טיפ תאילנדי, שמאל",
   p_paused: "עצרנו רגע. הכל שמור", p_back: "חוזרים. תעמוד במקום, ותרים גארד",
