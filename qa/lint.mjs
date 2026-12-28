@@ -11,7 +11,7 @@ for (const f of ["index.html", "counters.js", "hud.js", "plan.js", "music.js", "
 }
 { const ids = [...fs.readFileSync(new URL("../index.html", import.meta.url), "utf8").split("<script type=\"module\">")[0].matchAll(/ id="([^"]+)"/g)].map((m) => m[1]), dup = ids.filter((x, i) => ids.indexOf(x) !== i); if (dup.length) { bad++; console.log("⛔ מזהה שמופיע פעמיים בדף: " + dup.join(", ")); } } // 26.12: מיזוג השאיר שני כפתורי התחלה
 console.log(bad ? `⛔ ${bad} שורות שבהן ייתכן שקוד נבלע בהערה` : "✅ אין קוד בתוך הערות");
-process.exit(bad ? 1 : 0);
+if (bad) process.exitCode = 1; // לא process.exit: הוא עצר את הבדיקות שמתחת
 
 // 24.12: הבדיקה למעלה מחמיצה שורות כמו "x = 1; }" שנבלעו. לכן גם בודקים שהקוד בכלל נטען
 import { execFileSync } from "node:child_process"; import os from "node:os"; import path from "node:path"; import fsx from "node:fs"; import { fileURLToPath } from "node:url";
