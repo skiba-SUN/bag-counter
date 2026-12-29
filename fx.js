@@ -120,10 +120,29 @@ export async function setFigure(f, anim = true) { // f = { src, yaw, foot: [x, y
   const go = anim && old && s.img.offsetParent && !calm(); if (go) { burst({ ...shot(), max: 2600 }); s.img.style.opacity = 0; }
   s.img.src = im.src; s.f = f; if (!go) return; await s.img.decode().catch(() => {}); burst({ ...shot(), mode: 2, max: 2600, delay: 260 }); setTimeout(() => { if (s.at === my) s.img.style.opacity = 1; }, 860);
 }
+// 5.7: השתקפות וצל מגע מתחת לרגליים (הוצע בשיחת ההדגמה, עדן 27.12). קנבס עומד: מצויר רק כשהדמות או הגודל משתנים
+const soles = new Map(); // לכל תמונה: איפה כל כף רגל נוגעת ברצפה, מתוך השקיפות. [[שמאל, ימין, תחתית] ×2, קו ההפרדה], הכול 0 עד 1
+function solesOf(img) {
+  if (soles.has(img.src)) return soles.get(img.src);
+  const H = 420, W = Math.max(8, Math.round((img.naturalWidth / img.naturalHeight) * H)), c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data, on = (i, j) => d[(j * W + i) * 4 + 3] > 140, col = Array.from({ length: W }, (_, i) => { for (let j = H - 1; j > H * 0.5; j--) if (on(i, j)) return j; return 0; });
+  let cut = W >> 1, best = 1e9; for (let i = Math.round(W * 0.3); i < W * 0.7; i++) { const v = (col[i - 1] + col[i] + col[i + 1]) / 3 + Math.abs(i - W / 2) * 0.02; if (v < best) { best = v; cut = i; } } // המקום הכי גבוה בין הרגליים
+  const low = (a, b) => { for (let j = H - 1; j > H * 0.5; j--) { let n = 0; for (let i = a; i < b; i++) n += on(i, j); if (n <= W * 0.02) continue; let m = W, M = 0; for (let k = j; k > j - H * 0.035; k--) for (let i = a; i < b; i++) if (on(i, k)) { m = Math.min(m, i); M = Math.max(M, i); } return [m / W, M / W, (j + 1) / H]; } return null; };
+  const r = { f: [low(0, cut), low(cut, W)], cut: cut / W }; soles.set(img.src, r); return r;
+}
+function paintMirror(s, w, h, x, y, bw, bh) {
+  const D = Math.min(dpr(), 2), c = (s.mir ||= s.img.parentNode.insertBefore(Object.assign(document.createElement("canvas"), { id: "mir" }), s.img)); c.setAttribute("aria-hidden", "true"); c.width = Math.round(w * D); c.height = Math.round(h * D); const g = c.getContext("2d"); g.scale(D, D);
+  let q; try { q = solesOf(s.img); } catch (e) { return console.warn("mirror", e); }
+  const F = q.f.map((v) => v && [x + v[0] * bw, x + v[1] * bw, y + v[2] * bh]), cut = x + q.cut * bw;
+  F.forEach((v, i) => { if (!v) return; const back = F[1 - i] && v[2] < F[1 - i][2] - 6, L = Math.min(back ? 52 : 95, h - v[2]); if (L < 6) return; // ההשתקפות ברזולוציה נמוכה: יוצאת רכה בלי filter, שלא עובד בכל אייפון
+    const z = 0.8, r = Object.assign(document.createElement("canvas"), { width: Math.round(w * z), height: Math.round(h * z) }), k = r.getContext("2d"); k.scale(z, z); k.save(); k.beginPath(); k.rect(i ? cut : 0, v[2] - 2, i ? w - cut : cut, L + 2); k.clip(); k.translate(0, v[2] * 2 - 3); k.scale(1, -1); k.drawImage(s.img, x, y, bw, bh); k.restore();
+    k.globalCompositeOperation = "destination-in"; const G = k.createLinearGradient(0, v[2], 0, v[2] + L); G.addColorStop(0, "rgba(0,0,0,.42)"); G.addColorStop(1, "rgba(0,0,0,0)"); k.fillStyle = G; k.fillRect(0, 0, w, h); g.drawImage(r, 0, 0, w, h); });
+  for (const v of F) { if (!v) continue; const cx = (v[0] + v[1]) / 2, R = Math.max(8, (v[1] - v[0]) / 2); for (const [m, ry, al] of [[1.6, 11, 0.75], [1.02, 4.5, 1]]) { g.save(); g.translate(cx, v[2] - 2); g.scale(1, ry / (R * m)); const G = g.createRadialGradient(0, 0, 0, 0, 0, R * m); G.addColorStop(0, `rgba(0,0,0,${al})`); G.addColorStop(0.5, `rgba(0,0,0,${al * 0.75})`); G.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = G; g.fillRect(-R * m, -R * m, R * m * 2, R * m * 2); g.restore(); } }
+}
 let drawFloor = null; export const useFloor = (f) => { drawFloor = f; };
 function tickStage(now) {
   if (!stage?.f || !stage.cv.offsetParent) return; const c = stage.cv, k = dpr(), w = c.offsetWidth, h = c.offsetHeight; if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
-  const g = c.getContext("2d"), a = c.getBoundingClientRect(), b = stage.img.getBoundingClientRect(), f = stage.f; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); if (!b.height) return;
+  const g = c.getContext("2d"), a = c.getBoundingClientRect(), b = stage.img.getBoundingClientRect(), f = stage.f; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); if (!b.height) return; const key = [stage.img.src, w, h, Math.round(b.width), Math.round(b.left - a.left), Math.round(b.top - a.top), k].join(); const seen = stage.img.style.opacity !== "0"; if (seen && stage.key !== key && stage.img.complete && stage.img.naturalWidth) { stage.key = key; paintMirror(stage, w, h, b.left - a.left, b.top - a.top, b.width, b.height); } if (stage.mir) stage.mir.style.opacity = seen ? 1 : 0;
   g.setTransform(1, 0, 0, 1, 0, 0); drawSpace(g, { w: c.width, h: c.height, cx: (b.left - a.left + b.width / 2) * k, cy: (b.top - a.top + b.height * 0.38) * k, r: Math.min(b.height * 0.4, w * 0.45) * k, hz: (b.top - a.top + b.height * 0.8) * k, t: calm() ? 0.6 : now / 1000, u: k, hot: 0, words: true }); g.setTransform(k, 0, 0, k, 0, 0);
   drawFloor(g, { x: b.left - a.left + b.width * f.foot[0], y: b.top - a.top + b.height * f.foot[1], r: Math.min(b.height * (f.w || 0.25), w * 0.33), k: 0.36, yaw: f.yaw, t: calm() ? 0.6 : now / 1000, u: 1.25, main: "b", hot: 0 });
 }

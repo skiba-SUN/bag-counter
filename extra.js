@@ -22,7 +22,7 @@ export function bests({ title, hits, sec, of, done, rows, today, name }) {
 const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
 export function noteCard(box, { send, micOpen, micClose }) {
   let rec = null, st = null, blob = null, tick = 0, info = {}, url = null, gen = 0;
-  box.innerHTML = `<div class="q">איך היה?</div><textarea id="noteT" rows="3" maxlength="2000" aria-label="הערה על האימון" placeholder="מה אהבת, מה הפריע, ואיזו מכה לא נתפסה"></textarea><button class="ghost rc">להקליט הערה</button><audio controls hidden></audio><button class="ghost sn" disabled>לשלוח את ההערה</button><p class="note" role="status"></p>`;
+  box.innerHTML = `<div class="q">איך היה?</div><textarea id="noteT" rows="3" maxlength="2000" aria-label="הערה על האימון" placeholder="מה אהבת, מה הפריע, ואיזו מכה לא נתפסה"></textarea><button class="ghost rc">להקליט הערה</button><audio controls hidden></audio><button class="ghost sn" disabled>לשלוח את ההערה לעדן</button><p class="note" role="status"></p>`;
   const q = (s) => box.querySelector(s), T = q("textarea"), say = (t) => (q(".note").textContent = t), ready = () => (q(".sn").disabled = !!rec || !(T.value.trim() || blob)); T.oninput = ready;
   const stop = () => { clearInterval(tick); if (rec?.state === "recording") rec.stop(); };
   const clear = () => { T.value = ""; blob = null; q("audio").hidden = true; q(".rc").textContent = "להקליט הערה"; ready(); };

@@ -4,11 +4,11 @@ import { GuideRun, program, TEXT } from "../guide.js";
 import fs from "fs";
 const clips = JSON.parse(fs.readFileSync(new URL("../audio/clips.json", import.meta.url), "utf8")); let bad = 0;
 const ok = (c, t) => { if (!c) { bad++; console.log("❌", t); } };
-for (const k in TEXT) ok(clips[k] === TEXT[k] && fs.existsSync(new URL(`../audio/${k}.mp3`, import.meta.url)), "קליפ חסר: " + k);
+for (const k in TEXT) ok(clips[k] === TEXT[k] && (fs.statSync(new URL(`../audio/${k}.mp3`, import.meta.url), { throwIfNoEntry: false })?.size || 0) > 2000, "קליפ חסר או ריק: " + k);
 const base = Array(33).fill(0).map(() => ({ x: 0, y: 0, z: 0 }));
 Object.assign(base, { 11: { x: .18, y: -.5, z: 0 }, 12: { x: -.18, y: -.5, z: 0 }, 13: { x: .2, y: -.25, z: -.05 }, 14: { x: -.2, y: -.25, z: -.05 }, 15: { x: .1, y: -.5, z: -.15 }, 16: { x: -.1, y: -.5, z: -.15 }, 23: { x: .1, y: 0, z: 0 }, 24: { x: -.1, y: 0, z: 0 } });
 const armOf = (k) => ARM[["jab", "lhook", "lupper"].includes(k) ? "L" : "R"];
-function run(part, { react = () => 1300, guard = () => true, net = true, as = (k) => k, cutAt = null, cut2 = null, drop = 0 } = {}) {
+function run(part, { react = () => 1300, guard = () => true, net = true, as = (k) => k, blind = false, cutAt = null, cut2 = null, drop = 0 } = {}) {
   let face = 0, now = 0, hit = null, n = 0, act = null, cq = [], cNext = 0; const said = [], names = [], beeps = [], g = new GuideRun(part, armOf, { say: (k) => { said.push(k); return 1500; }, cue: (k) => { names.push([k, now]); return 700; }, seen: (o) => beeps.push(o) });
   g.begin(0);
   for (; !g.done && now < 400000; now += 33) {
@@ -20,7 +20,7 @@ function run(part, { react = () => 1300, guard = () => true, net = true, as = (k
     if (c?.combo && !cq.length && now > cNext) { c.combo.slice(0, drop || 9).forEach((k, i) => cq.push({ arm: armOf(k)[2], t: now + 200 + i * 350, k: as(k) })); cNext = now + 200 + c.combo.length * 350 + 1500; } // קומבינציה כל שנייה וחצי
     const due = cq.filter((x) => now > x.t + 300); cq = cq.filter((x) => now <= x.t + 300);
     const nh = due.length ? due : net && hit && !hit.sent && now > hit.t + 500 ? [{ arm: hit.w, t: hit.t + 200, k: as(hit.k) }] : []; if (nh.length && hit) hit.sent = true; // כמו הרשת בטלפון: המכה מדווחת 0.3 שנ׳ אחרי השיא
-    g.update(turned, now, guard(now), false, () => true, false, net ? nh : null);
+    g.update(turned, now, guard(now), false, () => true, false, net ? (blind ? nh.filter((h) => !/elbow/.test(h.k)) : nh) : null);
   }
   // חוקי הקול של עדן: שם מכה נאמר רק כשהיא שונה מהקודמת, ובאותה מכה ברצף רק צפצופים
   { const S = part.steps.filter((x) => x.rep); if (S.some((x, i) => i && x.rep === S[i - 1].rep) && part.name === "teep_mix") { bad++; console.log("❌", "תחלופה: אותה קריאה פעמיים ברצף, השנייה לא תיאמר"); } }
@@ -29,7 +29,7 @@ function run(part, { react = () => 1300, guard = () => true, net = true, as = (k
   if (!cutAt) ok(names.length <= want + again - bursts || names.length === 0, `${part.name}: שם של מכה נאמר ${names.length} פעמים, מותר ${want + again - bursts}`);
   return { g, said, names, beeps, sec: now / 1000, m: g.meta(0) };
 }
-for (const test of ["angles", "fast", "none", "chin", "go", "combo", "knee", "kneemix", "teep", "jteep", "legs", "low"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
+for (const test of ["angles", "fast", "none", "chin", "go", "combo", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow"]) program(["rear", "lead"], test).forEach((p) => { const r = run(p, { face: true }), fc = r.m.calls.filter((c) => c.face != null); ok(fc.length === p.steps.filter((s) => s.face != null).length && fc.every((c) => c.ok && Math.abs(c.yaw - c.face) < 22), `${p.name}: לא חיכה לזווית ${JSON.stringify(fc)}`); ok(r.g.done && r.g.ok === r.g.total, `${p.name}: ${r.g.ok}/${r.g.total}`); console.log(p.name.padEnd(12), `${r.g.ok}/${r.g.total}`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
 for (const sides of [["rear", "lead"], ["rear"], ["lead"]]) {
   const P = program(sides); ok(P.length === sides.length * 3, "מספר חלקים"); ok(P.flatMap((p) => p.steps).filter((s) => s.chin).length === 1, "סנטר פעם אחת");
   P.forEach((p) => { const r = run(p); ok(r.g.done && r.g.ok === 12 && r.beeps.filter((x) => x === true).length === 12, `${p.name}: ${r.g.ok}/12`); if (!p.mix) ok(!r.names.length && r.sec < 35, `${p.name}: אותה מכה, אסור לחזור על השם (${r.names.length}) ואסור לעכב (${r.sec})`); console.log(p.name.padEnd(10), `${r.g.ok}/12`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
@@ -49,6 +49,12 @@ r = run(program([], "combo")[2], { cutAt: (g) => g.cur?.combo && g.cur.reps.leng
 ok(r.said.filter((x) => x === "g_cmb_1234").length === 2, "אחרי הפסקה מזכירים את הקומבינציה");
 r = run(program([], "combo")[1], { drop: 1 }); ok(r.g.done && r.sec < 120, `רואים רק מכה אחת מכל שלוש: לא נתקעים (${r.sec})`);
 r = run(program(["rear"], "angles")[1], { cutAt: (g) => g.cur?.k && g.n === 2, cut2: (g) => g.cur?.again }); ok(r.g.done && r.g.ok === 6 && r.g.n === 6, `שתי הפסקות ברצף: ${r.g.ok}/6 ${r.g.n}`);
+{ // 8.3 מרפקים: הרשת קוראת להם הוק או אפרקט, או לא רואה אותם. בשני המקרים כל מרפק נספר פעם אחת
+  const E = program([], "elbow"), hk = (k) => k.replace("upelbow", "upper").replace("elbow", "hook");
+  E.filter((p) => p.name !== "elbow_none").forEach((p) => { const r = run(p, { as: hk }); ok(r.g.done && r.g.ok === r.g.total && r.g.n === r.g.total, `${p.name}, מרפק שנקרא הוק: ${r.g.ok}/${r.g.total}, ${r.g.n}`); });
+  E.slice(0, 3).forEach((p) => { const r = run(p, { blind: true }); ok(r.g.done && r.g.ok === r.g.total && r.g.n === r.g.total, `${p.name}, מרפק שהרשת לא רואה: ${r.g.ok}/${r.g.total}, ${r.g.n}`); });
+  const r = run(E[2], { as: (k) => (k === "rhook" ? "cross" : k) }); ok(r.g.done && r.g.ok === 21, `הוק שנקרא קרוס בתחנת המרפקים עדיין נרשם כטעות: ${r.g.ok}`);
+}
 { // 6.7: מה נספר ומה לא. c.t = 2000, הקומבינציה ג'ב-קרוס-הוק
   const A = { jab: 15, cross: 16, lhook: 15, rhook: 16, lupper: 15 }, go = (early, late) => { const b = [], g = new GuideRun(program([], "combo")[1], armOf, { say: () => 100, cue: () => 0, seen: (o) => b.push(o) }), H = (l) => l.map(([k, t]) => ({ arm: A[k], k, t })); g.i = g.p.steps.findIndex((s) => s.combo) - 1; g.at = 2000; g.update(base, 1990, true, false, () => true, false, H(early)); g.update(base, 2000, true, false, () => true, false, []); for (let t = 2033; t < 6000; t += 33) g.update(base, t, true, false, () => true, false, H(late.filter(([, x]) => x + 330 <= t && x + 330 > t - 33))); return [g.n, g.ok, b.length].join(); };
   ok(go([["jab", 700], ["cross", 1100], ["lhook", 1500]], []) === "1,1,1", "קומבינציה שלמה בזמן שהקול מסיים לדבר: נספרת");

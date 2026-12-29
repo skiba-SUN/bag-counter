@@ -8,8 +8,8 @@ const [dir, out, foldsF] = process.argv.slice(2), folds = foldsF ? JSON.parse(fs
 const T = JSON.parse(fs.readFileSync(new URL("./truth.json", import.meta.url), "utf8")), KIND = { jab: "straight", cross: "straight", lhook: "hook", rhook: "hook", lupper: "upper", rupper: "upper" }, LEAD = ["jab", "lhook", "lupper"];
 export const PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 7, 8];
 const sets = [];
-for (const set of [...new Set([...fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)), ...Object.keys(T._combo)])].sort()) {
-  const t = T[set], g = /^(guided|plan)/.test(set), co = /^coach/.test(set); if (!t && !g && !co) continue; const kn = /knee|teep|low_|_low/.test(set) && g; if (/(knee|teep|low)_combo/.test(set) && !T._combo?.[set]) continue; /* האגרופים שם אמיתיים: רק אחרי סימון ידני */ // בסט ברכיים משיכת הידיים היא לא אגרוף, חוץ ממה שסומן ב-_combo
+for (const set of [...new Set([...fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f) && !/\(\d\)/.test(f)), ...Object.keys(T._combo), ...Object.keys(T._coach).filter((k) => k !== "_about")])].sort()) {
+  const t = T[set], g = /^(guided|plan)/.test(set), co = /^coach/.test(set), lab = T._coach[set]; if (!t && !g && !co) continue; const kn = /knee|teep|legs|low_|_low/.test(set) && g; if (/flow_exam|free_data_12-(27_205405|28)/.test(set)) continue; /* מבחן בלבד (7.7, 28.12) */ if (/(knee|teep|low)_combo|flow_(pace|def|walk)|down_/.test(set) && !T._combo?.[set]) continue; /* האגרופים שם אמיתיים: רק אחרי סימון ידני */ // בסט ברכיים משיכת הידיים היא לא אגרוף, חוץ ממה שסומן ב-_combo
   const m = JSON.parse(fs.readFileSync(findSet(dir, set), "utf8")); if (!m.raw) continue;
   const orth = m.settings.stance === "orth", side = (lead) => (orth === lead ? "L" : "R"), W = [], ignore = (t?.ignore || []).map(([a, b]) => [a * 1000, b * 1000]);
   const fr = loadFrames(m).filter((f) => f.ph === "O" || f.ph === "E"); if (fr.length < 50) continue;
@@ -37,13 +37,14 @@ for (const set of [...new Set([...fs.readdirSync(dir).filter((f) => /_data_.*\.j
   }
   if (T._combo?.[set]) { for (const [s, k] of T._combo[set].hits) W.push({ arm: side(LEAD.includes(k)), kind: KIND[k], n: 1, a: s * 1000 - 280, b: s * 1000 + 280, t: s * 1000, combo: true }); ignore.push(...T._combo[set].ignore.map(([a, b]) => [a * 1000, b * 1000])); }
   for (const x of T._extra?.[set] || []) W.push({ arm: side(LEAD.includes(x.k)), kind: KIND[x.k], n: 1, a: x.t * 1000 - 400, b: x.t * 1000 + 400, t: x.t * 1000 }); // מכות אמיתיות בלי קריאה (נראו בסרטון)
-  if (co) for (const c of C) for (const k of c.k) W.push({ arm: side(LEAD.includes(k)), kind: KIND[k], n: 1, a: c.t + 200, b: nx(c) + 200, coach: c.k.length });
+  if (lab) { for (const [s, k] of lab.hits) W.push({ arm: side(LEAD.includes(k)), kind: KIND[k], n: 1, a: s * 1000 - 280, b: s * 1000 + 280, t: s * 1000 }); ignore.push(...lab.ignore.map(([a, b]) => [a * 1000, b * 1000])); } // 7.7: סט מאמן שסומן: כל מה שבין המכות (גארד, קפיצות, טעינה) הוא "בלי מכה"
+  else if (co) for (const c of C) for (const k of c.k) W.push({ arm: side(LEAD.includes(k)), kind: KIND[k], n: 1, a: c.t + 200, b: nx(c) + 200, coach: c.k.length });
   const det = { "4.9": [], "5.6": [] };
   for (const a of ["L", "R"]) for (const v of ["4.9", "5.6"]) for (const k of ["straight", "hook", "upper"]) {
     const c = k === "straight" ? new StraightCounter(ARM[a], v === "4.9" ? { lift: 0.2 } : {}) : v === "4.9" ? new CycleCounter(ARM[a], k) : new BentCounter(ARM[a], k, {}, ...(folds[set] ? [folds[set]] : []));
     c.start(fr[0].t);
     for (const { f, b } of gated(fr, ARM[a], m.video.w, m.video.h)) if (c.update(f.w, f.t, vis(f.lm, 27) > 0.5 && vis(f.lm, 28) > 0.5, guardArm(f.lm, ARM[a][2], b.torso, m.video.w, m.video.h))) det[v].push([a, k, Math.round(c.hitT ?? f.t)]);
   }
-  sets.push({ set, ver: m.ver, orth, W, ignore, end, det, t: fr.map((f) => f.t), w: fr.map((f) => PTS.flatMap((i) => [f.w[i].x, f.w[i].y, f.w[i].z].map((x) => +x.toFixed(4)))), q: fr.map((f) => { const L = f.lm, a = m.video.h / m.video.w, X = (i) => [L[i].x, L[i].y * a], s = [11, 12, 23, 24].map(X), o = [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2], k = Math.hypot(o[0] - (s[2][0] + s[3][0]) / 2, o[1] - (s[2][1] + s[3][1]) / 2) || 1; return [0, 11, 12, 13, 14, 15, 16].flatMap((i) => { const p = X(i); return [+((p[0] - o[0]) / k).toFixed(3), +((p[1] - o[1]) / k).toFixed(3)]; }); }), v: fr.map((f) => PTS.map((i) => +f.lm[i].visibility.toFixed(2))) });
+  sets.push({ set, ver: m.ver, orth, exam: co && !lab, W, ignore, end, det, t: fr.map((f) => f.t), w: fr.map((f) => PTS.flatMap((i) => [f.w[i].x, f.w[i].y, f.w[i].z].map((x) => +x.toFixed(4)))), q: fr.map((f) => { const L = f.lm, a = m.video.h / m.video.w, X = (i) => [L[i].x, L[i].y * a], s = [11, 12, 23, 24].map(X), o = [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2], k = Math.hypot(o[0] - (s[2][0] + s[3][0]) / 2, o[1] - (s[2][1] + s[3][1]) / 2) || 1; return [0, 11, 12, 13, 14, 15, 16].flatMap((i) => { const p = X(i); return [+((p[0] - o[0]) / k).toFixed(3), +((p[1] - o[1]) / k).toFixed(3)]; }); }), v: fr.map((f) => PTS.map((i) => +f.lm[i].visibility.toFixed(2))) });
 }
 fs.writeFileSync(out, JSON.stringify(sets)); console.log(sets.length, "סטים", sets.map((s) => `${s.set.replace("_data", "")}:${s.W.length}`).join(" "));

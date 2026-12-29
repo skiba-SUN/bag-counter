@@ -16,6 +16,7 @@ function doPost(e) {
     if (m.action === 'forget') return out_(forget_(m));
     if (m.action === 'parent') return out_(parent_(m));
     if (m.action === 'me') return out_(me_(m));
+    if (m.action === 'gallery') return out_(gallery_(m));
     if (m.action === 'notes') return out_(notes_(m));
     if (m.action === 'noteAudio') return out_(noteAudio_(m));
     return out_({ error: 'פעולה לא מוכרת' });
@@ -95,17 +96,19 @@ function sub_(parentId, name, key) { // תיקייה שנוצרת פעם אחת,
   if (id) return DriveApp.getFolderById(id);
   const f = DriveApp.getFolderById(parentId).createFolder(name); P.setProperty(key, f.getId()); return f;
 }
+const regDir_ = () => sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR');
+function propFile_(key, name, text, mime) { // קובץ אחד בתיקייה הפרטית, שמתעדכן במקום להיווצר שוב
+  const P = PropertiesService.getScriptProperties(), id = P.getProperty(key); if (id) DriveApp.getFileById(id).setContent(text); else P.setProperty(key, regDir_().createFile(name, text, mime).getId());
+}
 function regLoad_() {
   const id = PropertiesService.getScriptProperties().getProperty('REG');
   return id ? JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8')) : { users: [] };
 }
 function regSave_(D) {
-  const P = PropertiesService.getScriptProperties(), dir = sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR');
-  const put = (key, name, text, mime) => { const id = P.getProperty(key); if (id) DriveApp.getFileById(id).setContent(text); else P.setProperty(key, dir.createFile(name, text, mime).getId()); };
-  put('REG', '_נרשמים.json', JSON.stringify(D, null, 1), 'application/json');
+  propFile_('REG', '_נרשמים.json', JSON.stringify(D, null, 1), 'application/json');
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', t = (x) => (x ? Utilities.formatDate(new Date(x), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm') : '');
   const rows = D.users.map((u) => [u.id, u.first, u.last, u.age, u.weight, u.email, u.phone, u.device, t(u.at), u.terms, t(u.termsAt), u.shared ? 'כן' : 'לא', minor_(u) ? (u.parentAt ? t(u.parentAt) : 'חסר') : 'לא צריך', 'https://drive.google.com/drive/folders/' + u.folder, t(u.forgetAt)]);
-  put('REG_CSV', 'נרשמים.csv', '\ufeff' + [['מזהה', 'שם פרטי', 'שם משפחה', 'גיל', 'משקל', 'מייל', 'טלפון', 'מכשיר', 'נרשם', 'גרסת תקנון', 'אישר תקנון', 'שותף', 'אישור הורה', 'תיקייה', 'ביקש מחיקה']].concat(rows).map((r) => r.map(q).join(',')).join('\n'), 'text/csv');
+  propFile_('REG_CSV', 'נרשמים.csv', '\ufeff' + [['מזהה', 'שם פרטי', 'שם משפחה', 'גיל', 'משקל', 'מייל', 'טלפון', 'מכשיר', 'נרשם', 'גרסת תקנון', 'אישר תקנון', 'שותף', 'אישור הורה', 'תיקייה', 'ביקש מחיקה']].concat(rows).map((r) => r.map(q).join(',')).join('\n'), 'text/csv');
 }
 function userBy_(D, token) {
   const h = hash_(token), u = /^[0-9a-f]{64}$/.test(String(token)) && D.users.find((x) => x.tokens.indexOf(h) >= 0);
@@ -165,6 +168,37 @@ function noteAudio_(m) {
   return { ok: true, type: String(j.audio.type || 'audio/mp4'), b64: String(j.audio.b64) };
 }
 
+// ---------- הגלריה (עדן 28.12.2026): רק שמות, גדלים ומזהים. הצפייה עצמה בדרייב, עם ההרשאות של הדרייב ----------
+// כל אחד רואה את התיקייה שלו. OWNERS רואים גם את התיקייה הראשית, שאליה המאסטר מעלה. אף אחד לא רואה כאן תיקייה של מישהו אחר
+function gallery_(m) {
+  const u = userBy_(regLoad_(), m.token), data = dataDir_(u), dirs = [u.folder].concat(data ? [data.getId()] : [], owner_(u) ? [FOLDER_ID] : []), files = [];
+  const q = '(' + dirs.map((d) => "'" + d + "' in parents").join(' or ') + ") and trashed = false and (mimeType contains 'video/' or mimeType = 'application/json')";
+  let page = '';
+  for (let i = 0; i < 10; i++) { // עד 10,000 קבצים
+    const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files?pageSize=1000&orderBy=createdTime%20desc&fields=nextPageToken,files(id,name,size,createdTime)&q=' + encodeURIComponent(q) + (page ? '&pageToken=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('הדרייב לא ענה (' + r.getResponseCode() + ')');
+    const j = JSON.parse(r.getContentText()); j.files.forEach((f) => { if (!/^(labels|note)_/.test(f.name)) files.push([f.id, f.name, +f.size || 0, Date.parse(f.createdTime)]); });
+    page = j.nextPageToken; if (!page) break;
+  }
+  return { ok: true, files: files };
+}
+
+// כניסה של בעלים ממכשיר חדש: קוד ל-10 דקות, שנכתב לקובץ בתיקייה הפרטית בדרייב. מי שלא נכנס לדרייב לא רואה אותו. 5 ניסיונות לכל קוד
+function ownerCode_(u, code) {
+  const P = PropertiesService.getScriptProperties(), key = 'CODE_' + u.id, now = Date.now(); let c = JSON.parse(P.getProperty(key) || 'null'); if (c && now > c.until) c = null;
+  if (c && code && c.left > 0) {
+    if (hash_(String(code).replace(/\D/g, '')) === c.h) { P.deleteProperty(key); return; }
+    c.left--; P.setProperty(key, JSON.stringify(c)); throw new Error('הקוד לא נכון');
+  }
+  if (c && c.left <= 0) throw new Error('יותר מדי ניסיונות. לנסות שוב בעוד 10 דקות');
+  if (!c) {
+    const n = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0'), text = 'הקוד לכניסה לסופר מכות: ' + n + '\nתקף ל-10 דקות. לא ניסית להיכנס? לא לתת אותו לאף אחד.';
+    propFile_('CODE_FILE_' + u.id, 'קוד כניסה לסופר מכות.txt', text, 'text/plain');
+    P.setProperty(key, JSON.stringify({ h: hash_(n), until: now + 600000, left: 5 }));
+  }
+  throw new Error('כדי להיכנס לחשבון הזה צריך קוד');
+}
+
 function register_(m) {
   const o = clean_(m), device = String(m.device || '').replace(/[^a-z]/g, '').slice(0, 10);
   return locked_(() => {
@@ -172,6 +206,7 @@ function register_(m) {
     let u = D.users.find((x) => x.email === o.email);
     if (u) { // נרשם שוב, למשל מטלפון אחר: אותה תיקייה. רק אם גם הטלפון זהה, כדי שמי שיודע מייל של מישהו לא ייכנס בשמו
       if (u.phone !== o.phone) throw new Error('המייל הזה כבר רשום עם מספר טלפון אחר');
+      if (owner_(u)) ownerCode_(u, m.code); // הבעלים רואה את כולם, ומייל וטלפון של עסק הם פומביים
       Object.assign(u, { terms: TERMS, termsAt: now, device }); u.tokens = u.tokens.concat(hash_(token)).slice(-5);
       if (!u.shared) u.shared = share_(u.folder, u.email);
       regSave_(D); return pub_(u, token);
@@ -207,7 +242,7 @@ function parent_(m) { // אישור הורה בכתב. נשמר בתיקייה �
   return locked_(() => {
     const D = regLoad_(), u = userBy_(D, m.token); if (!minor_(u)) return pub_(u, m.token);
     if ((u.parentN || 0) >= 5) throw new Error('הועלו כבר כמה אישורים. לכתוב לעדן');
-    const f = sub_(sub_(CLAUDE_FOLDER, 'סופר מכות - נרשמים (פרטי)', 'REG_DIR').getId(), 'אישורי הורים', 'PARENTS_DIR').createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, u.first + ' ' + u.last + ' · ' + u.id + '.' + ext));
+    const f = sub_(regDir_().getId(), 'אישורי הורים', 'PARENTS_DIR').createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, u.first + ' ' + u.last + ' · ' + u.id + '.' + ext));
     u.parentAt = Date.now(); u.parentFile = f.getId(); u.parentN = (u.parentN || 0) + 1; regSave_(D);
     wait_('אישור הורה של ' + u.first + ' ' + u.last + ' (גיל ' + u.age + '). לוודא שזה באמת אישור חתום', 'https://drive.google.com/file/d/' + f.getId() + '/view', 'אישור הורה · ' + u.id, '1. לפתוח את הקובץ ולבדוק שיש שם הורה, טלפון וחתימה 2. לא תקין: לכתוב לקלוד "לבטל את אישור ההורה של ' + u.first + '"', 'כשנוח, המתאמן כבר יכול להתחיל');
     return pub_(u, m.token);

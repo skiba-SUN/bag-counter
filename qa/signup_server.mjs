@@ -5,7 +5,7 @@ const mk = (o) => { const id = "f" + ++n; files[id] = { id, ...o }; return wrap(
 const wrap = (id) => ({ getId: () => id, createFolder: (name) => mk({ name, parent: id, dir: 1 }), createFile: (name, text) => mk(name.blob ? { name: name.name, parent: id } : { name, text, parent: id }), getFoldersByName: (nm) => { const f = Object.values(files).filter((x) => x.parent === id && x.name === nm); return { hasNext: () => f.length > 0, next: () => wrap(f.shift().id) }; }, searchFiles: () => { const f = Object.values(files).filter((x) => x.parent === id && /note_/.test(x.name)); return { hasNext: () => f.length > 0, next: () => wrap(f.shift().id) }; }, getName: () => files[id].name, getDateCreated: () => new Date(1e12 + +id.slice(1)), getParents: () => { let p = files[id]?.parent; return { hasNext: () => !!p, next: () => { const q = p; p = null; return wrap(q); } }; }, setContent: (t) => { files[id].text = t; }, getBlob: () => ({ getDataAsString: () => files[id].text }), getOwner: () => ({ getEmail: () => "Owner@x.com" }) });
 const ctx = { console: { log() {} }, JSON, Date, Math, Object, String, encodeURIComponent,
   DriveApp: { getFolderById: wrap, getFileById: wrap }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, ScriptApp: { getOAuthToken: () => "t" },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; }, setProperties: (o) => Object.assign(props, o) }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: (k) => { delete props[k]; }, setProperties: (o) => Object.assign(props, o) }) },
   ContentService: { MimeType: {}, createTextOutput: (t) => ({ setMimeType: () => JSON.parse(t) }) },
   Utilities: { getUuid: () => crypto.randomUUID(), DigestAlgorithm: {}, computeDigest: (_, t) => [...crypto.createHash("sha256").update(t).digest()].map((b) => (b > 127 ? b - 256 : b)), formatDate: (d) => d.toISOString().slice(0, 10), base64Decode: (x) => x, newBlob: (b, m, name) => ({ blob: 1, name }) },
   UrlFetchApp: { fetch: (u, o) => { if (/permissions/.test(u)) { perms.push([u, JSON.parse(o.payload)]); return { getResponseCode: () => shareCode, getContentText: () => "" }; } files.last = JSON.parse(o.payload); return { getResponseCode: () => 200, getAllHeaders: () => ({ Location: "https://up" }) }; } } };
@@ -30,6 +30,20 @@ const kid = post({ ...A, age: 14, email: "kid@c.com" }); assert(kid.ok && kid.mi
 assert(post({ action: "parent", token: kid.token, mime: "text/html", b64: "x".repeat(3000) }).error); assert(post({ action: "parent", token: kid.token, mime: "image/jpeg", b64: "" }).error); assert(post({ action: "parent", token: "0".repeat(64), mime: "image/jpeg", b64: "x".repeat(3000) }).error);
 assert(post({ action: "parent", token: kid.token, mime: "image/jpeg", b64: "x".repeat(3000) }).parentOk); assert(post({ ...up, token: kid.token, app: "v4" }).uri);
 const pf = Object.values(files).find((f) => /kid|דנה.*jpg/.test(f.name)); assert.equal(files[pf.parent].name, "אישורי הורים"); assert.notEqual(pf.parent, kid.folder.split("/").pop());
+{ // כניסה של בעלים ממכשיר חדש: רק עם קוד מהדרייב. מייל וטלפון לבד לא מספיקים
+  const B = { ...A, email: "own2@x.com" }, o = post(B); assert(o.ok); const was = props.OWNERS; props.OWNERS = o.uid; const code = () => /: (\d{6})/.exec(files[props["CODE_FILE_" + o.uid]].text)[1];
+  assert(/צריך קוד/.test(post(B).error)); const c1 = code(); assert(/צריך קוד/.test(post(B).error)); assert.equal(code(), c1); assert(/לא נכון/.test(post({ ...B, code: c1 === "111111" ? "222222" : "111111" }).error));
+  const again = post({ ...B, code: c1 }); assert(again.ok && again.owner && again.token !== o.token); assert(/צריך קוד/.test(post({ ...B, code: c1 }).error)); // חד-פעמי
+  const c2 = code(), no = c2 === "111111" ? "222222" : "111111"; for (let i = 0; i < 5; i++) post({ ...B, code: no }); assert(/יותר מדי/.test(post({ ...B, code: c2 }).error)); props.OWNERS = was;
+}
+{ // הגלריה: כל אחד רק התיקייה שלו, הבעלים גם הראשית, ובלי מפתח כלום
+  const real = ctx.UrlFetchApp.fetch; let q = "", page = 0; ctx.UrlFetchApp.fetch = (u, o) => { if (!/drive\/v3\/files\?pageSize/.test(u)) return real(u, o); q = decodeURIComponent(u.split("&q=")[1].split("&pageToken")[0]); const second = /pageToken=n2/.test(u); page++;
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify(second ? { files: [{ id: "v2", name: "coach_12-28_103002.mp4", size: "20", createdTime: "2026-12-28T04:00:00Z" }] } : { nextPageToken: "n2", files: [{ id: "v1", name: "jab_12-28_103001.mp4", size: "10", createdTime: "2026-12-28T03:00:00Z" }, { id: "n", name: "note_1.json", size: "5", createdTime: "2026-12-28T03:00:00Z" }] }) }; };
+  assert(post({ action: "gallery" }).error); assert(post({ action: "gallery", token: "0".repeat(64) }).error); assert.equal(page, 0);
+  const g = post({ action: "gallery", token: a.token }); assert.deepEqual(JSON.parse(JSON.stringify(g.files)), [["v1", "jab_12-28_103001.mp4", 10, Date.parse("2026-12-28T03:00:00Z")], ["v2", "coach_12-28_103002.mp4", 20, Date.parse("2026-12-28T04:00:00Z")]]);
+  const own = a.folder.split("/").pop(); assert(q.includes(`'${own}'`) && !q.includes("1i28At7V3dPqpBn") && !q.includes(kid.folder.split("/").pop()));
+  const o = post({ ...A, email: "gal@x.com" }); props.OWNERS = o.uid; post({ action: "gallery", token: o.token }); assert(q.includes("1i28At7V3dPqpBn") && !q.includes(`'${own}'`)); ctx.UrlFetchApp.fetch = real;
+}
 { // מסך ההערות: רק לבעלים, ורק קבצים של נרשמים
   const nt = (tok, note, audio) => { post({ ...up, token: tok, app: "v4" }); const dir = files.last.parents[0], id = "f" + ++n; files[id] = { id, name: `note_${n}.json`, parent: dir, text: JSON.stringify({ note, set: "סט", audio }) }; return id; };
   const n1 = nt(a.token, "ראשונה"), n2 = nt(b.token, "שנייה", { type: "audio/mp4", b64: "QUJD" });
