@@ -37,6 +37,10 @@ for (const sides of [["rear", "lead"], ["rear"], ["lead"]]) {
 { const [p] = program([], "guest"), a = run(p), say = a.said.filter((x) => /^gs_(ok|on)/.test(x)); // 31.12 מסלול אורח
   ok(a.g.done && say.length === 7 && say.every((x) => /ok/.test(x)), "אורח שעושה הכול נכון מקבל אישור על כל דבר: " + say); ok(a.sec > 60 && a.sec < 200, "לא ארוך ולא קצר מדי: " + a.sec);
   const b = run(p, { react: () => null, as: () => "rupper" }); ok(b.g.done && b.said.filter((x) => x === "gs_on").length === 7 && !b.said.some((x) => /^gs_ok/.test(x)), "אורח שלא מצליח: לא משקרים לו, ולא נתקעים"); ok(b.beeps.includes(false), "מכה אחרת: צפצוף נמוך"); const seen = new Set(); run(p, { guard: () => true, cutAt: (g) => { const v = teachView(g); seen.add(v.good ? "יפה" : v.ks.join() + v.n + "/" + v.of); return false; } }); ok(["jab0/3", "jab2/3", "יפה", "jab,cross,rknee1/3", "rknee7/8"].every((x) => seen.has(x)) && ![...seen].some((x) => /undefined|NaN/.test(x)), "המסך של האורח: המכה והספירה: " + [...seen].join(" ")); console.log("מסלול אורח", a.sec, "שניות, בלי הצלחה", b.sec); }
+{ const { side, project } = await import("../turn.js"); // הדמות: כמו במראה. כתף שמאל למצלמה = הפנים לימין המסך
+  ok(side(45, 0, true) === 1 && side(-45, 0, true) === -1 && side(45, 0, false) === -1 && side(45, 40, true) === 0, "חץ לצד הנכון"); const p = project({ sh: [0.2, 1, 0], nose: [0, 1, 1] }, 45, true); ok(p.sh[0] < 0 && p.sh[2] > 0 && p.nose[0] > 0, "כתף שמאל קרובה, בצד שמאל של המסך"); }
+{ const P = program([], "combo"), a = run(P[0], { face: true }), i = a.said.indexOf("g_f_ok"), firstHit = a.g.log.find((c) => c.combo).t; // 31.12: "אמרת קדימה ואז נתת הערות". "צא" רק ממש לפני שזורקים, והסבר הקומבינציה פעם אחת
+  ok(a.said.filter((x) => x === "g_cmb_12").length === 1 && a.said.filter((x) => x === "g_f_ok").length === 2 && i > a.said.indexOf("g_cmb_12"), "הסבר פעם אחת, ו'צא' רק לפני זריקה: " + a.said); ok(firstHit < 8000, "מתחילים לזרוק מהר: " + firstHit); }
 const p0 = program(["rear"])[2]; // מתחלפות
 let r = run(p0, { react: (n) => (n === 2 ? null : 1300) }); ok(r.g.ok === 12 && r.m.calls.filter((c) => c.try === 2).length === 1, "פספוס אחד: חוזרים על הקריאה"); console.log("פספוס אחד", r.g.ok, r.sec);
 r = run(p0, { react: () => null }); ok(r.g.done && r.g.ok === 0 && r.g.n === 12, "לא זורק בכלל: מגיע לסוף"); console.log("לא זורק", r.g.n, r.sec);
@@ -46,7 +50,7 @@ r = run(p0, { net: false }); ok(r.g.ok === 12, "בלי רשת: לפי תנועה
 r = run(p0, { as: () => "cross" }); ok(r.g.done && r.g.ok === 4 && r.beeps.filter((x) => x === false).length === 8, `מכה לא נכונה: צפצוף נמוך (${r.g.ok})`);
 r = run(program(["lead"], "go")[0], { react: () => -350 }); ok(r.g.done && r.g.ok === 0, `יציאה לפני "צא" לא נחשבת (${r.g.ok})`);
 r = run(program(["rear"], "go")[0], { react: () => 400 }); ok(r.g.ok === 18 && r.g.rt.every((x) => x > 500 && x < 700), "זמן תגובה: " + r.g.rt.slice(0, 3));
-r = run(program([], "combo")[1], { as: (k) => (k === "cross" ? "rhook" : k) }); ok(r.g.done && r.g.n === 15 && r.g.ok === 0 && r.beeps.every((x) => x === null), "קומבינציה שלא זוהתה במלואה: נספרת בצפצוף אמצעי, לא נתקעים");
+r = run(program([], "combo")[1], { as: (k) => (k === "cross" ? "rhook" : k) }); ok(r.g.done && r.g.n === 15 && r.g.ok === 0 && r.beeps.filter((x) => x === false).length === 15 && !r.beeps.includes(true), "קומבינציה שלא זוהתה במלואה: נספרת בצפצוף אמצעי, לא נתקעים");
 ok(run(program([], "combo")[0], {}).said.filter((x) => x === "g_cmb_12").length === 1, "שם הקומבינציה נאמר פעם אחת");
 r = run(program([], "combo")[2], { cutAt: (g) => g.cur?.combo && g.cur.reps.length === 2 && g.i > 3 }); ok(r.g.done && r.g.n === 15 && r.g.ok === 15 && r.m.calls.filter((c) => c.face != null).length === 4, `הפסקה בקומבינציה: ${r.g.ok}/15, ומבקשים שוב את הזווית`);
 ok(r.said.filter((x) => x === "g_cmb_1234").length === 2, "אחרי הפסקה מזכירים את הקומבינציה");

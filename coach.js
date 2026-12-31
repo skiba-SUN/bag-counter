@@ -98,9 +98,9 @@ export function fixParts(L) { // לפי זווית, כדי להסתובב פחו
     const wrong = d.sub.length ? d.ask.map((k, j) => d.sub.find((s) => s.i === j)?.got || k) : null, yaw = d.yaw === -75 ? -45 : d.yaw, set = (ks, w, n = 3) => [{ say: `cx:${w}:${ks.join()}` }, { combo: ks, n, id: "cx:" + ks.join() }];
     if (d.deep) { // סשן זיהוי: הסשן הראשון לא הספיק. כל מכה שהתבלבלה לבד, ואז הקומבינציה בזווית שבה טעיתי ובעוד זווית
       const miss = d.ask.filter((k) => !d.saw.includes(k)), ones = [...new Set(d.sub.length ? d.sub.flatMap((s) => [s.got, d.ask[s.i]]) : miss.length ? miss : d.ask.slice(-1))], two = yaw ? 0 : 45;
-      return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן זיהוי", quick: true, intro: i ? "fx_next" : "fx_deep", fix: d, legs: [...d.ask, ...ones].some(isLeg), steps: [...(same ? [] : [{ face: yaw, say: FACES[yaw] }]), ...ones.flatMap((k) => set([k], "fx_one", 4)), ...(d.ask.length > 1 ? set(d.ask, "fx_only") : []), { face: two, say: FACES[two] }, ...set(d.ask, "fx_only")] };
+      return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן זיהוי", intro: i ? "fx_next" : "fx_deep", fix: d, legs: [...d.ask, ...ones].some(isLeg), steps: [...(same ? [] : [{ face: yaw, say: FACES[yaw] }]), ...ones.flatMap((k) => set([k], "fx_one", 4)), ...(d.ask.length > 1 ? set(d.ask, "fx_only") : []), { face: two, say: FACES[two] }, ...set(d.ask, "fx_only")] };
     }
-    return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן שיפורים", quick: true, intro: i ? "fx_next" : "fx_in", fix: d, legs: [...d.ask, ...(wrong || [])].some(isLeg), steps: [...(same ? [] : [{ face: yaw, say: FACES[yaw] }]), ...(wrong ? set(wrong, "fx_wrong") : []), ...set(d.ask, wrong ? "fx_right" : "fx_only")] };
+    return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן שיפורים", intro: i ? "fx_next" : "fx_in", fix: d, legs: [...d.ask, ...(wrong || [])].some(isLeg), steps: [...(same ? [] : [{ face: yaw, say: FACES[yaw] }]), ...(wrong ? set(wrong, "fx_wrong") : []), ...set(d.ask, wrong ? "fx_right" : "fx_only")] };
   });
 }
 export function fixResult(run) { // כמה פעמים זיהיתי נכון את מה שביקשתי הפעם
