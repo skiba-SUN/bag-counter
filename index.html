@@ -546,7 +546,7 @@ import { Snap, playHit } from "./snap.js"; // הצליל של המכה
 import { bests, noteCard, notesPage } from "./extra.js"; // שיאים והערה אחרי סט
 import { Legs, LegSwings, LEG, isKnee, isLeg, isElbow } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, stillBehind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
-import { PLACES, placeName, solid, toPlace, AIR_ONLY } from "./place.js"; // צללים, שק, פדים, זוגות
+import { PLACES, placeName, solid, toPlace } from "./place.js"; // צללים, שק, פדים, זוגות
 import { gallery } from "./gallery.js"; // כל האימונים, ואיפה כל אחד נמצא
 import * as BOX from "./outbox.js"; // קבצים שמחכים לעלות
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
@@ -575,7 +575,7 @@ const SKEY = MASTER ? "bagmaster" : "bagv4", S = Object.assign({}, DEF, MASTER ?
 if (!["1", "2"].includes(S.screen)) S.screen = "2"; // ההבזק ירד (4.9)
 const save = () => localStorage.setItem(SKEY, JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
-if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow"].includes(ASK)) { if (MASTER && AIR_ONLY.includes(ASK)) toPlace(S, "air"); S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
+if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow"].includes(ASK)) { if (MASTER && $("airTiles").querySelector(`[data-test="${ASK}"]`)) toPlace(S, "air"); S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
 
 // ---------- מסך הבית ----------
 const REPAINT = []; // כל מה שמציג הגדרה, בשביל החלפת מקום
@@ -1730,6 +1730,7 @@ const HIST = "baghistory";
 const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HIST) || "[]"); } catch { return []; } };
 function addHistory(x) { const h = loadHistory(); h.push(MASTER ? { ...x, place: S.place } : x); try { localStorage.setItem(HIST, JSON.stringify(h.slice(-2000))); } catch (e) { console.warn("history", e); } }
 const ALL = ["jab", "cross", "lhook", "rhook", "lupper", "rupper"];
+const atRisk = () => [...UP.values()].filter((x) => !x.saved && (x.st === "run" || x.st === "bad")); // סרטונים שיימחקו אם יוצאים מהדף
 let statPlace = ""; // "" = הכול. סטים מלפני 9.2 בלי מקום, ונמצאים רק שם
 function renderStats() {
   const all = loadHistory(), h = statPlace ? all.filter((x) => x.place === statPlace) : all, day0 = new Date(); day0.setHours(0, 0, 0, 0);
@@ -1792,7 +1793,7 @@ const NUM = APP.match(/[\d.]+/)[0], PAGE = location.pathname + location.search; 
 const liveVer = async () => { const t = await (await fetch(PAGE, { cache: "no-store" })).text(), m = (MASTER ? /MAIN = "[^"\d]*([\d.]+)"/ : /APP = "[^"\d]*([\d.]+)"/).exec(t); if (!m) throw new Error("no version"); return m[1]; };
 const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
-  const b = $("refresh"), U = [...UP.values()].filter((x) => !x.saved && (x.st === "run" || x.st === "bad")); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
+  const b = $("refresh"), U = atRisk(); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
   try {
     const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "env.js", "place.js", "outbox.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
     const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
@@ -2066,9 +2067,8 @@ $("same").onclick = () => { const m = lastMode; again(); start(m); };
 $("skip").onclick = () => { if (R?.restUntil) { R.restSaid = true; R.restUntil = clk(); } };
 document.querySelectorAll(".tile").forEach((b) => (b.classList.toggle("on", b.dataset.test === (MASTER ? S.guideTest : ASK)), b.onclick = () => { S.guideTest = b.dataset.test; save(); start("guide"); })); // לחיצה אחת ומתחילים
 if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של הזיהוי, ובחירת המראה
-  const PNOTE = { bag: 'מצלמה בצד השק, ב-45 מעלות, וכל הגוף בפריים. "רק שמאל" הוא על האגרופים, והרגליים משני הצדדים.', pads: "עוד אין לי הקלטות של פדים, אז כאן אני כנראה פחות מדויק. מי שמחזיק עומד בצד, ולא בינך לבין הטלפון." };
-  const paintPlace = () => { $("placeSeg").innerHTML = PLACES.map(([p, n, d]) => `<button data-p="${p}" class="${p === S.place ? "on" : ""}" aria-pressed="${p === S.place}">${n}<small>${d}</small></button>`).join(""); $("placeNote").textContent = PNOTE[S.place] || ""; $("placeNote").hidden = !PNOTE[S.place]; $("airTiles").hidden = S.place !== "air"; document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("on", b.dataset.test === S.guideTest)); };
-  $("placeSeg").hidden = false; paintPlace(); $("placeSeg").onclick = (e) => { const p = e.target.closest("button")?.dataset.p; if (!p) return; if (p === "pair") return void (location.href = "../duo/"); toPlace(S, p); save(); for (const f of REPAINT) f(); paintPlans(); paintPlace(); paintMode(); };
+  const paintPlace = () => { $("placeSeg").innerHTML = PLACES.map(([p, n, d]) => `<button data-p="${p}" class="${p === S.place ? "on" : ""}" aria-pressed="${p === S.place}">${n}<small>${d}</small></button>`).join(""); const tip = PLACES.find(([p]) => p === S.place)[3]; $("placeNote").textContent = tip || ""; $("placeNote").hidden = !tip; $("airTiles").hidden = S.place !== "air"; document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("on", b.dataset.test === S.guideTest)); };
+  $("placeSeg").hidden = false; paintPlace(); $("placeSeg").onclick = (e) => { const p = e.target.closest("button")?.dataset.p; if (!p) return; if (p === "pair") { if (atRisk().length && !confirm("יש סרטון שעוד לא עלה ולא נשמר בטלפון. אם עוברים עכשיו לזוגות, הוא יימחק. לעבור בכל זאת?")) return; return void (location.href = "../duo/"); } toPlace(S, p); save(); for (const f of REPAINT) f(); paintLearn(); paintPlans(); paintPlace(); paintMode(); };
   $("modeGuide").hidden = $("proSet").hidden = $("galBtn").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
   $("lookSeg").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === look); b.setAttribute("aria-pressed", b.dataset.v === look); b.onclick = () => { localStorage.setItem("baglook", b.dataset.v); location.reload(); }; });
 }
