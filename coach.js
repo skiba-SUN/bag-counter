@@ -92,21 +92,22 @@ export function topDoubts(L, n = 3) { // אותה טעות באותה קריאה
 }
 // סשן שיפורים: לכל טעות, באותה זווית: 3 פעמים מה שחשבתי שראיתי, ואז 3 פעמים מה שביקשתי. ככה יש דוגמה נקייה לכל צד של ההבדל
 export const FACES = { 0: "g_f_front", 45: "g_f_left", "-45": "g_f_right", 75: "g_f_side", "-75": "g_f_right" };
-export function fixParts(L) {
-  return L.map((d, i) => {
+export function fixParts(L) { // לפי זווית, כדי להסתובב פחות. חלק באותה זווית כמו הקודם לא מבקש אותה שוב
+  const yawOfD = (d) => (d.yaw === -75 ? -45 : d.yaw); let P = null; L = L.map((d) => [d, yawOfD(d)]).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1])).map((x) => x[0]);
+  return L.map((d, i) => { const same = yawOfD(d) === P; P = d.deep ? (yawOfD(d) ? 0 : 45) : yawOfD(d);
     const wrong = d.sub.length ? d.ask.map((k, j) => d.sub.find((s) => s.i === j)?.got || k) : null, yaw = d.yaw === -75 ? -45 : d.yaw, set = (ks, w, n = 3) => [{ say: `cx:${w}:${ks.join()}` }, { combo: ks, n, id: "cx:" + ks.join() }];
     if (d.deep) { // סשן זיהוי: הסשן הראשון לא הספיק. כל מכה שהתבלבלה לבד, ואז הקומבינציה בזווית שבה טעיתי ובעוד זווית
       const miss = d.ask.filter((k) => !d.saw.includes(k)), ones = [...new Set(d.sub.length ? d.sub.flatMap((s) => [s.got, d.ask[s.i]]) : miss.length ? miss : d.ask.slice(-1))], two = yaw ? 0 : 45;
-      return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן זיהוי", intro: i ? "fx_next" : "fx_deep", fix: d, legs: [...d.ask, ...ones].some(isLeg), steps: [{ face: yaw, say: FACES[yaw] }, ...ones.flatMap((k) => set([k], "fx_one", 4)), ...(d.ask.length > 1 ? set(d.ask, "fx_only") : []), { face: two, say: FACES[two] }, ...set(d.ask, "fx_only")] };
+      return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן זיהוי", quick: true, intro: i ? "fx_next" : "fx_deep", fix: d, legs: [...d.ask, ...ones].some(isLeg), steps: [...(same ? [] : [{ face: yaw, say: FACES[yaw] }]), ...ones.flatMap((k) => set([k], "fx_one", 4)), ...(d.ask.length > 1 ? set(d.ask, "fx_only") : []), { face: two, say: FACES[two] }, ...set(d.ask, "fx_only")] };
     }
-    return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן שיפורים", intro: i ? "fx_next" : "fx_in", fix: d, legs: [...d.ask, ...(wrong || [])].some(isLeg), steps: [{ face: yaw, say: FACES[yaw] }, ...(wrong ? set(wrong, "fx_wrong") : []), ...set(d.ask, wrong ? "fx_right" : "fx_only")] };
+    return { k: d.ask.find((k) => !isLeg(k)) || "jab", name: "fix", title: "סשן שיפורים", quick: true, intro: i ? "fx_next" : "fx_in", fix: d, legs: [...d.ask, ...(wrong || [])].some(isLeg), steps: [...(same ? [] : [{ face: yaw, say: FACES[yaw] }]), ...(wrong ? set(wrong, "fx_wrong") : []), ...set(d.ask, wrong ? "fx_right" : "fx_only")] };
   });
 }
 export function fixResult(run) { // כמה פעמים זיהיתי נכון את מה שביקשתי הפעם
   const R = run.log.filter((x) => x.combo && x.combo.join() === run.p.fix.ask.join()).flatMap((c) => c.reps), ok = R.filter((r) => r.ok).length;
   return { ask: run.p.fix.ask, ok, of: R.length, more: !run.p.fix.deep && ok * 3 < R.length * 2 }; // more = פחות משני שלישים: מציעים סשן זיהוי, פעם אחת
 }
-export const FIX_TEXT = { fx_in: "סשן שיפורים. קודם תזרוק את מה שחשבתי שראיתי, ואחר כך את מה שביקשתי. ככה אלמד את ההבדל", fx_next: "עכשיו הקומבינציה הבאה", fx_wrong: "קודם מה שראיתי, שלוש פעמים", fx_right: "ועכשיו מה שביקשתי, שלוש פעמים", fx_only: "שלוש פעמים, בקצב שלך", fx_deep: "סשן זיהוי. קודם כל מכה לבד, ואחר כך הקומבינציה, משתי זוויות", fx_one: "רק המכה הזאת, ארבע פעמים" };
+export const FIX_TEXT = { fx_in: "סשן שיפורים. קודם מה שחשבתי שראיתי, ואחר כך מה שביקשתי", fx_next: "עכשיו הקומבינציה הבאה", fx_wrong: "קודם מה שראיתי, שלוש פעמים", fx_right: "ועכשיו מה שביקשתי, שלוש פעמים", fx_only: "שלוש פעמים, בקצב שלך", fx_deep: "סשן זיהוי. קודם כל מכה לבד, ואחר כך הקומבינציה, משתי זוויות", fx_one: "רק המכה הזאת, ארבע פעמים" };
 // המכות שנעשו הכי פחות השבוע: עד שתיים, ורק אם הן באמת מאחור. משווים לשאר הכלים בלי הג'ב, שאמור לעבוד הרבה יותר
 const level = (sums) => { const L = Object.entries(sums).filter(([k]) => k !== J); return L.reduce((n, x) => n + x[1], 0) / (L.length || 1); };
 export function behind(sums) { const avg = level(sums); return avg < 10 ? [] : Object.entries(sums).sort((a, b) => a[1] - b[1]).filter((x) => x[1] < 0.7 * avg).slice(0, 2).map((x) => x[0]); }

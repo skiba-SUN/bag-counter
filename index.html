@@ -138,7 +138,7 @@
   .terms{font-size:15px;line-height:1.6} .terms h3{font-size:16px;margin:14px 0 4px} .terms p{margin:0} .terms ul{margin:4px 0;padding-inline-start:20px} .terms.open{margin-bottom:16px}
   .verbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px} .verbar b{font-size:22px;font-weight:800;margin-inline-end:auto} .verbar button{min-height:46px;min-width:112px;border-radius:10px;border:2px solid var(--acc);background:#000;color:var(--txt);font-size:17px;font-weight:700;padding:4px 14px} .verbar button.new{background:var(--acc);color:#04121c} .verbar button:active{transform:scale(.97)} .verbar button:disabled{opacity:.6} .verbar span{flex-basis:100%;color:var(--mute);font-size:15px} .verbar span:empty{display:none}
   /* אימון משלי, מוזיקה, הערה */
-  .modes{margin-bottom:12px} .modes button{min-height:64px;font-size:18px} .modes:has(#modeGuide:not([hidden])) button{flex:1 1 40%} #placeSeg button{flex:1 1 40%} #statSeg button{flex:1 1 0;min-width:0;padding-inline:4px} .modes small,.mus small{font-size:13px!important} .seg.mus button{flex:1 1 30%}
+  .modes{margin-bottom:12px} .modes button{min-height:64px;font-size:18px} .modes:has(#modeGuide:not([hidden])) button{flex:1 1 40%} #statSeg button{flex:1 1 0;min-width:0;padding-inline:4px} .modes small,.mus small{font-size:13px!important} .seg.mus button{flex:1 1 30%}
   .pl{display:flex;gap:8px;margin-top:8px} .pl button{border-radius:12px;border:2px solid var(--line);background:#000;color:var(--txt);min-height:60px;padding:10px 12px} .pl .pick{flex:1;min-width:0;text-align:start} .pl .pick b{display:block;font-size:18px} .pl .pick small{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:3px} .pl .ed{flex:none;width:72px;font-size:15px} .pl.on .pick{border-color:var(--acc);background:rgba(74,170,225,.16)} .pl button:active{transform:scale(.98)} #planList .new{margin-top:0;border:2px solid var(--acc);font-weight:700;font-size:18px;min-height:56px} #planList .note{margin-top:14px}
   #plan{max-width:560px;margin:0 auto} #plan h1{margin-bottom:12px} #plan .steps{list-style:none;counter-reset:s;margin:14px 0;padding:0} #plan .steps li{counter-increment:s;padding:12px 0;border-top:1px solid var(--line)} #plan .steps li>div{display:grid;grid-template-columns:30px 1fr} #plan .steps li>div:before{content:counter(s);color:var(--acc);font-weight:800;font-size:22px;line-height:1.1;grid-row:span 2} #plan .steps b{font-size:19px} #plan .steps small{color:var(--mute);font-size:14px} #plan .steps span{display:flex;gap:6px;margin-top:8px} #plan .steps span button{flex:1;min-height:44px;padding:0 2px;border-radius:8px;border:1px solid var(--line);background:#000;color:var(--txt);font-size:14px} #plan button:disabled{opacity:.35} #plan .steps .on{background:rgba(74,170,225,.12)}
   #plan .combo{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;margin-bottom:8px;color:var(--mute);line-height:1.4} #plan .combo b{color:var(--acc);font-size:22px;font-weight:800} #plan .combo button{flex:none;background:none;border:0;color:var(--txt);text-decoration:underline;font-size:14px;min-height:44px} #plan .ks button{flex:1 1 30%} #plan .add .q:not(:first-child){margin-top:16px} #plan .put{border:2px solid var(--acc);font-weight:700;margin-top:16px} #plan .dl{display:block;margin:14px auto 0;color:var(--txt)} #plan .sv{margin-top:14px} #plan .rs button{min-width:64px}
@@ -241,6 +241,13 @@
   [data-act][data-screen="2"] :is(#bk,#fl,#cv,.vp){transform:perspective(calc(var(--u)*620)) rotateY(-12deg)} #vid.tilt{transform:perspective(620px) rotateY(-12deg)} #vid.live.mir.tilt{transform:perspective(620px) rotateY(-12deg) scaleX(-1)}
   #run[data-act] #hud:is(.good,.bad) .top{height:calc(var(--u)*190 + env(safe-area-inset-top))} [data-act][data-screen="2"] #hud:is(.good,.bad) .top{height:40%} @media (prefers-reduced-motion:reduce){#acn.pop{animation:none}}
 </style>
+<style>
+  /* מי ואיפה, במסך הבית (עדן 31.12: "לא ראיתי איפה אני יכול לעשות שזה אורח או להחליף בין שק לצללים") */
+  #homeWho{position:relative;z-index:3;flex:none;margin:6px 0 10px} #homeWho .seg{display:flex;gap:8px;margin:0 0 8px} #homeWho .seg[hidden]{display:none} #homeWho .seg button{flex:1 1 0;min-width:0;min-height:48px;padding:4px 2px;font-size:17px}
+  /* הכפתור התחתון באימונים ובהגדרות: fixed ולא sticky. באייפון sticky נתקע באמצע המסך וכיסה בחירות (צילומים של עדן, 31.12). filter ירד מאותה סיבה */
+  .view .go.stick{position:fixed;inset:auto max(16px,calc(50vw - 264px)) calc(10px + env(safe-area-inset-bottom));width:auto;margin:0;z-index:4;filter:none;box-shadow:0 0 0 10px #000} .view:has(>.stick){padding-bottom:calc(110px + env(safe-area-inset-bottom))!important} #vMain #start{position:static}
+  @media(max-width:389px){.verbar{flex-wrap:nowrap!important} .verbar img{min-width:0!important;flex:0 1 auto!important;max-width:44vw} .verbar #verMsg:empty{display:none}}
+</style>
 <script>document.getElementById(document.documentElement.dataset.look === "design" ? "cssDesign" : "cssSimple").media = "all";</script>
 </head>
 <body>
@@ -259,14 +266,16 @@
   <div class="up" id="homeUp" role="status" hidden></div>
   <button class="ghost" id="homeSave" hidden>לשמור את מה שלא עלה</button>
   <div class="err" id="homeErr" hidden></div>
+  <div id="homeWho" hidden>
+    <div class="seg modes" id="whoSeg" role="group" aria-label="מי מתאמן" hidden><button data-w="me">אני</button><button data-w="guest">אורח</button></div>
+    <div class="seg modes" id="placeSeg" role="group" aria-label="איפה מתאמנים" hidden></div>
+  </div>
   <button class="go" id="start">התחל</button>
     <nav><button id="toPick">האימונים</button><button id="statsBtn">הנתונים שלי</button><button id="galBtn" hidden>הגלריה</button><button id="toSet">הגדרות</button></nav>
   </div>
   <div class="view" id="vPick" hidden>
     <h1>מה מתאמנים?</h1>
-  <div class="seg modes" id="whoSeg" role="group" aria-label="מי מתאמן" hidden><button data-w="me">אני</button><button data-w="guest">אורח<small>לא נכנס לנתונים שלי</small></button></div>
   <div id="guestCard" hidden style="margin-bottom:12px"><button class="tile" data-test="guest" style="width:100%"><b>מסלול אורח</b><small>שלוש חזרות מכל מכה, אישור, ובסוף מכות מעורבות</small><i>3 דק׳</i></button></div>
-  <div class="seg modes" id="placeSeg" role="group" aria-label="איפה מתאמנים" hidden></div>
   <p class="note" id="placeNote" role="status" hidden></p>
   <div class="card">
     <div class="q">עמידה</div>
@@ -513,7 +522,7 @@
   <div id="noteBox" class="card" style="margin-top:12px"></div>
   <button class="go" id="same" style="margin-top:14px">עוד פעם, אותו אימון</button>
   <button class="ghost" id="again">למסך הבית</button>
-  <p class="note">הסטים נשמרים בתיקייה שלך בדרייב. הספירה לא הייתה נכונה? לכתוב לעדן כמה מכות היו באמת.</p>
+  <p class="note">הסטים נשמרים בתיקייה שלך בדרייב. הספירה לא הייתה נכונה? לספר בהקלטה כמה מכות היו באמת.</p>
 </section>
 
 <canvas id="rc"></canvas>
@@ -521,8 +530,8 @@
 <script type="module">
 // מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
 import { MASTER } from "./env.js";
-/* const VER = 9.3; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
-const TEST_APP = "בודקים 6.4", MAIN = "מאסטר 9.3", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+/* const VER = 9.4; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
+const TEST_APP = "בודקים 6.5", MAIN = "מאסטר 9.4", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -1028,7 +1037,7 @@ function step(res, now) {
         R.phase = "learn"; R.learnStart = now; R.lastNag = now; R.cal.begin();
         const k = R.learnQ[0];
         speak(learnClip(k), T(`עכשיו מכיילים ${PLURAL(k)}. שלוש חזרות: זורקים, מחזיקים שנייה בסוף, וחוזרים לגארד`, `three ${k}s, elbow bent`));
-      } else if (R.guide) { R.phase = "countdown"; R.cdStart = now + guideIntro(); }
+      } else if (R.guide) { R.phase = "countdown"; R.cdStart = now + guideIntro() - (R.guide.fix && R.guide.i ? 2400 : 0); }
       else if (R.coach) { R.phase = "countdown"; R.cdStart = now + 3600; speak("coach_intro", T("אני קורא מכה, אתה זורק. מתחילים", "I call, you throw")); }
       else { R.phase = "countdown"; R.cdStart = now + 1600; speak(setClip(S.strike), T(`עכשיו סט ${PLURAL(S.strike)}`, `now ${S.strike}s`)); } // אומרים מה עושים, ואז 3-2-1
     }
@@ -1332,7 +1341,7 @@ function setData(sec) {
 }
 const fbRow = (x) => { const o = (x.fb?.per || []).map((p) => p.out).filter((v) => v > 0).sort((a, b) => a - b); return o.length ? [{ k: x.strike, n: o.length, out: o[o.length >> 1] }] : []; };
 function afterSet(d, rows) { // שיאים, הערה וכפתורי ההמשך
-  $("same").hidden = $("noteBox").hidden = false; $("again").textContent = "למסך הבית"; note.open({ set: d?.title || "", stamp: stamp(), ver: VER, app: APP, phone });
+  $("same").hidden = $("noteBox").hidden = false; $("again").textContent = "למסך הבית"; note.open({ set: d?.title || "", ...(visitor() && { who: "guest" }), stamp: stamp(), ver: VER, app: APP, phone });
   let L = []; const day0 = new Date().setHours(0, 0, 0, 0); if (d?.hits && !visitor()) try { L = bests({ ...d, rows, today: loadHistory().filter((x) => x.t >= day0).reduce((n, x) => n + x.count, 0), name: (k) => STRIKE_NAME[k] }); } catch (e) { console.warn("bests", e); }
   $("bestBox").hidden = !L.length; $("bestBox").innerHTML = L.map((t) => `<p>${t}</p>`).join("");
 }
@@ -1644,11 +1653,11 @@ function guideStep(lm, world, b, now) {
 async function guideNext() { // החלק נגמר: שומרים, ועוברים לחלק הבא בלי לגעת בטלפון
   const G = R.guide, last = G.i === G.parts.length - 1;
   R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest; if (last && G.run.p.teach && visitor()) { S.mode = "coach"; save(); paintMode(); } /* סיים ללמוד: הסט הבא עם המאמן */ if (G.fix) { G.res.push(fixResult(G.run)); if (!visitor()) markDoubts(G.run.p.fix.g, G.res.at(-1).more ? { deep: true } : { fixed: Date.now() }); }
-  const ms = G.plan ? gTell(last ? ["p_plan_end"] : ["p_rest", ...sayStep(G.parts[G.i + 1].list[0])]) : gSay(last ? "g_end" : "g_rest"); if (G.plan && last) G.done = true;
+  const ms = G.plan ? gTell(last ? ["p_plan_end"] : ["p_rest", ...sayStep(G.parts[G.i + 1].list[0])]) : G.fix && !last ? 0 : gSay(last ? "g_end" : "g_rest"); if (G.plan && last) G.done = true;
   await keepSet(true);
   if (last) return endTraining();
   G.i++; G.run = gRun(G.parts[G.i], G.run); G.chinAt = []; S.strike = G.run.p.k;
-  R = setState(R, true); R.guide = G; R.phase = "guard"; R.restUntil = G.plan ? Math.max(t0 + rest * 1000, clk() + 1500) : clk() + ms + 1000;
+  R = setState(R, true); R.guide = G; R.phase = "guard"; R.restUntil = G.plan ? Math.max(t0 + rest * 1000, clk() + 1500) : G.fix ? 0 : clk() + ms + 1000; /* סשן תיקונים: בלי הפסקה בין הקומבינציות (אור 31.12: "המעברים היו איטיים, רציתי כבר להרביץ") */
 }
 function guideOver() { if (R?.guide) { S.strike = R.guide.back; paintLearn(); } } // המכה שנבחרה במסך הבית חוזרת להיות מה שהייתה
 // 5.0: מסוף הקריאה, לא מתחילתה. ב-24.12 עדן זרק 1.4-2.5 שנ׳ אחרי תחילת הקריאה, וכמעט הכל נרשם כפספוס (cur.ms = אורך הקריאה)
@@ -1852,7 +1861,7 @@ async function drain() {
   } catch (e) { console.warn("outbox", e); }
   draining = false; if (UP.size) paintUp();
 }
-addEventListener("online", drain); document.addEventListener("visibilitychange", () => { if (!document.hidden) drain(); });
+addEventListener("online", () => { drain(); note.flush(); }); document.addEventListener("visibilitychange", () => { if (!document.hidden) drain(); });
 
 // ---------- אימון בהמשכים (עדן 21.12.2026): בסוף כל סט שואלים אם להמשיך ולאן, בקול או בהרמת יד ----------
 // אחרי מכה: המכות שנשארו באותה יד. אחרי שלוש המכות של היד: להחליף יד, לחזור על מכה, או לסיים
@@ -2009,7 +2018,7 @@ let asked = false;
 async function whoAmI() { paintOwner(); if (asked || !user()?.token) return; asked = true; try { const r = await upApi({ action: "me", token: user().token }); if (r.ok) { const was = user(); setUser({ ...was, owner: !!r.owner, shared: r.shared, parentOk: r.parentOk }); if (was.parentOk !== r.parentOk) paintUser(); /* אישור הורה שבוטל או אושר בינתיים */ else paintOwner(); } } catch (e) { console.warn("me", e); } } // פעם אחת בכל פתיחה
 for (const [id, key] of [["kneeSeg", "knees"], ["teepSeg", "teeps"], ["lowSeg", "low"]]) { const paint = () => { document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", !!b.dataset.v === !!S[key])); teepNote(); }; paintFocus($("focusBox")); $(id).onclick = (e) => { const b = e.target.closest("button"); if (b) { S[key] = !!b.dataset.v; save(); paint(); } }; paint(); REPAINT.push(paint); }
 const MODES = { plan: "plan", coach: true, single: false, guide: "guide" };
-function paintStart() { opening = false; $("start").textContent = S.mode === "plan" ? `להתחיל: ${findPlan(S.plan).name}` : S.mode === "guide" ? `להתחיל: ${document.querySelector(`.tile[data-test="${S.guideTest}"] b`)?.textContent || "תחנה"}` : S.mode === "coach" ? "להתחיל עם המאמן" : `להתחיל: ${S.target} ${PLURAL(S.strike)}`; if (MASTER) $("start").textContent += " · " + placeName(S.place) + (visitor() ? " · אורח" : ""); }
+function paintStart() { opening = false; $("start").textContent = S.mode === "plan" ? `להתחיל: ${findPlan(S.plan).name}` : S.mode === "guide" ? `להתחיל: ${document.querySelector(`.tile[data-test="${S.guideTest}"] b`)?.textContent || "תחנה"}` : S.mode === "coach" ? "להתחיל עם המאמן" : `להתחיל: ${S.target} ${PLURAL(S.strike)}`; }
 function paintMode() { document.querySelectorAll("#home [data-mode]").forEach((x) => (x.hidden = !x.dataset.mode.split(" ").includes(S.mode))); paintStart(); }
 $("home").addEventListener("click", () => { if (!opening) paintMode(); });
 const paintPlans = planUI({ list: $("planList"), page: $("plan"), name: (k) => STRIKE_NAME[k], get: () => S.plan, set: (id) => { S.plan = id; save(); }, open: () => { preview(null); show("plan"); scrollTo(0, 0); }, close: () => { show("home"); for (const v of ["vMain", "vPick", "vSet"]) $(v).hidden = v !== "vPick"; paintMode(); $("planList").scrollIntoView({ block: "start" }); } });
@@ -2032,11 +2041,11 @@ $("same").onclick = () => { const m = lastMode; again(); start(m); };
 $("skip").onclick = () => { if (R?.restUntil) { R.restSaid = true; R.restUntil = clk(); } };
 document.querySelectorAll(".tile").forEach((b) => (b.classList.toggle("on", b.dataset.test === (MASTER ? S.guideTest : ASK)), b.onclick = () => { S.guideTest = b.dataset.test; save(); start("guide"); })); // לחיצה אחת ומתחילים
 if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של הזיהוי, ובחירת המראה
-  const paintPlace = () => { $("placeSeg").innerHTML = PLACES.map(([p, n, d]) => `<button data-p="${p}" class="${p === S.place ? "on" : ""}" aria-pressed="${p === S.place}">${n}<small>${d}</small></button>`).join(""); const tip = PLACES.find(([p]) => p === S.place)[3]; $("placeNote").textContent = tip || ""; $("placeNote").hidden = !tip || visitor(); $("airTiles").hidden = S.place !== "air"; document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("on", b.dataset.test === S.guideTest)); };
+  const paintPlace = () => { $("placeSeg").innerHTML = PLACES.map(([p, n, d]) => `<button data-p="${p}" class="${p === S.place ? "on" : ""}" aria-pressed="${p === S.place}" title="${d}">${n}</button>`).join(""); const tip = PLACES.find(([p]) => p === S.place)[3]; $("placeNote").textContent = tip || ""; $("placeNote").hidden = !tip || visitor(); $("airTiles").hidden = S.place !== "air"; document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("on", b.dataset.test === S.guideTest)); };
   $("placeSeg").hidden = false; paintPlace(); $("placeSeg").onclick = (e) => { const p = e.target.closest("button")?.dataset.p; if (!p) return; if (p === "pair") { if (atRisk().length && !confirm("יש סרטון שעוד לא עלה ולא נשמר בטלפון. אם עוברים עכשיו לזוגות, הוא יימחק. לעבור בכל זאת?")) return; return void (location.href = "../duo/"); } toPlace(S, p); repaint(); };
   const paintWho = () => $("whoSeg").querySelectorAll("button").forEach((b) => { const on = (b.dataset.w === "guest") === visitor(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); $("guestCard").hidden = !visitor(); }), repaint = () => { save(); for (const f of REPAINT) f(); paintLearn(); paintPlans(); paintPlace(); paintWho(); paintMode(); };
   meAgain = () => { if (!backToMe(S)) return false; repaint(); return true; }; document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("home").hidden) meAgain(); });
-  $("whoSeg").hidden = false; paintWho(); $("whoSeg").onclick = (e) => { const w = e.target.closest("button")?.dataset.w; if (w) { toWho(S, w); repaint(); paintFig(false); } };
+  $("homeWho").hidden = $("whoSeg").hidden = false; paintWho(); $("whoSeg").onclick = (e) => { const w = e.target.closest("button")?.dataset.w; if (w) { toWho(S, w); repaint(); paintFig(false); } };
   $("modeGuide").hidden = $("proSet").hidden = $("galBtn").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
   $("lookSeg").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === look); b.setAttribute("aria-pressed", b.dataset.v === look); b.onclick = () => { localStorage.setItem("baglook", b.dataset.v); location.reload(); }; });
 }
@@ -2059,7 +2068,7 @@ function paintMic(on) { for (const id of ["micRun", "micDone"]) { const el = $(i
 let micDenied = false; // סירבו למיקרופון: לא שואלים שוב בכל לחיצה (רק אחרי כיבוי והדלקה של פקודות קול)
 $("vcmd").addEventListener("change", () => { micDenied = false; });
 document.addEventListener("click", () => { if (listening() && !recog && !micDenied) startVoiceCmds(true); }, true);
-document.addEventListener("visibilitychange", () => { vl(document.hidden ? "hidden" : "visible"); if (document.hidden) { audioOld = true; interrupt("hidden"); } });
+document.addEventListener("visibilitychange", () => { vl(document.hidden ? "hidden" : "visible"); if (document.hidden) { note.stop(); audioOld = true; interrupt("hidden"); } });
 let recog = null;
 function startVoiceCmds(tap = false) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

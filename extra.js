@@ -21,32 +21,34 @@ export function bests({ title, hits, sec, of, done, rows, today, name }) {
 }
 const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
 export function noteCard(box, { send, micOpen, micClose }) {
-  let rec = null, st = null, blob = null, tick = 0, info = {}, url = null, gen = 0;
-  box.innerHTML = `<div class="q">איך היה?</div><textarea id="noteT" rows="3" maxlength="2000" aria-label="הערה על האימון" placeholder="מה אהבת, מה הפריע, ואיזו מכה לא נתפסה"></textarea><button class="ghost rc">להקליט הערה</button><audio controls hidden></audio><button class="ghost sn" disabled>לשלוח את ההערה לעדן</button><p class="note" role="status"></p>`;
-  const q = (s) => box.querySelector(s), T = q("textarea"), say = (t) => (q(".note").textContent = t), ready = () => (q(".sn").disabled = !!rec || !(T.value.trim() || blob)); T.oninput = ready;
+  let rec = null, st = null, tick = 0, info = {}, sent = 0, gen = 0, busy = false;
+  box.innerHTML = `<div class="q">איך היה?</div><textarea id="noteT" rows="3" maxlength="2000" aria-label="הערה על האימון" placeholder="מה אהבת, מה הפריע, ואיזו מכה לא נתפסה"></textarea><button class="ghost rc">להקליט הערה</button><button class="ghost sn" hidden>לשלוח מה שכתבתי</button><p class="note" role="status"></p>`;
+  const q = (s) => box.querySelector(s), T = q("textarea"), say = (t) => (q(".note").textContent = t), ready = () => (q(".sn").hidden = !!rec || !T.value.trim()); T.oninput = ready; // הקלטה נשלחת לבד ברגע שעוצרים (עדן 31.12). הכפתור רק למי שכותב
   const stop = () => { clearInterval(tick); if (rec?.state === "recording") rec.stop(); };
-  const clear = () => { T.value = ""; blob = null; q("audio").hidden = true; q(".rc").textContent = "להקליט הערה"; ready(); };
+  const clear = () => { T.value = ""; q(".rc").textContent = "להקליט הערה"; ready(); };
   q(".rc").onclick = async () => {
     if (rec) return stop(); const id = gen, b = q(".rc"); b.disabled = true;
     try { micOpen(); st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micClose(); console.warn("note mic", e); return say("אין גישה למיקרופון. אפשר לכתוב במקום."); } finally { b.disabled = false; }
     if (id !== gen) { st.getTracks().forEach((t) => t.stop()); return micClose(); }
     const s0 = st, parts = [], mime = ["audio/mp4", "audio/webm;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m)), t0 = Date.now(), r = (rec = new MediaRecorder(s0, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : {}));
     r.ondataavailable = (e) => e.data.size && parts.push(e.data);
-    r.onstop = () => { s0.getTracks().forEach((t) => t.stop()); if (rec === r) rec = null; micClose(); if (id !== gen) return; blob = new Blob(parts, { type: r.mimeType }); if (url) URL.revokeObjectURL(url); q("audio").src = url = URL.createObjectURL(blob); q("audio").hidden = false; b.textContent = "להקליט מחדש"; say(""); ready(); };
-    r.start(); ready(); const p = () => { const s = Math.round((Date.now() - t0) / 1000); b.textContent = `לעצור את ההקלטה (${s} שנ׳)`; if (s >= 90) stop(); }; p(); tick = setInterval(p, 500);
+    const mine = { ...info }; r.onstop = async () => { s0.getTracks().forEach((t) => t.stop()); if (rec === r) rec = null; clearInterval(tick); micClose(); const b0 = new Blob(parts, { type: r.mimeType }), here = id === gen; b.textContent = "להקליט הערה"; if (Date.now() - t0 < 1000 || !b0.size) { if (here) { say("ההקלטה קצרה מדי. אפשר לנסות שוב."); ready(); } return; } await post(mine, here ? T.value.trim() : "", b0, id); }; // גם מי שיצא מהמסך באמצע: מה שהוקלט נשלח
+    r.start(); ready(); const p = () => { const s = Math.round((Date.now() - t0) / 1000); b.textContent = `לסיים ולשלוח (${s} שנ׳)`; if (s >= 90) stop(); }; p(); tick = setInterval(p, 500);
   };
-  q(".sn").onclick = async () => {
-    const id = gen; q(".sn").disabled = true; say("שולח…");
+  async function post(meta, text, audio, id) {
+    const here = () => id === gen; if (here()) { say("שולח…"); q(".sn").hidden = true; }
     try {
-      const n = { ...info, note: T.value.trim(), at: new Date().toISOString(), audio: blob ? { type: blob.type, b64: await b64(blob) } : null };
-      let t = "ההערה נשלחה, תודה.";
-      try { await send(n); } catch (e) { console.warn("note", e); localStorage.setItem(PEND, JSON.stringify([...read(PEND, []), n])); t = "אין חיבור כרגע. ההערה נשמרה, ותישלח בפתיחה הבאה."; }
-      if (id === gen) { clear(); say(t); }
-    } catch (e) { console.warn("note", e); if (id === gen) { say("ההערה לא נשלחה. לנסות שוב."); ready(); } }
-  };
+      const n = { ...meta, ...(audio && { stamp: meta.stamp + "_" + (++sent) }), note: text, at: new Date().toISOString(), audio: audio ? { type: audio.type, b64: await b64(audio) } : null };
+      let t = "✓ ההערה נשלחה, תודה."; let kept = true; try { localStorage.setItem(PEND, JSON.stringify([...read(PEND, []), n])); } catch { kept = false; } // קודם בטוח בטלפון
+      busy = true; try { await send(n); unpend(n); } catch (e) { if (!kept) throw e; console.warn("note", e); t = "אין חיבור כרגע. ההערה שמורה, ותישלח לבד."; } finally { busy = false; }
+      if (here()) { clear(); say(t); }
+    } catch (e) { console.warn("note", e); if (here()) { say("ההערה לא נשלחה. לנסות שוב."); ready(); } }
+  }
+  const unpend = (n) => { const rest = read(PEND, []).filter((x) => x.at !== n.at); if (rest.length) localStorage.setItem(PEND, JSON.stringify(rest)); else localStorage.removeItem(PEND); };
+  q(".sn").onclick = () => post({ ...info, stamp: info.stamp + "_" + (++sent) }, T.value.trim(), null, gen);
   return {
-    open(i) { gen++; stop(); info = i; clear(); say(""); }, leave() { gen++; stop(); },
-    async flush() { const L = read(PEND, []); if (!L.length) return; for (const n of L) { try { await send(n); } catch { return; } const rest = read(PEND, []).filter((x) => x.at !== n.at); if (rest.length) localStorage.setItem(PEND, JSON.stringify(rest)); else localStorage.removeItem(PEND); } } // נמחקת רק אחרי שנשלחה,
+    open(i) { gen++; stop(); info = i; clear(); say(""); }, leave() { gen++; stop(); }, stop,
+    async flush() { if (busy) return; busy = true; try { for (const n of read(PEND, [])) { await send(n); unpend(n); } } catch {} busy = false; }, // נמחקת רק אחרי שנשלחה
   };
 }
 

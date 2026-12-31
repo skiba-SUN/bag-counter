@@ -118,7 +118,7 @@ const elbows = () => [
 // מסלול אורח (עדן 31.12.2026: "שלוש חזרות מכל דבר, אתה מאשר לו, ואז הוא עושה. לאט, אבל לא לאט מדי"). מסבירים בקצרה, מחכים לשלוש נכונות, מאשרים רק אם באמת נתפסו, ובסוף מכות מעורבות בלי הסבר
 const GUEST = [["gs_jab", "jab"], ["gs_cross", "cross"], ["g_cmb_gs12", ["jab", "cross"], "gs12"], ["gs_hook", "lhook"], ["g_cmb_gs123", ["jab", "cross", "lhook"], "gs123"], ["gs_knee", "rknee"], ["g_cmb_gs12k", ["jab", "cross", "rknee"], "gs12k"]];
 const praise = (i) => ({ say: (run) => { const c = run.log.findLast((x) => x.burst || x.combo); return (c?.combo ? c.reps.filter((x) => x.ok).length >= 2 : c?.ok) ? "gs_ok" + (i % 3 + 1) : "gs_on"; } });
-const guestPath = () => [{ k: "jab", name: "guest", title: "מסלול אורח", intro: "gs_in", legs: true, teach: true, steps: [{ say: "gs_guard", hold: 1500 }, ...GUEST.flatMap(([say, k, id], i) => [{ say, hold: 1 }, id ? { combo: k, id, n: 3 } : burst(k, 3, ""), praise(i)]), { say: "gs_test" }, ...["jab", "lhook", "cross", "rknee", "jab", "cross", "lhook", "rknee"].map((k) => ({ rep: k, tag: "" }))] }];
+const guestPath = () => [{ k: "jab", name: "guest", title: "מסלול אורח", intro: "gs_in", legs: true, teach: true, steps: [...GUEST.flatMap(([say, k, id], i) => [{ say, hold: 1 }, id ? { combo: k, id, n: 3 } : burst(k, 3, ""), praise(i)]), { say: "gs_test" }, ...["jab", "lhook", "cross", "rknee", "jab", "cross", "lhook", "rknee"].map((k) => ({ rep: k, tag: "" }))] }];
 
 // מה על המסך במסלול האורח: המכה שמתרגלים עכשיו (או זו שמסבירים עליה) וכמה מתוך שלוש. מיד אחרי הצלחה: "יפה"
 export function teachView(run) {
@@ -167,7 +167,7 @@ export class GuideRun {
       if (c.do) { if (now >= c.until) { this.cur = null; this.seen(null); this.at = now + 900; } return; }
       if (c.face != null) { // ממשיכים כשהגוף עומד בזווית שנייה שלמה. אחרי 15 שניות ממשיכים בכל מקרה, והזווית בפועל נשמרת
         const yaw = this.yaw = yawOf(world), over = c.face && yaw * Math.sign(c.face) > Math.abs(c.face) && Math.abs(yaw) < 100 && now > c.from + 3500, near = Math.abs(yaw - c.face) < 22 || over; /* הסתובב יותר מדי: אחרי 3.5 שנ' ממשיכים, והזווית בפועל נרשמת. 26.12 הוא חיכה 15 שנ' ב-75 מעלות */ c.since = near ? c.since || now : 0;
-        if ((c.since && now - c.since > 1000 && now > c.from) || now - c.t > 15000) { c.yaw = Math.round(yaw); c.ok = !!c.since; c.end = now; this.cur = null; this.early = []; this.at = now + this.say("g_f_ok", true) + 300; }
+        if ((c.since && now - c.since > 1000 && now > c.from) || now - c.t > 15000) { c.yaw = Math.round(yaw); c.ok = !!c.since; c.end = now; this.cur = null; this.early = []; if (this.p.quick) { this.seen(null); this.at = now + 200; } else this.at = now + this.say("g_f_ok", true) + 300; }
         else if (now > (c.nag || c.from) + 5000) { c.nag = now; this.say(yaw < c.face ? "g_f_more_left" : "g_f_more_right", true); }
         return;
       }
@@ -202,8 +202,9 @@ export class GuideRun {
       return;
     }
     if (hits?.length) this.early.push(...hits); // 6.7: מי שמתחיל קומבינציה כשהקול עוד מסיים לדבר: המכות נשמרות
+    const nx = this.p.steps[this.i + 1], first = nx?.burst || nx?.combo?.[0];
+    if (this.eager && first && this.early.some((h) => h.t > this.eager && this.fits(h, first))) this.at = now; // כבר התחיל לזרוק את המכה הנכונה: לא מחכים שההסבר ייגמר
     if (now < this.at) return;
-    const nx = this.p.steps[this.i + 1];
     if (!nx) { this.done = true; return; }
     if (nx.rep || nx.go) { // לפני קריאה: היד סיימה לזוז. ממתינים שנייה לכל היותר, ורק כשרואים יד למטה מחכים עוד
       this.waitSince ||= now;
@@ -212,14 +213,14 @@ export class GuideRun {
       this.nagged = false; this.waitSince = 0;
     }
     this.i++;
-    if (nx.say && nx.face == null) { const key = typeof nx.say === "function" ? nx.say(this) : nx.say, d = this.say(key, true); this.log.push({ say: key, t: now }); this.at = now + d + (nx.hold || (this.p.steps[this.i + 1]?.burst ? 0 : 500)); return; } // לפני רצף אין המתנה: אפשר להתחיל מיד
+    if (nx.say && nx.face == null) { const key = typeof nx.say === "function" ? nx.say(this) : nx.say, d = this.say(key, true); if (this.p.quick || this.p.teach) { this.early = []; this.eager = now; } this.log.push({ say: key, t: now }); this.at = now + d + (nx.hold || (this.p.steps[this.i + 1]?.burst ? 0 : 500)); return; } // לפני רצף אין המתנה: אפשר להתחיל מיד
     if (nx.do) { const d = this.say(nx.do, true); this.cur = { do: nx.do, big: nx.big, key: nx.k, n: nx.n, t: now, from: now + d, until: now + d + nx.hold }; this.log.push(this.cur); return; }
     if (nx.face != null) { const d = this.say(nx.say, true); this.cur = { face: nx.face, t: now, from: now + d }; this.log.push(this.cur); return; }
     if (nx.chin) { const d = this.say("g_chin", true); this.cur = { chin: true, t: now, until: now + d + nx.chin }; this.log.push(this.cur); return; }
     if (nx.name) { this.lastK = nx.name; this.log.push({ say: "name:" + nx.name, t: now }); this.at = now + this.cue(nx.name, "") + 600; return; }
-    if (nx.burst) { this.cur = { k: nx.burst, tag: nx.tag, burst: true, n: nx.n, hits: [], t: now, last: now, ok: null }; this.lastK = nx.burst; this.log.push(this.cur); return; }
+    if (nx.burst) { this.cur = { k: nx.burst, tag: nx.tag, burst: true, n: nx.n, hits: [], t: now, last: now, ok: null }; this.lastK = nx.burst; this.log.push(this.cur); const e = this.early.filter((h) => this.eager && h.t > this.eager && this.fits(h, nx.burst)); this.early = []; this.eager = 0; for (const h of e.slice(0, nx.n)) { this.cur.hits.push({ start: null, peak: h.t, end: null, got: h.k }); this.lastHit = h.t; this.ok++; this.n++; this.seen(true); } return; }
     if (nx.combo && this.tell) { this.tell = false; this.i--; this.at = now + this.say("g_cmb_" + nx.id, true); return; } // אחרי הפסקה מזכירים מה זורקים
-    if (nx.combo) { this.cur = { combo: nx.combo, id: nx.id, show: nx.show, n: this.left ?? nx.n, reps: [], g: [], t: now, last: now }; this.left = null; this.log.push(this.cur); const e = this.early; this.early = []; this.combo(this.cur, now, e, true); return; }
+    if (nx.combo) { this.cur = { combo: nx.combo, id: nx.id, show: nx.show, n: this.left ?? nx.n, reps: [], g: [], t: now, last: now }; this.left = null; this.log.push(this.cur); const e = this.eager ? this.early.filter((h) => h.t > this.eager) : this.early; this.early = []; this.eager = 0; this.combo(this.cur, now, e, true); return; }
     if (nx.go) { this.goAt ||= now + 1200 + Math.random() * 2000; if (now < this.goAt) { this.i--; return; } this.goAt = 0; this.cur = { k: nx.go, go: true, tag: "", try: 1, t: now, ok: null }; this.log.push(this.cur); this.say("g_go", true); return; } // זמן אקראי, כדי שלא ינחש
     this.cur = { k: nx.rep, tag: nx.tag, try: this.retry ? 2 : 1, t: now, ok: null }; this.retry = false;
     this.log.push(this.cur); if (nx.rep !== this.lastK) this.cue(nx.rep, nx.tag); this.lastK = nx.rep;
@@ -257,7 +258,7 @@ export class GuideRun {
 }
 // הטקסטים. אותם מפתחות ב-audio/clips.json (הקול), וכאן לגיבוי בקול המערכת
 export const TEXT = { ...FREE_TEXT,
-  gs_in: "נעים להכיר. בשלוש דקות לומדים את הבסיס, שלוש חזרות מכל מכה. צפצוף גבוה אומר שתפסתי", gs_guard: "קודם העמידה. רגל אחת קדימה, ברכיים רכות, ושתי הידיים ליד הפנים", gs_jab: "ג'ב. היד הקדמית ישר קדימה, ומיד חוזרת לפנים. שלוש פעמים", gs_cross: "קרוס. היד האחורית ישר קדימה, והירך מסתובבת איתה. שלוש פעמים", g_cmb_gs12: "ועכשיו ביחד. ג'ב, קרוס. שלוש פעמים", gs_hook: "הוק ביד הקדמית. המרפק עולה לגובה הכתף, והיד באה מהצד. שלוש פעמים", g_cmb_gs123: "שלוש מכות ברצף. ג'ב, קרוס, הוק. שלוש פעמים", gs_knee: "ברך. הרגל האחורית עולה ישר קדימה, והירך נדחפת לפנים. שלוש פעמים", g_cmb_gs12k: "ג'ב, קרוס, ברך. שלוש פעמים", gs_ok1: "יפה, תפסתי את כולן", gs_ok2: "מעולה, בדיוק ככה", gs_ok3: "מצוין. ממשיכים", gs_on: "זה יבוא עם הזמן. ממשיכים", gs_test: "עכשיו בלי הסברים. אני אומר מכה, וזורקים רק אותה",
+  gs_in: "נעים להכיר. רגל אחת קדימה, ידיים ליד הפנים. שלוש חזרות מכל מכה, וצפצוף אומר שתפסתי", gs_jab: "ג'ב. היד הקדמית ישר קדימה, ומיד חוזרת לפנים. שלוש פעמים", gs_cross: "קרוס. היד האחורית ישר קדימה, והירך מסתובבת איתה. שלוש פעמים", g_cmb_gs12: "ועכשיו ביחד. ג'ב, קרוס. שלוש פעמים", gs_hook: "הוק ביד הקדמית. המרפק עולה לגובה הכתף, והיד באה מהצד. שלוש פעמים", g_cmb_gs123: "שלוש מכות ברצף. ג'ב, קרוס, הוק. שלוש פעמים", gs_knee: "ברך. הרגל האחורית עולה ישר קדימה, והירך נדחפת לפנים. שלוש פעמים", g_cmb_gs12k: "ג'ב, קרוס, ברך. שלוש פעמים", gs_ok1: "יפה, תפסתי את כולן", gs_ok2: "מעולה, בדיוק ככה", gs_ok3: "מצוין. ממשיכים", gs_on: "זה יבוא עם הזמן. ממשיכים", gs_test: "עכשיו בלי הסברים. אני אומר מכה, וזורקים רק אותה",
   g_in_elbow: "מרפקים, באוויר. מרפק מהצד, באותו מסלול כמו הוק. אני אומר איזו יד, ואתה זורק ארבע פעמים, בקצב שלך. אחרי כל מרפק חוזרים לגארד", g_in_elup: "עכשיו מרפק עולה, מלמטה למעלה, כמו אפרקט. ארבע פעמים בכל יד", g_in_elmix: "עכשיו מכה אחת בכל פעם, לא בקומבינציה. פעם מרפק, ופעם הוק או אפרקט. תקשיב איזו אני אומר, ואחרי כל אחת תחזור לגארד", g_in_elca: "קומבינציות. אותה קומבינציה, פעם עם הוק ופעם עם מרפק. אחרי כל קומבינציה תחזור לגארד לשנייה", g_in_elcb: "עוד קומבינציות. גם כאן, פעם עם מרפק ופעם בלי", g_in_eln: "חלק אחרון, בלי לזרוק אף מכה. תנועות שדומות למרפק, כדי שאדע להבדיל", g_n_cover: "תכסה את הראש עם שתי הידיים, כמו מול מכה, ותחזור לגארד. כמה פעמים, פעם ימין ופעם שמאל", g_x3: "שלוש פעמים",
   g_intro: "סט מודרך. אני אומר מה זורקים, ואתה זורק בקצב שלך. צפצוף גבוה אומר שתפסתי את המכה. כשהמכה מתחלפת, אני אומר לך",
   g_part1: "חלק ראשון", g_part2: "חלק שני", g_part3: "חלק שלישי", g_part4: "חלק רביעי", g_part5: "חלק חמישי", g_part6: "חלק שישי ואחרון",
