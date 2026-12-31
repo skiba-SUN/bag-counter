@@ -213,9 +213,10 @@ export class GuideRun {
   }
   // קומבינציה = קבוצת מכות עם שקט אחריה. סופרים גם כשלא כל המכות זוהו נכון (צפצוף אמצעי), כי האמת היא מה שביקשנו: בדיוק מהטעויות האלה לומדים
   combo(c, now, hits, early) {
+    const L = c.combo.length, due = () => isLeg(c.combo[L - 1]) && !c.g.some((h) => isLeg(h.k)), full = () => c.g.length >= L && !due(); // 6.3: אגרוף מוחזק נספר לפעמים פעמיים ותופס את המקום של הבעיטה. בלי הבעיטה הקומבינציה לא נגמרה (28.12: 3 טיפים אמיתיים יצאו 0 מ-3)
     for (const h of [...hits].sort((a, b) => a.t - b.t)) { if (!early && h.t < c.t - 1500) continue; // הזיהוי מגיע 0.3 שנ' אחרי המכה, ומכה מוקדמת שייכת לאותה קומבינציה
-      if (c.g.length && h.t - c.g.at(-1).t > (c.g.length >= c.combo.length ? 800 : isLeg(h.k) ? 2000 : 1400)) this.closeCombo(c, now); c.g.push({ k: h.k, t: h.t, arm: h.arm }); c.g.sort((a, b) => a.t - b.t); } // ברך מזוהה מהר יותר מאגרוף, ויכולה להגיע לפניו
-    if (c.g.length && now - c.g.at(-1).t > (c.g.length >= c.combo.length ? 900 : isLeg(c.combo[c.g.length]) ? 2700 : 1750)) this.closeCombo(c, now); /* 7.5: טיפ יוצא לאט יותר ומזוהה מאוחר יותר. 27.12 שני טיפים הגיעו אחרי שהקומבינציה נסגרה */ // הזיהוי מגיע כ-0.33 שנ׳ אחרי השיא
+      if (c.g.length && h.t - c.g.at(-1).t > (full() ? 800 : isLeg(h.k) ? 2000 : 1400)) this.closeCombo(c, now); c.g.push({ k: h.k, t: h.t, arm: h.arm }); c.g.sort((a, b) => a.t - b.t); } // ברך מזוהה מהר יותר מאגרוף, ויכולה להגיע לפניו
+    if (c.g.length && now - c.g.at(-1).t > (full() ? 900 : isLeg(c.combo[c.g.length]) || (c.g.length >= L && due()) ? 2700 : 1750)) this.closeCombo(c, now); /* 7.5: טיפ יוצא לאט יותר ומזוהה מאוחר יותר. 27.12 שני טיפים הגיעו אחרי שהקומבינציה נסגרה */ // הזיהוי מגיע כ-0.33 שנ׳ אחרי השיא
     if (c.reps.length >= c.n) { c.ok = true; c.end = now; return this.next(now, 700); }
     if (!c.g.length && now - c.last > (c.nags ? 10000 : 8000)) { if (c.nags) { c.ok = false; c.end = now; this.n += c.n - c.reps.length; this.next(now, 700); } else { c.nags = 1; c.last = now; this.say("g_more", true); } }
   }

@@ -138,7 +138,7 @@
   .terms{font-size:15px;line-height:1.6} .terms h3{font-size:16px;margin:14px 0 4px} .terms p{margin:0} .terms ul{margin:4px 0;padding-inline-start:20px} .terms.open{margin-bottom:16px}
   .verbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px} .verbar b{font-size:22px;font-weight:800;margin-inline-end:auto} .verbar button{min-height:46px;min-width:112px;border-radius:10px;border:2px solid var(--acc);background:#000;color:var(--txt);font-size:17px;font-weight:700;padding:4px 14px} .verbar button.new{background:var(--acc);color:#04121c} .verbar button:active{transform:scale(.97)} .verbar button:disabled{opacity:.6} .verbar span{flex-basis:100%;color:var(--mute);font-size:15px} .verbar span:empty{display:none}
   /* אימון משלי, מוזיקה, הערה */
-  .modes{margin-bottom:12px} .modes button{min-height:64px;font-size:18px} .modes:has(#modeGuide:not([hidden])) button{flex:1 1 40%} .modes small,.mus small{font-size:13px!important} .seg.mus button{flex:1 1 30%}
+  .modes{margin-bottom:12px} .modes button{min-height:64px;font-size:18px} .modes:has(#modeGuide:not([hidden])) button{flex:1 1 40%} #placeSeg button{flex:1 1 40%} #statSeg button{flex:1 1 0;min-width:0;padding-inline:4px} .modes small,.mus small{font-size:13px!important} .seg.mus button{flex:1 1 30%}
   .pl{display:flex;gap:8px;margin-top:8px} .pl button{border-radius:12px;border:2px solid var(--line);background:#000;color:var(--txt);min-height:60px;padding:10px 12px} .pl .pick{flex:1;min-width:0;text-align:start} .pl .pick b{display:block;font-size:18px} .pl .pick small{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:3px} .pl .ed{flex:none;width:72px;font-size:15px} .pl.on .pick{border-color:var(--acc);background:rgba(74,170,225,.16)} .pl button:active{transform:scale(.98)} #planList .new{margin-top:0;border:2px solid var(--acc);font-weight:700;font-size:18px;min-height:56px} #planList .note{margin-top:14px}
   #plan{max-width:560px;margin:0 auto} #plan h1{margin-bottom:12px} #plan .steps{list-style:none;counter-reset:s;margin:14px 0;padding:0} #plan .steps li{counter-increment:s;padding:12px 0;border-top:1px solid var(--line)} #plan .steps li>div{display:grid;grid-template-columns:30px 1fr} #plan .steps li>div:before{content:counter(s);color:var(--acc);font-weight:800;font-size:22px;line-height:1.1;grid-row:span 2} #plan .steps b{font-size:19px} #plan .steps small{color:var(--mute);font-size:14px} #plan .steps span{display:flex;gap:6px;margin-top:8px} #plan .steps span button{flex:1;min-height:44px;padding:0 2px;border-radius:8px;border:1px solid var(--line);background:#000;color:var(--txt);font-size:14px} #plan button:disabled{opacity:.35} #plan .steps .on{background:rgba(74,170,225,.12)}
   #plan .combo{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;margin-bottom:8px;color:var(--mute);line-height:1.4} #plan .combo b{color:var(--acc);font-size:22px;font-weight:800} #plan .combo button{flex:none;background:none;border:0;color:var(--txt);text-decoration:underline;font-size:14px;min-height:44px} #plan .ks button{flex:1 1 30%} #plan .add .q:not(:first-child){margin-top:16px} #plan .put{border:2px solid var(--acc);font-weight:700;margin-top:16px} #plan .dl{display:block;margin:14px auto 0;color:var(--txt)} #plan .sv{margin-top:14px} #plan .rs button{min-width:64px}
@@ -264,6 +264,8 @@
   </div>
   <div class="view" id="vPick" hidden>
     <h1>מה מתאמנים?</h1>
+  <div class="seg modes" id="placeSeg" role="group" aria-label="איפה מתאמנים" hidden></div>
+  <p class="note" id="placeNote" role="status" hidden></p>
   <div class="card">
     <div class="q">עמידה</div>
     <div class="seg" data-key="stance">
@@ -342,7 +344,7 @@
       <button data-v="שמאל">רק שמאל</button>
       <button data-v="both">שתי הידיים</button>
     </div>
-    <div class="q" style="margin-top:18px">ללמד את האפליקציה</div>
+    <div id="airTiles"><div class="q" style="margin-top:18px">ללמד את האפליקציה</div>
     <p class="note" style="margin:0 0 8px">באוויר, כל הגוף בפריים. לחיצה מתחילה מיד, ובסוף הכול עולה לדרייב.</p>
     <div class="tiles">
       <button class="tile" data-test="free"><b>קומבינציה חופשית</b><small>אתה ממציא, אני אומר מה זיהיתי</small><i>כמה שבא לך</i></button>
@@ -357,7 +359,7 @@
       <button class="tile" data-test="knee"><b>ברכיים</b><small>לחזק: סט נוסף</small><i>6 דק׳</i></button>
       <button class="tile" data-test="none"><b>בלי מכות</b><small>סנטר, הגנות ותזוזה. שלא אספור סתם</small><i>4 דק׳</i></button>
       <button class="tile" data-test="chin"><b>סנטר</b><small>ללמד אותי מה גבוה</small><i>2 דק׳</i></button>
-    </div>
+    </div></div>
   </div>
     <button class="go stick" id="pickOk">זה האימון</button>
   </div>
@@ -517,8 +519,8 @@
 <script type="module">
 // מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
 import { MASTER } from "./env.js";
-/* const VER = 9.1; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
-const TEST_APP = "בודקים 6.2", MAIN = "מאסטר 9.1", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+/* const VER = 9.2; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
+const TEST_APP = "בודקים 6.3", MAIN = "מאסטר 9.2", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -542,8 +544,9 @@ import { stepText, planParts, planTotal, planHits, sayStep, findPlan, planUI, Pl
 import { MUSIC, playMusic, stopMusic, duck } from "./music.js";
 import { Snap, playHit } from "./snap.js"; // הצליל של המכה
 import { bests, noteCard, notesPage } from "./extra.js"; // שיאים והערה אחרי סט
-import { Legs, LegSwings, LEG, isKnee, isLeg, isElbow } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
+import { Legs, LegSwings, LEG, isKnee, isLeg, isElbow } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, stillBehind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
+import { PLACES, placeName, solid, toPlace } from "./place.js"; // צללים, שק, פדים, זוגות
 import { gallery } from "./gallery.js"; // כל האימונים, ואיפה כל אחד נמצא
 import * as BOX from "./outbox.js"; // קבצים שמחכים לעלות
 import { analyzeSet, rawFrames, feedbackLines, fbMeta, timeHits, speedRows } from "./feedback.js"; // משוב סוף סט: יד שנייה בגארד, מהירות
@@ -567,24 +570,25 @@ const learnClip = (k) => k === "jab" || k === "cross" ? "learn_" + k : `learn_${
 const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
 
 const $ = (id) => document.getElementById(id);
-const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "pc", chin: true, upload: true, chain: true, pace: "mid", coachHand: "both", guideHand: "both", guideTest: "angles", screen: "2", mode: "plan", plan: "r1", knees: true, teeps: false, low: true, maxCombo: "3", focus: [], focusAt: 0, music: "ext", musicVol: "mid", hitSnd: "boom", floor: "on", fig: "" }; // coachHand: יד אחת כשהשנייה בגבס או מול שק
+const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "pc", chin: true, upload: true, chain: true, pace: "mid", coachHand: "both", guideHand: "both", guideTest: "angles", screen: "2", mode: "plan", plan: "r1", knees: true, teeps: false, low: true, maxCombo: "3", focus: [], focusAt: 0, music: "ext", musicVol: "mid", hitSnd: "boom", floor: "on", fig: "", place: "air" }; // coachHand: יד אחת כשהשנייה בגבס או מול שק
 const SKEY = MASTER ? "bagmaster" : "bagv4", S = Object.assign({}, DEF, MASTER ? { music: "off" /* מוזיקה מהטלפון סוגרת את המיקרופון, ואז אי אפשר לענות בקול */ } : {}, JSON.parse(localStorage.getItem(SKEY) || (MASTER && localStorage.getItem("bagcounter2")) || "null")); // מפתח משלה: v3 באותה כתובת וחולקת את הזיכרון
 if (!["1", "2"].includes(S.screen)) S.screen = "2"; // ההבזק ירד (4.9)
 const save = () => localStorage.setItem(SKEY, JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
-if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow"].includes(ASK)) { S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
+if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow"].includes(ASK)) { if (MASTER && $("airTiles").querySelector(`[data-test="${ASK}"]`)) toPlace(S, "air"); S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
 
 // ---------- מסך הבית ----------
-document.querySelectorAll(".seg").forEach((seg) => {
+const REPAINT = []; // כל מה שמציג הגדרה, בשביל החלפת מקום
+document.querySelectorAll(".seg[data-key]").forEach((seg) => {
   const key = seg.dataset.key;
   const paint = () => seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === S[key]));
   seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S[key] = b.dataset.v; save(); paint(); });
-  paint();
+  paint(); REPAINT.push(paint);
 });
 const paintTgt = () => ($("tgt").textContent = S.target);
 $("minus").onclick = () => { S.target = Math.max(5, S.target - 5); save(); paintTgt(); };
 $("plus").onclick = () => { S.target = Math.min(200, S.target + 5); save(); paintTgt(); };
-paintTgt();
+paintTgt(); REPAINT.push(paintTgt);
 for (const k of ["rec", "mic", "auto", "vcmd", "chin", "upload", "chain"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); if (k === "upload") drain(); }; }
 
 // ---------- פרופיל לימוד (דוגמאות של המכה, לכל עמידה ומכה) ----------
@@ -1122,7 +1126,7 @@ function restStep(lm, b, now) {
 }
 // ברכיים וטיפים (עדן 26.12.2026), knee.js. נכנסים לאותו תור של המכות, אז המאמן, אימון משלי והסט הרגיל סופרים אותן בלי שינוי
 function kneeStep(lm, world, now) {
-  const L = (R.knees ||= new Legs(LEGNET, cv.width / cv.height, R.coach && S.low ? LOWNET : null)), kn = (side, kind) => ((side === "L") === (S.stance === "orth") ? "l" : "r") + kind, e = L.update(world, lm, now);
+  const L = (R.knees ||= new Legs(LEGNET, cv.width / cv.height, R.coach && S.low ? LOWNET : null)), kn = (side, kind) => ((side === "L") === (S.stance === "orth") ? "l" : "r") + kind, e = (L.want = lowSide(R.coach?.cur?.k), L.update(world, lm, now));
   const snd = () => { if (now - (R.kneeAt ?? -1e9) > 450) { R.kneeAt = now; hitSnd(); } };
   // הצליל יוצא לפני שיודעים אם זו ברך או טיפ (0.35 שנ'), לפי מה שביקשנו. בברך: כשהברך הפסיקה לעלות. בטיפ: כשכף הרגל הגיעה הכי גבוה. נמדד על ההקלטות: 0.12 שנ' לפני השיא עד 0.06 אחריו
   L.find.w.forEach(([s, w], i) => { const m = w.min, foot = i > 1; if (!m) return void (R.kneeSnd[i] = false); if (!R.kneeSnd[i] && m.t < now && m.low < (foot ? 0.62 : 0.32)) { R.kneeSnd[i] = true; if (wants(kn(s, foot ? "teep" : "knee"), now)) snd(); } });
@@ -1494,14 +1498,16 @@ function hudFrame(now) {
 // האפליקציה קוראת מכה באוזניות, ובודקת אם המונה של אותה מכה זיהה אותה בחלון הזמן. כל ששת המונים רצים במקביל (שתי הידיים).
 // לא שופטים "מכה לא נכונה": הוק ואפרקט באותה יד עוד מתבלבלים לפעמים, אז רק "נתפס" או "לא נתפס".
 const PACE = { easy: [2000, 3000], mid: [1200, 2000], fast: [600, 1100] }; // ההפסקה אחרי שקריאה נסגרה
-const coachCalls = () => callPool({ max: +S.maxCombo || 3, knees: S.knees, teeps: S.teeps, low: S.low, ok: (k) => S.coachHand === "both" || hand(k) === S.coachHand }); // coach.js. יד אחת: לפי היד בפועל, גם בעמידה שמאלית
+const coachCalls = () => callPool({ max: +S.maxCombo || 3, knees: S.knees, teeps: S.teeps, low: S.low, focus: focusOn(), wide: onHard() && S.coachHand !== "both", ok: (k) => S.coachHand === "both" || hand(k) === S.coachHand || (onHard() && isLeg(k)) }); // על שק ופדים "רק שמאל" הוא על האגרופים, והרגליים משני הצדדים. // coach.js. יד אחת: לפי היד בפועל, גם בעמידה שמאלית
+const onHard = () => MASTER && solid(S.place);
+const lowSide = (ks) => { const k = ks?.find((x) => /low/.test(x)); return k ? ((STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R") : null; };
 const limbOf = (k) => (isLeg(k) ? LEG : ARM)[(STRIKES[k] === "lead") === (S.stance === "orth") ? "L" : "R"][2];
-const focusOn = () => (S.focus?.length && Date.now() - S.focusAt < 7 * 864e5 ? S.focus : []); // דגש נשאר שבוע
+const focusOn = () => (S.focus?.length && Date.now() - S.focusAt < 7 * 864e5 ? stillBehind(S.focus, weekSums()) : []); // דגש נשאר שבוע, או עד שהמכה הגיעה לשאר הכלים
 const callName = (k) => k.map((x) => STRIKE_NAME[x]).join(", ");
 function newCoach() { return { calls: [], cur: null, nextAt: 0, ctrs: null, hits: [] }; }
 function coachBegin(now) {
   const C = R.coach, lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
-  C.pool = coachCalls();
+  C.focus = focusOn(); C.pool = coachCalls(); if (onHard()) for (const n of Object.values(R.nets)) n.keep = [];
   C.ctrs = Object.fromEntries([...new Set(C.pool.flat())].filter((k) => !isLeg(k)).map((k) => { const arm = ARM[STRIKES[k] === "lead" ? lead : rear];
     const c = STRAIGHT_K.has(k) ? new StraightCounter(arm) : new BentCounter(arm, kindOf(k)); c.start(now); return [k, c]; }));
   R.ctr = C.ctrs[S.strike] || Object.values(C.ctrs)[0]; // בשביל הציור והלוג
@@ -1515,10 +1521,12 @@ function coachStep(lm, world, b, now) {
   R.shown = false;
   R.log.push([Math.round(now - R.t0), ...R.ctr.logRow(), R.ctr.state, R.count, 0]);
   if (R.phase !== "go") return;
+  (C.yaws ||= []).push([now, yawOf(world)]); if (C.yaws.length > 600) C.yaws.splice(0, 200);
   const cur = C.cur;
   if (cur) {
-    const J = judge(cur, C.hits, limbOf, now); cur.hits = J.hits; if (J.ok === null) return;
+    const J = judge(cur, C.hits, limbOf, now, onHard() ? { 15: R.nets[15].keep, 16: R.nets[16].keep } : null); cur.hits = J.hits; if (J.weak) cur.weak = J.weak; if (J.ok === null) return;
     if (J.sub) cur.sub = J.sub; if (J.saw) cur.saw = J.saw; cur.soft = !!J.soft;
+    { const h = (J.saw?.length ? J.saw : J.hits)[0], at = h ? h.t - 400 : cur.t + cur.said, y = C.yaws.reduce((b, x) => (Math.abs(x[0] - at) < Math.abs(b[0] - at) ? x : b)); cur.yaw = Math.round(y[1]); } // הזווית רגע לפני המכה, לא בזמן הקריאה
     if (J.ok) { // נתפס, או ננעל: היד והסדר נכונים, ורק סוג של מכה אחת נראה אחר
       cur.ok = true; cur.rt = Math.round(Math.min(...J.hits.map((h) => h.t)) - cur.t); R.count++; R.flash = now; hudHit("", clk());
       C.cur = null; C.nextAt = now + rnd(PACE[S.pace] || PACE.mid);
@@ -1535,7 +1543,7 @@ function coachStep(lm, world, b, now) {
     const r = R; setTimeout(() => R === r && stop(), 4500);
     return;
   }
-  const k = pickCall(C.pool, C.calls.at(-1)?.k, focusOn()); // לא אותה קריאה פעמיים ברצף
+  const k = pickCall(C.pool, C.calls.at(-1)?.k, C.focus, Math.random, C.calls.map((c) => c.k)); // לא אותה קריאה פעמיים ברצף
   C.cur = { k, t: now, said: 0, ok: null, rt: null, yaw: Math.round(yawOf(world)) }; C.calls.push(C.cur); C.cur.said = sayTight(k);
 }
 // ---------- סט מודרך (עדן 23.12.2026): guide.js מחליט מה הצעד הבא, כאן הקול, המסך והמעבר בין חלקים ----------
@@ -1615,7 +1623,7 @@ function guideStep(lm, world, b, now) {
   if (chin) { R.chinSaid++; G.chinAt.push(Math.round(now - R.tC)); if (G.run.cur?.chin) speak("chin_up", T("שים לב, הסנטר גבוה", "chin down")); } // באמצע מכות רק נרשם, כדי לא לדבר על ההוראות
   if (R.phase !== "go") return;
   if (G.run.knees) {
-    const e = G.run.knees.update(world, lm, now);
+    if (G.fix) G.run.knees.want = lowSide(G.run.cur?.combo); const e = G.run.knees.update(world, lm, now);
     if (e) {
       const c = G.run.cur || G.run.p.steps?.slice(G.run.i + 1).find((x) => x.combo || x.burst || x.rep), jt = /jteep/.test([c?.k, c?.burst, c?.rep, ...(c?.combo || [])].join()); // בין השלבים: מה שיבוא. טיפ יפני = לפי מה שביקשנו. בזיהוי שניהם "טיפ" (עדן 26.12)
       const low = e.kind === "low" && [c?.burst, ...(c?.combo || [])].find((x) => /low/.test(x || "")); if (low) e.side = (STRIKES[low] === "lead") === (S.stance === "orth") ? "L" : "R"; // הקלטת לואו: הרגל לפי מה שביקשנו
@@ -1629,7 +1637,7 @@ function guideStep(lm, world, b, now) {
 }
 async function guideNext() { // החלק נגמר: שומרים, ועוברים לחלק הבא בלי לגעת בטלפון
   const G = R.guide, last = G.i === G.parts.length - 1;
-  R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest; if (G.fix) { G.res.push(fixResult(G.run)); markDoubts(G.run.p.fix.g, { fixed: Date.now() }); }
+  R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest; if (G.fix) { G.res.push(fixResult(G.run)); markDoubts(G.run.p.fix.g, G.res.at(-1).more ? { deep: true } : { fixed: Date.now() }); }
   const ms = G.plan ? gTell(last ? ["p_plan_end"] : ["p_rest", ...sayStep(G.parts[G.i + 1].list[0])]) : gSay(last ? "g_end" : "g_rest"); if (G.plan && last) G.done = true;
   await keepSet(true);
   if (last) return endTraining();
@@ -1642,7 +1650,7 @@ const rnd = ([a, b]) => a + Math.random() * (b - a);
 const avg = (xs) => (xs.length ? xs.reduce((n, x) => n + x, 0) / xs.length : 0);
 function coachMeta() {
   const C = R.coach;
-  return { pace: S.pace, hand: S.coachHand, calls: C.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.tC), ok: c.ok, rt: c.rt, react: c.react, said: Math.round(c.said), yaw: c.yaw, ...(c.soft && { soft: true }), ...(c.sub?.length && { sub: c.sub }), ...(c.saw && { saw: c.saw.map((h) => [h.k, Math.round(h.t - R.tC)]) }), hits: c.hits?.map((h) => [h.k, Math.round(h.t - R.tC)]) })), speed: R.speed, detected: C.hits.length };
+  return { pace: S.pace, hand: S.coachHand, calls: C.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.tC), ok: c.ok, rt: c.rt, react: c.react, said: Math.round(c.said), yaw: c.yaw, ...(c.soft && { soft: true }), ...(c.weak && { weak: c.weak }), ...(c.sub?.length && { sub: c.sub }), ...(c.saw && { saw: c.saw.map((h) => [h.k, Math.round(h.t - R.tC)]) }), hits: c.hits?.map((h) => [h.k, Math.round(h.t - R.tC)]) })), speed: R.speed, detected: C.hits.length };
 }
 function coachRows() { // לכל קריאה: כמה נקראו, כמה נתפסו, זמן תגובה ממוצע
   const by = {};
@@ -1663,17 +1671,17 @@ function coachSummary() {
     ${slow || miss ? `<p class="note">${slow ? `הכי איטי: ${slow.n}. ` : ""}${miss ? `הכי הרבה פספוסים: ${miss.n}. ` : ""}פספוס יכול להיות גם זיהוי שלי שלא תפס, במיוחד בצירופים.</p>` : ""}${speedTable(R.speed)}`;
 }
 // ---------- "לא הייתי בטוח" וסשן שיפורים (עדן 28.12.2026) ----------
-const names = (ks) => ks.map((k) => STRIKE_NAME[k]).join(", "), sawText = (d) => (d.sub.length ? d.sub.map((x) => `${STRIKE_NAME[x.got]} במקום ${STRIKE_NAME[d.ask[x.i]]}`).join(", ") : `רק ${names(d.saw)}`);
+const names = (ks) => ks.map((k) => STRIKE_NAME[k]).join(", "), sawText = (d) => (d.sub.length ? d.sub.map((x) => `${STRIKE_NAME[x.got]} במקום ${STRIKE_NAME[d.ask[x.i]]}`).join(", ") : !d.saw.length ? "כלום" : (d.ask.length > 1 ? "רק " : "") + names(d.saw));
 let labelT = 0; const labels = new Map();
 function sendLabels() { clearTimeout(labelT); if (!labels.size || !S.upload) return; const L = [...labels.values()]; labels.clear(); uploadFile(new File([JSON.stringify({ kind: "labels", app: APP, stance: S.stance, at: new Date().toISOString(), labels: L })], `labels_${stamp()}.json`, { type: "application/json" }), {}, () => {}).catch((e) => console.warn("labels", e)); }
 function paintFix(L) { // אחרי סט מאמן: מה לא היה בטוח, מה באמת נזרק, ומעבר לסשן
   const el = $("fixBox"), T = topDoubts(L || []); el.hidden = !T.length; if (!T.length) return;
-  el.innerHTML = `<h2>${T.length === 1 ? "קריאה אחת שלא הייתי בטוח בה" : `${T.length} קריאות שלא הייתי בטוח בהן`}</h2>` + T.map((d, i) => `<div class="fx"><p>ביקשתי: <b>${names(d.ask)}</b><br>ראיתי: <b>${sawText(d)}</b>, ${angleName(d.yaw)}</p><div class="seg" role="group" aria-label="מה זרקת באמת"><button data-i="${i}" data-t="ask">זרקתי מה שביקשת</button><button data-i="${i}" data-t="saw">${d.sub.length ? "צדקת, זרקתי אחרת" : "צדקת, חסרה מכה"}</button></div></div>`).join("") + `<button class="go" id="fixGo">סשן שיפורים, כ-${T.length} דק׳</button><p class="note">תזרוק כל קומבינציה כמה פעמים, כמו שראיתי וכמו שביקשתי. ההקלטה מלמדת את הגרסאות הבאות להבדיל.</p>`;
+  el.innerHTML = `<h2>${T.length === 1 ? "קריאה אחת שלא הייתי בטוח בה" : `${T.length} קריאות שלא הייתי בטוח בהן`}</h2>` + T.map((d, i) => `<div class="fx"><p>ביקשתי: <b>${names(d.ask)}</b><br>ראיתי: <b>${sawText(d)}</b>, ${angleName(d.yaw)}</p><div class="seg" role="group" aria-label="מה זרקת באמת"><button data-i="${i}" data-t="ask">זרקתי מה שביקשת</button><button data-i="${i}" data-t="saw">${d.sub.length ? "צדקת, זרקתי אחרת" : d.ask.length > 1 ? "צדקת, חסרה מכה" : "צדקת, לא זרקתי אותה"}</button></div></div>`).join("") + `<button class="go" id="fixGo">סשן שיפורים, כ-${T.length} דק׳</button><p class="note">תזרוק כל קומבינציה כמה פעמים, כמו שראיתי וכמו שביקשתי. ההקלטה מלמדת את הגרסאות הבאות להבדיל.</p>`;
   const go = () => { fixList = T.filter((d) => d.truth !== "saw"); $("fixGo").hidden = !fixList.length; }; go();
   el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.id === "fixGo") { sendLabels(); again(); return start("fix"); }
     const d = T[+b.dataset.i]; d.truth = b.dataset.t; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); markDoubts(d.g, { truth: d.truth }); labels.set(d.g, { ask: d.ask, sub: d.sub, saw: d.saw, yaw: d.yaw, n: d.n, truth: d.truth, t: d.t }); clearTimeout(labelT); labelT = setTimeout(sendLabels, 4000); go(); };
 }
-function paintFixDone(res) { const el = $("fixBox"); el.hidden = !res?.length; el.onclick = null; if (res?.length) el.innerHTML = `<h2>סשן שיפורים</h2>${res.map((x) => `<p>${names(x.ask)}: זיהיתי <b>${x.ok} מתוך ${x.of}</b></p>`).join("")}<p class="note">ההקלטה נשמרת, ומשמשת לאמן את הזיהוי בגרסאות הבאות.</p>`; }
+function paintFixDone(res) { const el = $("fixBox"), more = topDoubts(doubts().filter((d) => d.deep)); el.hidden = !res?.length; el.onclick = (e) => { if (e.target.closest("#fixMore")) { fixList = more; again(); start("fix"); } }; if (res?.length) el.innerHTML = `<h2>סשן שיפורים</h2>${res.map((x) => `<p>${names(x.ask)}: זיהיתי <b>${x.ok} מתוך ${x.of}</b></p>`).join("")}<p class="note">ההקלטה נשמרת, ומשמשת לאמן את הזיהוי בגרסאות הבאות.</p>${res.some((x) => x.more) && more.length ? `<p>${more.length === 1 ? "קריאה אחת עדיין לא מזוהה" : more.length + " קריאות עדיין לא מזוהות"} טוב. בסשן זיהוי זורקים כל מכה לבד, ואז את הקומבינציה משתי זוויות.</p><button class="go" id="fixMore">סשן זיהוי, כ-${more.length * 2} דק׳</button>` : ""}`; }
 const weekSums = () => { const from = Date.now() - 7 * 864e5, h = loadHistory().filter((x) => x.t > from); return Object.fromEntries(ALL.map((k) => [k, h.filter((x) => x.strike === k).reduce((n, x) => n + x.count, 0)])); };
 function paintFocus(el, wrap = "") { // המכות שנעשו הכי פחות השבוע: שואלים אם להתמקד בהן במאמן. בלי "כן" שום דבר לא משתנה
   const on = focusOn(), L = on.length ? on : Date.now() - (S.focusNo || 0) < 7 * 864e5 ? [] : behind(weekSums()); el.className = L.length ? wrap : ""; if (!L.length) return void (el.innerHTML = "");
@@ -1720,10 +1728,12 @@ function paintFb(sets) {
 // ---------- הנתונים שלי (עדן 22.12.2026): כמה מכות מכל סוג, היום ובשבוע האחרון, ומה לתרגל ----------
 const HIST = "baghistory";
 const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HIST) || "[]"); } catch { return []; } };
-function addHistory(x) { const h = loadHistory(); h.push(x); try { localStorage.setItem(HIST, JSON.stringify(h.slice(-2000))); } catch (e) { console.warn("history", e); } }
+function addHistory(x) { const h = loadHistory(); h.push(MASTER ? { ...x, place: S.place } : x); try { localStorage.setItem(HIST, JSON.stringify(h.slice(-2000))); } catch (e) { console.warn("history", e); } }
 const ALL = ["jab", "cross", "lhook", "rhook", "lupper", "rupper"];
+const atRisk = () => [...UP.values()].filter((x) => !x.saved && (x.st === "run" || x.st === "bad")); // סרטונים שיימחקו אם יוצאים מהדף
+let statPlace = ""; // "" = הכול. סטים מלפני 9.2 בלי מקום, ונמצאים רק שם
 function renderStats() {
-  const h = loadHistory(), day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const all = loadHistory(), h = statPlace ? all.filter((x) => x.place === statPlace) : all, day0 = new Date(); day0.setHours(0, 0, 0, 0);
   const days = [...Array(7)].map((_, i) => new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() - (6 - i))); // לפי לוח שנה (שעון קיץ)
   const next = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
   const week = h.filter((x) => x.t >= days[0].getTime()), today = h.filter((x) => x.t >= day0.getTime());
@@ -1736,7 +1746,7 @@ function renderStats() {
   const mxDay = Math.max(1, ...days.map((d) => sum(h.filter((x) => x.t >= d.getTime() && x.t < next(d)))));
   const dayCols = days.map((d) => { const n = sum(h.filter((x) => x.t >= d.getTime() && x.t < next(d)));
     return `<div><b>${n || ""}</b><i style="height:${(n / mxDay) * 80}%"></i>${"אבגדהוש"[d.getDay()]}'</div>`; }).join("");
-  $("statsBody").innerHTML = !h.length ? `<div class="card">עוד אין נתונים. אחרי הסט הראשון הם יופיעו כאן.</div>` : `
+  $("statsBody").innerHTML = (MASTER ? `<div class="seg" id="statSeg" role="group" aria-label="איפה התאמנתי" style="margin-bottom:14px">${[["", "הכול"], ...PLACES.filter(([p]) => p !== "pair")].map(([p, n]) => `<button data-p="${p}" class="${p === statPlace ? "on" : ""}" aria-pressed="${p === statPlace}">${n}</button>`).join("")}</div>` : "") + (!h.length ? `<div class="card">${statPlace && all.length ? `עוד אין סטים של ${placeName(statPlace)}. אימונים מלפני גרסה 9.2 נמצאים תחת "הכול".` : "עוד אין נתונים. אחרי הסט הראשון הם יופיעו כאן."}</div>` : `
     <div class="card"><h2>היום</h2>
       <div class="tot"><div><b>${sum(today)}</b><span>מכות</span></div><div><b>${sets(today)}</b><span>סטים</span></div><div><b>${mins(today)}</b><span>דקות</span></div></div>
       ${today.length ? bars(today) : '<p class="note">היום עוד לא היה סט.</p>'}</div>
@@ -1744,7 +1754,7 @@ function renderStats() {
       <div class="tot"><div><b>${sum(week)}</b><span>מכות</span></div><div><b>${sets(week)}</b><span>סטים</span></div><div><b>${new Set(week.map((x) => new Date(x.t).toDateString())).size}</b><span>ימי אימון</span></div></div>
       <div class="days">${dayCols}</div>${bars(week)}</div>
     ${fbWeek(week)}
-    <div id="stFocus"></div>${mistakes()}`;
+    <div id="stFocus"></div>${mistakes()}`); if (MASTER) $("statSeg").onclick = (e) => { const b = e.target.closest("button"); if (b) { statPlace = b.dataset.p; renderStats(); } };
   if (h.length) paintFocus($("stFocus"), "card tip"); const fg = $("fixAll"); if (fg) fg.onclick = () => { fixList = topDoubts(doubts()); show("home"); start("fix"); };
 }
 function mistakes() { // הרקורד: איפה הזיהוי טעה, ומאיזו זווית
@@ -1783,9 +1793,9 @@ const NUM = APP.match(/[\d.]+/)[0], PAGE = location.pathname + location.search; 
 const liveVer = async () => { const t = await (await fetch(PAGE, { cache: "no-store" })).text(), m = (MASTER ? /MAIN = "[^"\d]*([\d.]+)"/ : /APP = "[^"\d]*([\d.]+)"/).exec(t); if (!m) throw new Error("no version"); return m[1]; };
 const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
-  const b = $("refresh"), U = [...UP.values()].filter((x) => !x.saved && (x.st === "run" || x.st === "bad")); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
+  const b = $("refresh"), U = atRisk(); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
   try {
-    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "env.js", "outbox.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
+    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "env.js", "place.js", "outbox.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
     const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
     sessionStorage.setItem("bagv4_fresh", NUM); location.reload();
   } catch (e) { console.warn("refresh", e); b.disabled = false; verMsg("לא הצלחתי לרענן. לבדוק שיש אינטרנט וללחוץ שוב."); }
@@ -2032,9 +2042,9 @@ const paintOwner = () => ($("notesBtn").hidden = !user()?.owner);
 $("notesBtn").onclick = () => { preview(null); show("notes"); scrollTo(0, 0); notesPage($("notes"), upApi, user()?.token, () => show("home")); };
 let asked = false;
 async function whoAmI() { paintOwner(); if (asked || !user()?.token) return; asked = true; try { const r = await upApi({ action: "me", token: user().token }); if (r.ok) { const was = user(); setUser({ ...was, owner: !!r.owner, shared: r.shared, parentOk: r.parentOk }); if (was.parentOk !== r.parentOk) paintUser(); /* אישור הורה שבוטל או אושר בינתיים */ else paintOwner(); } } catch (e) { console.warn("me", e); } } // פעם אחת בכל פתיחה
-for (const [id, key] of [["kneeSeg", "knees"], ["teepSeg", "teeps"], ["lowSeg", "low"]]) { const paint = () => { document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", !!b.dataset.v === !!S[key])); teepNote(); }; paintFocus($("focusBox")); $(id).onclick = (e) => { const b = e.target.closest("button"); if (b) { S[key] = !!b.dataset.v; save(); paint(); } }; paint(); }
+for (const [id, key] of [["kneeSeg", "knees"], ["teepSeg", "teeps"], ["lowSeg", "low"]]) { const paint = () => { document.querySelectorAll(`#${id} button`).forEach((b) => b.classList.toggle("on", !!b.dataset.v === !!S[key])); teepNote(); }; paintFocus($("focusBox")); $(id).onclick = (e) => { const b = e.target.closest("button"); if (b) { S[key] = !!b.dataset.v; save(); paint(); } }; paint(); REPAINT.push(paint); }
 const MODES = { plan: "plan", coach: true, single: false, guide: "guide" };
-function paintStart() { opening = false; $("start").textContent = S.mode === "plan" ? `להתחיל: ${findPlan(S.plan).name}` : S.mode === "guide" ? `להתחיל: ${document.querySelector(`.tile[data-test="${S.guideTest}"] b`)?.textContent || "תחנה"}` : S.mode === "coach" ? "להתחיל עם המאמן" : `להתחיל: ${S.target} ${PLURAL(S.strike)}`; }
+function paintStart() { opening = false; $("start").textContent = S.mode === "plan" ? `להתחיל: ${findPlan(S.plan).name}` : S.mode === "guide" ? `להתחיל: ${document.querySelector(`.tile[data-test="${S.guideTest}"] b`)?.textContent || "תחנה"}` : S.mode === "coach" ? "להתחיל עם המאמן" : `להתחיל: ${S.target} ${PLURAL(S.strike)}`; if (MASTER) $("start").textContent += " · " + placeName(S.place); }
 function paintMode() { document.querySelectorAll("#home [data-mode]").forEach((x) => (x.hidden = !x.dataset.mode.split(" ").includes(S.mode))); paintStart(); }
 $("home").addEventListener("click", () => { if (!opening) paintMode(); });
 const paintPlans = planUI({ list: $("planList"), page: $("plan"), name: (k) => STRIKE_NAME[k], get: () => S.plan, set: (id) => { S.plan = id; save(); }, open: () => { preview(null); show("plan"); scrollTo(0, 0); }, close: () => { show("home"); for (const v of ["vMain", "vPick", "vSet"]) $(v).hidden = v !== "vPick"; paintMode(); $("planList").scrollIntoView({ block: "start" }); } });
@@ -2057,6 +2067,8 @@ $("same").onclick = () => { const m = lastMode; again(); start(m); };
 $("skip").onclick = () => { if (R?.restUntil) { R.restSaid = true; R.restUntil = clk(); } };
 document.querySelectorAll(".tile").forEach((b) => (b.classList.toggle("on", b.dataset.test === (MASTER ? S.guideTest : ASK)), b.onclick = () => { S.guideTest = b.dataset.test; save(); start("guide"); })); // לחיצה אחת ומתחילים
 if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של הזיהוי, ובחירת המראה
+  const paintPlace = () => { $("placeSeg").innerHTML = PLACES.map(([p, n, d]) => `<button data-p="${p}" class="${p === S.place ? "on" : ""}" aria-pressed="${p === S.place}">${n}<small>${d}</small></button>`).join(""); const tip = PLACES.find(([p]) => p === S.place)[3]; $("placeNote").textContent = tip || ""; $("placeNote").hidden = !tip; $("airTiles").hidden = S.place !== "air"; document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("on", b.dataset.test === S.guideTest)); };
+  $("placeSeg").hidden = false; paintPlace(); $("placeSeg").onclick = (e) => { const p = e.target.closest("button")?.dataset.p; if (!p) return; if (p === "pair") { if (atRisk().length && !confirm("יש סרטון שעוד לא עלה ולא נשמר בטלפון. אם עוברים עכשיו לזוגות, הוא יימחק. לעבור בכל זאת?")) return; return void (location.href = "../duo/"); } toPlace(S, p); save(); for (const f of REPAINT) f(); paintLearn(); paintPlans(); paintPlace(); paintMode(); };
   $("modeGuide").hidden = $("proSet").hidden = $("galBtn").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
   $("lookSeg").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === look); b.setAttribute("aria-pressed", b.dataset.v === look); b.onclick = () => { localStorage.setItem("baglook", b.dataset.v); location.reload(); }; });
 }
