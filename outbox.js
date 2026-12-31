@@ -1,10 +1,10 @@
 // קבצים שמחכים לעלות, שמורים בטלפון עד שהדרייב אישר (עדן 27.12: 52 דקות מול מסך פתוח).
 // הפרטים והקובץ עצמו במקומות נפרדים, כדי שעדכון קטן לא יכתוב מחדש סרטון של 40MB
 // לכל גרסה תור משלה: אותה כתובת, אבל הבודקים מעלים לתיקייה האישית והמאסטר לתיקייה הראשית
-import { MASTER } from "./env.js";
+import { MAIN_BOX } from "./env.js";
 let dbP = null;
 const open = () => (dbP ||= new Promise((ok, no) => {
-  const q = indexedDB.open(MASTER ? "bag-outbox" : "bag-outbox-v4", 1);
+  const q = indexedDB.open(MAIN_BOX ? "bag-outbox" : "bag-outbox-v4", 1);
   q.onupgradeneeded = () => { q.result.createObjectStore("meta", { keyPath: "id" }); q.result.createObjectStore("blob"); };
   q.onsuccess = () => { q.result.onclose = () => { dbP = null; }; ok(q.result); };
   q.onerror = () => { dbP = null; no(q.error); };
@@ -22,7 +22,7 @@ export const waiting = async () => (await tx("readonly", (m) => m.getAll())).sor
 export const fileOf = async (m) => { const b = await tx("readonly", (_, b) => b.get(m.id)); return b && new File([b], m.name, { type: m.type }); };
 // קובצי הנתונים הם טקסט שחוזר על עצמו: נשאר בערך רבע. הסיומת נשארת json. כי השרת מקבל רק אותה. qa/pull.mjs פותח
 export async function dataFile(name, obj) {
-  const s = JSON.stringify(obj), type = "application/json";
+  const s = typeof obj === "string" ? obj : JSON.stringify(obj), type = "application/json";
   try { return new File([await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).blob()], `${name}.gz.json`, { type }); }
   catch { return new File([s], `${name}.json`, { type }); } // דפדפן ישן
 }

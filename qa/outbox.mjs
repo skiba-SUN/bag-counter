@@ -10,7 +10,7 @@ const srv = http.createServer(async (q, r) => {
   const u = new URL(q.url, "http://x").pathname, out = (c, o, h = {}) => { r.writeHead(c, h); r.end(o ? JSON.stringify(o) : ""); };
   if (q.method === "GET") {
     const f = path.join(ROOT, u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return out(404);
-    let b = fs.readFileSync(f); if (u === "/index.html") b = String(b).replace(/const UP_URL = "[^"]+"/, 'const UP_URL = "/api"');
+    let b = fs.readFileSync(f); if (u === "/send.js") b = String(b).replace(/const UP_URL = "[^"]+"/, 'const UP_URL = "/api"');
     r.writeHead(200, { "Content-Type": TYPE[path.extname(f)] || "application/octet-stream" }); return r.end(b);
   }
   const b = await body(q); if (!b) return; if (S.down) return r.destroy();

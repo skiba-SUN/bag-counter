@@ -69,7 +69,13 @@
       <li>כששניכם "מוכן", מתחילה ספירה לבד. <span id="len"></span></li>
     </ol>
   </div>
-  <p class="mute">זו גרסת ניסיון. בודקים אם טלפון אחד מצליח לעקוב אחרי שניכם. לא נשמר סרטון, והכל נשאר בטלפון עד שאתם שולחים.</p>
+  <div class="box">
+    <p>מה נשלח אלינו בסוף כל משחק?</p>
+    <div class="pick" role="group" aria-label="מה נשלח"><button data-k="rec" data-v="vid">סרטון ותנועות</button><button data-k="rec" data-v="data">רק תנועות</button><button data-k="rec" data-v="off">כלום</button></div>
+    <p id="recHow" class="mute" role="status"></p>
+    <p id="upMsg" class="mute" role="status"></p>
+  </div>
+  <p class="mute">זו גרסת ניסיון. בודקים אם טלפון אחד מצליח לעקוב אחרי שניכם.</p>
   <details><summary>הגדרות מתקדמות</summary>
     <p>מצלמה</p><div class="pick" role="group" aria-label="מצלמה"><button data-k="cam" data-v="user">קדמית (רואים את המסך)</button><button data-k="cam" data-v="environment">אחורית</button></div>
     <p>איך הטלפון מזהה אתכם</p><div class="pick" role="group" aria-label="איך הטלפון מזהה אתכם"><button data-k="mode" data-v="split">כל חצי לחוד (מומלץ)</button><button data-k="mode" data-v="two">תמונה אחת</button></div>
@@ -88,9 +94,10 @@
   <div class="two" id="cards"></div>
   <button id="again" class="go">עוד סיבוב, אותו משחק</button>
   <div class="row"><button id="swap"></button><button id="back">חזרה להתחלה</button></div>
-  <h2>לשלוח את התוצאות</h2>
+  <p id="upRes" role="status"></p>
+  <div id="shBox"><h2>לשלוח את התוצאות</h2>
   <p>שולחים למי ששלח לכם את הקישור. יש שם רק זמנים ומיקומי הגוף, בלי תמונה ובלי קול.</p>
-  <button id="share"></button><p id="shMsg" class="mute" role="status"></p>
+  <button id="share"></button><p id="shMsg" class="mute" role="status"></p></div>
   <h2 id="tblT"></h2><p id="units" class="mute"></p><p class="mute hint">גוללים את הטבלה הצידה כדי לראות הכל.</p>
   <div class="scroll"><table><thead><tr id="cols"></tr></thead><tbody id="rows"></tbody></table></div>
   <details><summary>פרטים טכניים</summary>
@@ -103,13 +110,16 @@
 <script type="module">
 import { bodyCheck } from "./counters.js";
 import { Player, CALLS, CLIPS, PLAYERS, CRIT, wonParts, decided, isOver, answer, judge, bySide, med, hitName, combos, headline } from "./game.js";
-const VER = "duo 0.7", $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), SECS = +Q.get("secs") || 60;
+import * as BOX from "./outbox.js"; import { uploadFile } from "./send.js";
+const VER = "duo 0.8", $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), SECS = +Q.get("secs") || 60;
 const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14", MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const NAME = PLAYERS.map((p) => p.name), CLS = PLAYERS.map((p) => p.cls), MODE = { split: "כל חצי לחוד", two: "תמונה אחת" }, GAME = { call: "הטלפון קורא מכה", free: "כל אחד חופשי" }, OTHER = { split: "two", two: "split", call: "free", free: "call" };
 const load = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k)) }; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const S = load("duoset", { s0: "orth", s1: "orth", cam: "user", mode: "split", game: "call", crit: "react", n: "20" }), past = {}, runs = [];
+const mine = (() => { try { return !!localStorage.getItem("bagmaster"); } catch { return false; } })(); // בטלפון שיש בו את המאסטר מצלמים כברירת מחדל. אצל אחרים סרטון רק אם בחרו
+const S = load("duoset", { rec: mine ? "vid" : "data", s0: "orth", s1: "orth", cam: "user", mode: "split", game: "call", crit: "react", n: "20" }), past = {}, runs = [];
 if (!CRIT[S.crit]) S.crit = "react"; // בחירה ששמורה מגרסה קודמת
-const paint = () => { const isFree = S.game === "free"; $("rules").hidden = isFree; $("critHow").textContent = CRIT[S.crit].how + "."; $("len").textContent = isFree ? "המשחק נמשך דקה." : `המשחק נגמר אחרי ${S.n} מכות. מכה שהטלפון לא קלט לא נספרת, והוא קורא אחרת במקומה.`; $("how").textContent = isFree ? "כל אחד זורק מה שהוא רוצה, והטלפון רושם מה זרקתם." : "הטלפון קורא שם של מכה, וזורקים אותה פעם אחת ומחזירים את היד לגארד. נקודה ניתנת רק אם הטלפון קלט את שניכם."; document.querySelectorAll("[data-k]").forEach((b) => { const on = S[b.dataset.k] === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
+const REC = { vid: "הסרטון, בלי קול, והתנועות עולים לבד לדרייב של סקיבה ארטס, כדי לשפר את הזיהוי. שניכם מצולמים, אז ששניכם תסכימו.", data: "רק נקודות הגוף והזמנים עולים לבד. בלי תמונה ובלי קול.", off: "הכל נשאר בטלפון. אפשר לשלוח לבד בסוף." };
+const paint = () => { $("recHow").textContent = REC[S.rec]; const isFree = S.game === "free"; $("rules").hidden = isFree; $("critHow").textContent = CRIT[S.crit].how + "."; $("len").textContent = isFree ? "המשחק נמשך דקה." : `המשחק נגמר אחרי ${S.n} מכות. מכה שהטלפון לא קלט לא נספרת, והוא קורא אחרת במקומה.`; $("how").textContent = isFree ? "כל אחד זורק מה שהוא רוצה, והטלפון רושם מה זרקתם." : "הטלפון קורא שם של מכה, וזורקים אותה פעם אחת ומחזירים את היד לגארד. נקודה ניתנת רק אם הטלפון קלט את שניכם."; document.querySelectorAll("[data-k]").forEach((b) => { const on = S[b.dataset.k] === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
 $("crits").append(...Object.entries(CRIT).map(([k, c]) => { const b = document.createElement("button"); b.dataset.k = "crit"; b.dataset.v = k; b.textContent = c.name; return b; }));
 document.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { S[b.dataset.k] = b.dataset.v; save("duoset", S); paint(); })); paint();
 const show = (id) => { for (const x of ["home", "run", "res"]) $(x).hidden = x !== id; scrollTo(0, 0); };
@@ -138,6 +148,44 @@ function detect(now) {
   if (LM === "two") { const r = L[0].detectForVideo(vid, now); const at = bySide(r.landmarks); return PLAYERS.map(({ half: s }) => { const i = at[s]; return i == null ? null : { lm: r.landmarks[i].map((p) => ({ ...p, x: p.x * 2 - s })), w: r.worldLandmarks[i] }; }); }
   for (const s of [0, 1]) hx[s].drawImage(vid, (s * W) / 2, 0, W / 2, H, 0, 0, W / 2, H);
   return PLAYERS.map(({ half: s }) => { const r = L[s].detectForVideo(half[s], now); return r.landmarks[0] ? { lm: r.landmarks[0], w: r.worldLandmarks[0] } : null; });
+}
+
+// ---------- סרטון והעלאה (עדן 31.12.2026: "בכל מקרה האינפורמציה מגיעה"). אותו תור כמו המאסטר: מה שלא הספיק לעלות כאן, עולה גם כשפותחים אותו ----------
+let rec = null;
+function startRec() { // ישר מהמצלמה, בלי ציור נוסף: הזיהוי קודם
+  if (S.rec !== "vid" || !window.MediaRecorder) return; const mime = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
+  try { rec = new MediaRecorder(stream, { ...(mime && { mimeType: mime }), videoBitsPerSecond: 1_200_000 }); const parts = (rec.parts = []); rec.ondataavailable = (e) => e.data.size && parts.push(e.data); rec.start(1000); R.recFrom = Math.round(performance.now() - R.t0); } catch (e) { console.warn("no recorder", e); rec = null; }
+}
+async function endRec() { // קוראים לו לפני שסוגרים את המצלמה. לא מחכים לנצח: אחרי שיחה המקליט יכול לא לענות
+  const r = rec; rec = null; if (!r) return null; await Promise.race([new Promise((ok) => { r.onstop = ok; try { r.stop(); } catch { ok(); } }), new Promise((ok) => setTimeout(ok, 3000))]);
+  const type = (r.mimeType || "video/mp4").split(";")[0]; return r.parts.length ? new Blob(r.parts, { type }) : null;
+}
+const UP = new Map(); let sending = Promise.resolve(), retryT = 0, retryMs = 30000; // id → { size, sent, st: run | ok | bad, saved, err, f }
+function paintUp() {
+  const L = [...UP.values()], bad = L.filter((x) => x.st === "bad"), run = L.filter((x) => x.st === "run"), all = L.reduce((n, x) => n + x.size, 0), sent = L.reduce((n, x) => n + x.size * (x.st === "ok" ? 1 : x.sent), 0);
+  const t = !L.length ? "" : run.length ? `עולה לדרייב: ${Math.min(99, pct(sent, all))}%. ${L.every((x) => x.saved || x.st === "ok") ? "אפשר להמשיך לשחק." : "לא לסגור את הדף."}` : bad.length ? (bad.every((x) => x.saved) ? "עוד לא עלה. שמור בטלפון, ונמשיך לנסות לבד." : `לא עלה: ${bad[0].err}`) : "✓ הכל הגיע לדרייב";
+  $("upMsg").textContent = $("upRes").textContent = t; $("shBox").hidden = S.rec !== "off" && !bad.some((x) => !x.saved); // שליחה ידנית: רק כשאין העלאה, או כשהיא נכשלה ולא נשמרה
+}
+function send(id, x) {
+  if (UP.get(id)?.st === "run") return; x.st = "run"; x.sent = 0; UP.set(id, x); paintUp();
+  sending = sending.then(async () => {
+    try { await x.keep; await uploadFile(x.f, x, (p) => { x.sent = p; paintUp(); }); x.st = "ok"; x.f = null; retryMs = 30000; if (x.saved) BOX.drop(id).catch(() => {}); }
+    catch (e) { console.warn("upload", e); x.st = "bad"; x.err = e.message || String(e); clearTimeout(retryT); retryT = setTimeout(drain, retryMs); retryMs = Math.min(retryMs * 2, 600000); }
+    paintUp();
+  });
+}
+function upload(f) {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`, x = { id, f, size: f.size, sent: 0 }; navigator.storage?.persist?.().catch(() => {});
+  x.keep = Promise.race([BOX.keep(id, f).then(() => { x.saved = true; paintUp(); }), new Promise((ok) => setTimeout(ok, 15000))]).catch((e) => console.warn("outbox", e)); send(id, x);
+}
+async function drain() { // בפתיחה, כשהאינטרנט חוזר, ואחרי כישלון
+  if (S.rec === "off") return; for (const [id, x] of UP) if (x.st === "bad" && !x.saved) send(id, x);
+  try { for (const m of await BOX.waiting()) { const old = UP.get(m.id); if (old && old.st !== "bad") continue; const f = old?.f || (await BOX.fileOf(m)); if (f) send(m.id, Object.assign(old || { id: m.id, uri: m.uri, size: f.size, saved: true }, { f })); } } catch (e) { console.warn("outbox", e); }
+}
+addEventListener("online", drain); document.addEventListener("visibilitychange", () => { if (!document.hidden) drain(); });
+async function deliver(m, raw, video) { // הנתונים קודם (קטן), אחר כך הסרטון. אותם שמות כמו במאסטר, כדי שהגלריה תכיר
+  const p2 = (n) => String(n).padStart(2, "0"), d = new Date(), st = `${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`, name = `duo_${m.game}`;
+  upload(await BOX.dataFile(`${name}_data_${st}`, raw)); const v = await video; if (v) upload(new File([v], `${name}_${st}.${/webm/.test(v.type) ? "webm" : "mp4"}`, { type: v.type }));
 }
 
 // ---------- ריצה ----------
@@ -195,7 +243,7 @@ function framing(B, now) { // מחכים ששניהם בפריים, ואז 3-2-1
   B.forEach((b, i) => say(i, WHY[b.ok ? "" : b.why || "none"], NAME[i]));
   R.ok = B.every((b) => b.ok) ? R.ok || now : 0;
   if (!R.cd && (R.force || (R.ok && now - R.ok > 1500))) { R.cd = now; R.said = 4; $("now").hidden = true; }
-  if (R.cd) { const k = 3 - Math.floor((now - R.cd) / 1000); if (k < R.said && k > 0) { R.said = k; beep(700); big(k); } if (k <= 0) { R.ph = "go"; R.t0 = now; if (R.game === "free") R.end = now + SECS * 1000; R.next = now + 1200; big(""); beep(1000, 200); $("stop").textContent = "סיום"; [0, 1].forEach((i) => tally(i)); } }
+  if (R.cd) { const k = 3 - Math.floor((now - R.cd) / 1000); if (k < R.said && k > 0) { R.said = k; beep(700); big(k); } if (k <= 0) { R.ph = "go"; R.t0 = now; startRec(); if (R.game === "free") R.end = now + SECS * 1000; R.next = now + 1200; big(""); beep(1000, 200); $("stop").textContent = "סיום"; [0, 1].forEach((i) => tally(i)); } }
 }
 const tally = (i, txt = NAME[i]) => (R.game === "free" ? say(i, txt, "מכות", String(thrown(i).length)) : say(i, txt, "נקודות", String(score(i))));
 const thrown = (i) => R.pl[i].hits.filter((h) => h.t > R.t0 && h.t < R.end).map((h) => ({ ...h, name: hitName(h, R.pl[i].stance) }));
@@ -221,11 +269,12 @@ const sec = (ms) => (ms / 1000).toFixed(2), secs = (ms) => sec(ms) + " שנ'";
 const pct = (a, n) => (n ? Math.round((100 * a) / n) : 0);
 function finish(note = "") {
   if (R.ph !== "go") { R.ph = "over"; closeCam(); return show("home"); }
-  R.ph = "over"; try { src?.stop(); } catch {} play("done"); closeCam();
-  const sum = R.gaps.reduce((a, b) => a + b, 0), m = { ver: VER, mode: R.mode, game: R.game, cam: S.cam, stance: [S.s0, S.s1], crit: R.crit, n: R.n, tie: CRIT[R.crit].tie ?? CRIT[R.crit].parts.map((k) => CRIT[k].tie), note, video: [cv.width, cv.height], secs: Math.round(sum / 1000), fps: sum ? +((R.gaps.length * 1000) / sum).toFixed(1) : 0, slowest: R.gaps.length ? Math.round([...R.gaps].sort((a, b) => a - b)[Math.floor(R.gaps.length * 0.95)]) : null, detMs: med(R.det) && +med(R.det).toFixed(1), allMs: med(R.cpu) && +med(R.cpu).toFixed(1),
+  R.ph = "over"; try { src?.stop(); } catch {} play("done"); const video = endRec(); closeCam();
+  const sum = R.gaps.reduce((a, b) => a + b, 0), m = { ver: VER, recFrom: R.recFrom, mode: R.mode, game: R.game, cam: S.cam, stance: [S.s0, S.s1], crit: R.crit, n: R.n, tie: CRIT[R.crit].tie ?? CRIT[R.crit].parts.map((k) => CRIT[k].tie), note, video: [cv.width, cv.height], secs: Math.round(sum / 1000), fps: sum ? +((R.gaps.length * 1000) / sum).toFixed(1) : 0, slowest: R.gaps.length ? Math.round([...R.gaps].sort((a, b) => a - b)[Math.floor(R.gaps.length * 0.95)]) : null, detMs: med(R.det) && +med(R.det).toFixed(1), allMs: med(R.cpu) && +med(R.cpu).toFixed(1),
     seen: R.raw.map((x) => pct(x.length, R.det.length)), full: R.hpx.map((x) => pct(x.length, R.det.length)), bodyPx: R.hpx.map((a) => med(a) && Math.round(med(a))), punches: [0, 1].map((i) => thrown(i).length), hits: [0, 1].map((i) => thrown(i).map((h) => ({ t: Math.round(h.t - R.t0), kind: h.kind, arm: h.arm, name: h.name }))), right: [0, 1].map((i) => R.calls.filter((c) => c.a[i].st === "ok").length), none: [0, 1].map((i) => R.calls.filter((c) => c.a[i].st === "none").length), wins: [score(0), score(1)], ties: R.calls.filter((c) => c.res.win === "tie").length,
     calls: R.calls.map((c) => ({ k: c.k, t: Math.round(c.t - R.t0), said: Math.round(c.said - R.t0), a: c.a.map(({ st, saw, ms }, i) => ({ st, saw, ms, all: st === "none" ? undefined : answer(R.pl[i], c, R.crit).all /* נקרא מחדש: החזרה נמדדת אחרי שהמכה כבר הוכרעה */ })), ...c.res })) };
-  if (m.game === "call") past[m.mode] = m; runs.push(new File([JSON.stringify(m).slice(0, -1), ",\"raw\":[[", R.raw[0].join(), "],[", R.raw[1].join(), "]]}"], `duo_${m.game}_${m.mode}_${new Date().toISOString().slice(5, 19).replace(/[:T]/g, "-")}.json`, { type: "application/json" })); if (runs.length > 4) runs.shift(); R.raw = null; /* קובץ מוכן ולא מערכים: פחות זיכרון ליד הזיהוי */ R.sum = m; window.duoResult = m; /* לבדיקות */ results(m); show("res");
+  if (m.game === "call") past[m.mode] = m; const text = `${JSON.stringify(m).slice(0, -1)},"raw":[[${R.raw[0].join()}],[${R.raw[1].join()}]]}`; if (S.rec !== "off") deliver(m, text, video);
+  runs.push(new File([text], `duo_${m.game}_${m.mode}_${new Date().toISOString().slice(5, 19).replace(/[:T]/g, "-")}.json`, { type: "application/json" })); if (runs.length > 4) runs.shift(); R.raw = null; /* קובץ מוכן ולא מערכים: פחות זיכרון ליד הזיהוי */ R.sum = m; window.duoResult = m; /* לבדיקות */ results(m); paintUp(); show("res");
 }
 const el = (t, x, c) => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; };
 const row = (...c) => { const tr = el("tr", ""); tr.append(...c.map((x) => (x instanceof Node ? x : el("td", x)))); return tr; };
@@ -251,6 +300,7 @@ async function share() { // רק בלחיצה. נקודות הגוף והזמנ�
   catch (e) { console.error(e); if (e.name !== "AbortError") $("shMsg").textContent = "לא נשלח. לוחצים שוב."; }
 }
 const again = (o = {}) => { Object.assign(S, o); save("duoset", S); paint(); show("home"); start(); };
+drain();
 $("start").onclick = start; $("stop").onclick = () => finish("נעצר בלחיצה"); $("now").onclick = () => { R.force = true; }; $("back").onclick = () => show("home"); $("share").onclick = share;
 $("again").onclick = () => again(); $("swap").onclick = () => again({ game: OTHER[R.sum.game] }); $("other").onclick = () => again({ mode: OTHER[R.sum.mode] });
 document.addEventListener("visibilitychange", () => { if (document.hidden && R && R.ph !== "over") finish("יצאתם מהדף באמצע"); });
