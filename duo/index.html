@@ -118,8 +118,9 @@ const load = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem
 const mine = (() => { try { return !!localStorage.getItem("bagmaster"); } catch { return false; } })(); // בטלפון שיש בו את המאסטר מצלמים כברירת מחדל. אצל אחרים סרטון רק אם בחרו
 const S = load("duoset", { rec: mine ? "vid" : "data", s0: "orth", s1: "orth", cam: "user", mode: "split", game: "call", crit: "react", n: "20" }), past = {}, runs = [];
 if (!CRIT[S.crit]) S.crit = "react"; // בחירה ששמורה מגרסה קודמת
+const kid = (() => { try { const u = JSON.parse(localStorage.getItem("bagv4_user")); return !!(u?.minor && !u.parentOk); } catch { return false; } })(); if (kid) S.rec = "off"; // רשום מתחת לגיל 18 בלי אישור הורה: כלום לא עולה
 const REC = { vid: "הסרטון, בלי קול, והתנועות עולים לבד לדרייב של סקיבה ארטס, כדי לשפר את הזיהוי. שניכם מצולמים, אז ששניכם תסכימו.", data: "רק נקודות הגוף והזמנים עולים לבד. בלי תמונה ובלי קול.", off: "הכל נשאר בטלפון. אפשר לשלוח לבד בסוף." };
-const paint = () => { $("recHow").textContent = REC[S.rec]; const isFree = S.game === "free"; $("rules").hidden = isFree; $("critHow").textContent = CRIT[S.crit].how + "."; $("len").textContent = isFree ? "המשחק נמשך דקה." : `המשחק נגמר אחרי ${S.n} מכות. מכה שהטלפון לא קלט לא נספרת, והוא קורא אחרת במקומה.`; $("how").textContent = isFree ? "כל אחד זורק מה שהוא רוצה, והטלפון רושם מה זרקתם." : "הטלפון קורא שם של מכה, וזורקים אותה פעם אחת ומחזירים את היד לגארד. נקודה ניתנת רק אם הטלפון קלט את שניכם."; document.querySelectorAll("[data-k]").forEach((b) => { const on = S[b.dataset.k] === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
+const paint = () => { if (kid) S.rec = "off"; $("recHow").textContent = kid ? "עד שההורה מאשר, הכל נשאר בטלפון." : REC[S.rec]; const isFree = S.game === "free"; $("rules").hidden = isFree; $("critHow").textContent = CRIT[S.crit].how + "."; $("len").textContent = isFree ? "המשחק נמשך דקה." : `המשחק נגמר אחרי ${S.n} מכות. מכה שהטלפון לא קלט לא נספרת, והוא קורא אחרת במקומה.`; $("how").textContent = isFree ? "כל אחד זורק מה שהוא רוצה, והטלפון רושם מה זרקתם." : "הטלפון קורא שם של מכה, וזורקים אותה פעם אחת ומחזירים את היד לגארד. נקודה ניתנת רק אם הטלפון קלט את שניכם."; document.querySelectorAll("[data-k]").forEach((b) => { const on = S[b.dataset.k] === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
 $("crits").append(...Object.entries(CRIT).map(([k, c]) => { const b = document.createElement("button"); b.dataset.k = "crit"; b.dataset.v = k; b.textContent = c.name; return b; }));
 document.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { S[b.dataset.k] = b.dataset.v; save("duoset", S); paint(); })); paint();
 const show = (id) => { for (const x of ["home", "run", "res"]) $(x).hidden = x !== id; scrollTo(0, 0); };
@@ -169,18 +170,18 @@ function paintUp() {
 function send(id, x) {
   if (UP.get(id)?.st === "run") return; x.st = "run"; x.sent = 0; UP.set(id, x); paintUp();
   sending = sending.then(async () => {
-    try { await x.keep; await uploadFile(x.f, x, (p) => { x.sent = p; paintUp(); }); x.st = "ok"; x.f = null; retryMs = 30000; if (x.saved) BOX.drop(id).catch(() => {}); }
+    try { await x.keep; await uploadFile(x.f, x, (p) => { x.sent = p; paintUp(); }); x.st = "ok"; x.f = null; retryMs = 30000; }
     catch (e) { console.warn("upload", e); x.st = "bad"; x.err = e.message || String(e); clearTimeout(retryT); retryT = setTimeout(drain, retryMs); retryMs = Math.min(retryMs * 2, 600000); }
     paintUp();
   });
 }
 function upload(f) {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`, x = { id, f, size: f.size, sent: 0 }; navigator.storage?.persist?.().catch(() => {});
-  x.keep = Promise.race([BOX.keep(id, f).then(() => { x.saved = true; paintUp(); }), new Promise((ok) => setTimeout(ok, 15000))]).catch((e) => console.warn("outbox", e)); send(id, x);
+  const kept = BOX.keep(id, f).then(() => { x.saved = true; if (x.st === "ok") return BOX.drop(id); /* נשמר רק אחרי שכבר עלה */ paintUp(); }); kept.catch((e) => console.warn("outbox", e)); x.keep = Promise.race([kept, new Promise((ok) => setTimeout(ok, 15000))]).catch(() => {}); send(id, x);
 }
 async function drain() { // בפתיחה, כשהאינטרנט חוזר, ואחרי כישלון
-  if (S.rec === "off") return; for (const [id, x] of UP) if (x.st === "bad" && !x.saved) send(id, x);
-  try { for (const m of await BOX.waiting()) { const old = UP.get(m.id); if (old && old.st !== "bad") continue; const f = old?.f || (await BOX.fileOf(m)); if (f) send(m.id, Object.assign(old || { id: m.id, uri: m.uri, size: f.size, saved: true }, { f })); } } catch (e) { console.warn("outbox", e); }
+  if (S.rec !== "off") for (const [id, x] of UP) if (x.st === "bad" && !x.saved) send(id, x);
+  try { for (const m of (await BOX.waiting()).filter((m) => BOX.allowed(m.name))) { const old = UP.get(m.id); if (old && old.st !== "bad") continue; const f = old?.f || (await BOX.fileOf(m)); if (f) send(m.id, Object.assign(old || { id: m.id, uri: m.uri, size: f.size, saved: true }, { f })); } } catch (e) { console.warn("outbox", e); }
 }
 addEventListener("online", drain); document.addEventListener("visibilitychange", () => { if (!document.hidden) drain(); });
 async function deliver(m, raw, video) { // הנתונים קודם (קטן), אחר כך הסרטון. אותם שמות כמו במאסטר, כדי שהגלריה תכיר
@@ -190,7 +191,7 @@ async function deliver(m, raw, video) { // הנתונים קודם (קטן), א�
 
 // ---------- ריצה ----------
 let R = null, stream = null, wake = null;
-const closeCam = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; wake?.release?.().catch(() => {}); wake = null; };
+const closeCam = () => { try { rec?.stop(); } catch {} rec = null; /* סרטון של משחק שנקטע לא עובר למשחק הבא */ stream?.getTracks().forEach((t) => t.stop()); stream = null; wake?.release?.().catch(() => {}); wake = null; };
 const fail = (m) => { closeCam(); show("home"); $("err").textContent = m; $("err").hidden = false; $("err").scrollIntoView({ block: "center" }); };
 async function start() {
   const b = $("start"); if (b.disabled) return; b.disabled = true; $("err").hidden = true;
@@ -229,7 +230,7 @@ function loop() {
   if (W < H || innerWidth < innerHeight) { if (R.ph === "go") return finish("הטלפון הסתובב באמצע"); $("turn").hidden = false; $("now").hidden = true; return; }
   if (!$("turn").hidden) { reframe(); } // חזרו לרוחב: בודקים שוב ששניכם מוכנים, גם אם הספירה כבר התחילה
   sizeHalves();
-  let P; try { P = detect(now); R.errs = 0; } catch (e) { console.warn(e); if (++R.errs > 10) { L = []; LM = ""; R.ph = "over"; fail("הטלפון הפסיק לזהות אתכם. לוחצים שוב על מתחילים."); } return; }
+  let P; try { P = detect(now); R.errs = 0; } catch (e) { console.warn(e); if (++R.errs > 10) { L = []; LM = ""; if (R.ph === "go") return finish("הזיהוי נעצר באמצע"); R.ph = "over"; fail("הטלפון הפסיק לזהות אתכם. לוחצים שוב על מתחילים."); } return; }
   const t1 = (R.at = performance.now()), B = P.map((p) => bodyCheck(p?.lm, W / 2, H));
   P.forEach((p, i) => { if (p) R.pl[i].push(p.w, p.lm, now); }); draw(P, W, H);
   if (R.ph === "go") {

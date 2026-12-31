@@ -13,7 +13,16 @@ function xhrPut(uri, blob, range, onSent) {
     x.onload = () => ok({ status: x.status, text: x.responseText, range: x.getResponseHeader("Range") }); x.onerror = () => no(new Error("network")); x.send(blob); });
 }
 const b64of = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
-export async function uploadFile(file, x, onProg, who = {}) { // who: מי מעלה. ריק = לתיקייה הראשית
+// חלון אחד בלבד מעלה קובץ שמור (המאסטר והזוגות יכולים להיות פתוחים ביחד). בלי המתנה: חלון קפוא ברקע לא יעצור אותנו, וננסה שוב
+export async function uploadFile(file, x, onProg, who) {
+  if (!x.saved || !navigator.locks) return put(file, x, onProg, who);
+  return navigator.locks.request("up:" + x.id, { ifAvailable: true }, async (lock) => {
+    if (!lock) throw new Error("עולה עכשיו מחלון אחר");
+    if (!(await BOX.has(x.id).catch(() => true))) return "sent"; // החלון השני כבר סיים
+    const id = await put(file, x, onProg, who); await BOX.drop(x.id).catch(() => {}); return id;
+  });
+}
+async function put(file, x, onProg, who = {}) { // who: מי מעלה. ריק = לתיקייה הראשית
   const total = file.size; let uri = x.uri || (x.saved && (await BOX.uriOf(x.id).catch(() => null))), off = 0, direct = true, fails = 0; const status = () => upApi({ action: "status", uri, total });
   if (uri) try { const s = await status(); if (s.done) return s.id; off = s.next; onProg(off / total); } // ממשיכים מאיפה שנעצר. גם מונע קובץ כפול אם רק האישור אבד
   catch (e) { if (!/\(4(04|10)\)/.test(e.message)) throw e; uri = null; } // הכתובת של הדרייב פגה (שבוע): מתחילים מחדש

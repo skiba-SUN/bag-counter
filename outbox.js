@@ -17,6 +17,7 @@ async function tx(mode, fn, again = true) {
 export const keep = (id, file) => tx("readwrite", (m, b) => { m.put({ id, name: file.name, type: file.type, size: file.size, at: Date.now(), uri: null }); b.put(file, id); });
 export const setUri = (id, uri) => tx("readwrite", (m) => { const q = m.get(id); q.onsuccess = () => { if (q.result) m.put({ ...q.result, uri }); }; });
 export const uriOf = async (id) => (await tx("readonly", (m) => m.get(id)))?.uri;
+export const has = async (id) => !!(await tx("readonly", (m) => m.get(id)));
 export const drop = (id) => tx("readwrite", (m, b) => { m.delete(id); b.delete(id); });
 export const waiting = async () => (await tx("readonly", (m) => m.getAll())).sort((a, b) => a.at - b.at);
 export const fileOf = async (m) => { const b = await tx("readonly", (_, b) => b.get(m.id)); return b && new File([b], m.name, { type: m.type }); };
@@ -26,3 +27,5 @@ export async function dataFile(name, obj) {
   try { return new File([await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).blob()], `${name}.gz.json`, { type }); }
   catch { return new File([s], `${name}.json`, { type }); } // דפדפן ישן
 }
+// התור משותף למאסטר ולזוגות, וכל קובץ הולך לפי ההגדרה של האפליקציה שלו: "כלום" בזוגות, או העלאה כבויה במאסטר
+export function allowed(name) { try { const get = (k) => JSON.parse(localStorage.getItem(k)) || {}; return !MAIN_BOX || (/^duo_/.test(name) ? get("duoset").rec !== "off" : get("bagmaster").upload !== false); } catch { return true; } }

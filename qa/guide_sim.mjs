@@ -1,6 +1,6 @@
 // סימולציה של הסט המודרך בלי מצלמה: מתאמן מדומה שמגיב לקריאות. node qa/guide_sim.mjs
 import { ARM } from "../counters.js";
-import { GuideRun, program, TEXT } from "../guide.js";
+import { GuideRun, program, TEXT, teachView } from "../guide.js";
 import fs from "fs";
 const clips = JSON.parse(fs.readFileSync(new URL("../audio/clips.json", import.meta.url), "utf8")); let bad = 0;
 const ok = (c, t) => { if (!c) { bad++; console.log("❌", t); } };
@@ -34,6 +34,9 @@ for (const sides of [["rear", "lead"], ["rear"], ["lead"]]) {
   const P = program(sides); ok(P.length === sides.length * 3, "מספר חלקים"); ok(P.flatMap((p) => p.steps).filter((s) => s.chin).length === 1, "סנטר פעם אחת");
   P.forEach((p) => { const r = run(p); ok(r.g.done && r.g.ok === 12 && r.beeps.filter((x) => x === true).length === 12, `${p.name}: ${r.g.ok}/12`); if (!p.mix) ok(!r.names.length && r.sec < 35, `${p.name}: אותה מכה, אסור לחזור על השם (${r.names.length}) ואסור לעכב (${r.sec})`); console.log(p.name.padEnd(10), `${r.g.ok}/12`, r.sec.toFixed(0) + " שנ׳", r.said.join(" ")); });
 }
+{ const [p] = program([], "guest"), a = run(p), say = a.said.filter((x) => /^gs_(ok|on)/.test(x)); // 31.12 מסלול אורח
+  ok(a.g.done && say.length === 7 && say.every((x) => /ok/.test(x)), "אורח שעושה הכול נכון מקבל אישור על כל דבר: " + say); ok(a.sec > 60 && a.sec < 200, "לא ארוך ולא קצר מדי: " + a.sec);
+  const b = run(p, { react: () => null, as: () => "rupper" }); ok(b.g.done && b.said.filter((x) => x === "gs_on").length === 7 && !b.said.some((x) => /^gs_ok/.test(x)), "אורח שלא מצליח: לא משקרים לו, ולא נתקעים"); ok(b.beeps.includes(false), "מכה אחרת: צפצוף נמוך"); const seen = new Set(); run(p, { guard: () => true, cutAt: (g) => { const v = teachView(g); seen.add(v.good ? "יפה" : v.ks.join() + v.n + "/" + v.of); return false; } }); ok(["jab0/3", "jab2/3", "יפה", "jab,cross,rknee1/3", "rknee7/8"].every((x) => seen.has(x)) && ![...seen].some((x) => /undefined|NaN/.test(x)), "המסך של האורח: המכה והספירה: " + [...seen].join(" ")); console.log("מסלול אורח", a.sec, "שניות, בלי הצלחה", b.sec); }
 const p0 = program(["rear"])[2]; // מתחלפות
 let r = run(p0, { react: (n) => (n === 2 ? null : 1300) }); ok(r.g.ok === 12 && r.m.calls.filter((c) => c.try === 2).length === 1, "פספוס אחד: חוזרים על הקריאה"); console.log("פספוס אחד", r.g.ok, r.sec);
 r = run(p0, { react: () => null }); ok(r.g.done && r.g.ok === 0 && r.g.n === 12, "לא זורק בכלל: מגיע לסוף"); console.log("לא זורק", r.g.n, r.sec);

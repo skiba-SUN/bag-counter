@@ -265,6 +265,7 @@
   <div class="view" id="vPick" hidden>
     <h1>מה מתאמנים?</h1>
   <div class="seg modes" id="whoSeg" role="group" aria-label="מי מתאמן" hidden><button data-w="me">אני</button><button data-w="guest">אורח<small>לא נכנס לנתונים שלי</small></button></div>
+  <div id="guestCard" hidden style="margin-bottom:12px"><button class="tile" data-test="guest" style="width:100%"><b>מסלול אורח</b><small>שלוש חזרות מכל מכה, אישור, ובסוף מכות מעורבות</small><i>3 דק׳</i></button></div>
   <div class="seg modes" id="placeSeg" role="group" aria-label="איפה מתאמנים" hidden></div>
   <p class="note" id="placeNote" role="status" hidden></p>
   <div class="card">
@@ -540,7 +541,7 @@ import { ChinGauge, CHIN, analyzeChin, chinLines, chinMeta, worstShots, pickShot
 import { MotionNet } from "./tcn.js"; // 6.0: רשת על כל מסלול התנועה
 import { TCN } from "./tcn_net.js";
 import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לעמידה שלפני המכה
-import { GuideRun, program, TEXT, yawOf } from "./guide.js"; // סט מודרך
+import { teachView, GuideRun, program, TEXT, yawOf } from "./guide.js"; // סט מודרך
 import { stepText, planParts, planTotal, planHits, sayStep, findPlan, planUI, PlanRun, PLAN_TEXT } from "./plan.js"; // אימון משלי
 import { MUSIC, playMusic, stopMusic, duck } from "./music.js";
 import { Snap, playHit } from "./snap.js"; // הצליל של המכה
@@ -578,7 +579,7 @@ if (MASTER) backToMe(S); const visitor = () => MASTER && guest(S); // אורח: 
 if (!["1", "2"].includes(S.screen)) S.screen = "2"; // ההבזק ירד (4.9)
 const save = () => localStorage.setItem(SKEY, JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
-if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow"].includes(ASK)) { if (MASTER && $("airTiles").querySelector(`[data-test="${ASK}"]`)) toPlace(S, "air"); S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
+if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow", ...(visitor() ? ["guest"] : [])].includes(ASK)) { if (MASTER && $("airTiles").querySelector(`[data-test="${ASK}"]`)) toPlace(S, "air"); S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
 
 // ---------- מסך הבית ----------
 const REPAINT = []; // כל מה שמציג הגדרה, בשביל החלפת מקום
@@ -592,7 +593,7 @@ const paintTgt = () => ($("tgt").textContent = S.target);
 $("minus").onclick = () => { S.target = Math.max(5, S.target - 5); save(); paintTgt(); };
 $("plus").onclick = () => { S.target = Math.min(200, S.target + 5); save(); paintTgt(); };
 paintTgt(); REPAINT.push(paintTgt);
-for (const k of ["rec", "mic", "auto", "vcmd", "chin", "upload", "chain"]) { $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); if (k === "upload") drain(); }; }
+for (const k of ["rec", "mic", "auto", "vcmd", "chin", "upload", "chain"]) { REPAINT.push(() => { $(k).checked = !!S[k]; }); $(k).checked = !!S[k]; $(k).onchange = () => { S[k] = $(k).checked; save(); paintLearn(); if (k === "upload") drain(); }; }
 
 // ---------- פרופיל לימוד (דוגמאות של המכה, לכל עמידה ומכה) ----------
 const profKey = (k = S.strike) => `bagprofile:${S.stance}:${k}`;
@@ -743,7 +744,7 @@ const listening = () => S.vcmd && S.music !== "ext" && !!R && (R.phase === "menu
 let micPrime = false, micTap = false, lastMode = false; // micTap: ההאזנה התחילה מלחיצה. באייפון סירוב בלי לחיצה הוא לא סירוב של המתאמן
 function soundMode(mic = false) { try { if (navigator.audioSession) navigator.audioSession.type = mic || (stream && S.rec && S.mic && S.music !== "ext") || opening === "mic" ? "play-and-record" : S.music === "ext" ? "ambient" : "playback"; } catch (e) { console.warn("audioSession", e); } }
 const music = () => playMusic(actx, S.music, S.musicVol);
-async function start(coach = false) { if (coach === "fix" && !fixList.length) coach = lastMode === "fix" ? true : lastMode; if (needsParent()) return $("parent").scrollIntoView({ block: "start" }); // true = מאמן קורא מכות, "guide" = סט מודרך, "plan" = אימון משלי
+async function start(coach = false) { if (visitor()) { if (meAgain()) { if (coach === "guide") coach = S.mode === "guide" ? "guide" : MODES[S.mode]; } else { S.whoAt = Date.now(); save(); } } if (coach === "fix" && !fixList.length) coach = lastMode === "fix" ? true : lastMode; if (needsParent()) return $("parent").scrollIntoView({ block: "start" }); // true = מאמן קורא מכות, "guide" = סט מודרך, "plan" = אימון משלי
   if ($("start").disabled || !$("run").hidden) return; lastMode = coach; preview(null); // כבר נפתח (למשל פקודת קול שנאמרה פעמיים)
   $("homeErr").hidden = true; askTilt();
   const btn = $("start"); opening = S.rec && S.mic && S.music !== "ext" ? "mic" : true; btn.disabled = true; btn.textContent = "פותח מצלמה…";
@@ -1019,7 +1020,7 @@ function step(res, now) {
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
     if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world && inGuard(lm, b.torso) && Math.min(vis(lm, 15), vis(lm, 16)) > 0.4) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
     else { R.guardSince = 0; if (now - R.lastNag > 7000 && (handLow(lm, b.torso, cv.height) || (now - R.lastNag > 15000 && [15, 16].some((i) => vis(lm, i) > 0.6 && !guardArm(lm, i, b.torso))))) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
-    if (world && !R.guide?.fix && !(R.guide && !R.guide.plan && ["angles", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow", "none", "chin"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
+    if (world && !R.guide?.fix && !(R.guide && !R.guide.plan && ["angles", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow", "none", "chin", "guest"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); } } // זווית מול המצלמה: הנחיה בלי לעצור
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
       if (S.rec && !rec) startRecording();
@@ -1492,6 +1493,7 @@ function hudFrame(now) {
     callId = R.guide.i + "/" + R.guide.run.i;
   }
   else if (R.guide?.fix || R.guide?.run.cur?.id?.startsWith?.("cx:")) { const g = R.guide.run, c = g.cur?.combo ? g.cur : g.p.steps.slice(g.i + 1).find((x) => x.combo) || g.p.steps.findLast((x) => x.combo); words = c.combo.map((k) => word(k)); n = g.cur?.combo ? g.cur.reps.length : 0; of = "/" + c.n; callId = R.guide.i + "/" + g.i; }
+  else if (R.guide?.run.p.teach) { const v = teachView(R.guide.run); words = v.good ? [{ t: "יפה!" }] : v.ks.map((k) => word(k)); if (v.ks?.length === 1) side = sideOf(v.ks[0]); n = v.good ? "✓" : v.n; of = v.good ? "" : "/" + v.of; callId = "t/" + v.id; }
   else if (R.guide) { const g = R.guide.run, k = g.cur?.k; words = [k ? word(k) : { t: guideTitle(g.p) }]; if (k) side = sideOf(k); n = g.n ?? R.count; of = g.total ? `/${g.total}` : ""; }
   else { words = [word(S.strike)]; side = sideOf(S.strike); }
   const cd = R.phase === "countdown" && now >= R.cdStart ? String(3 - Math.min(2, Math.floor((now - R.cdStart) / 1000))) : "";
@@ -1608,6 +1610,7 @@ function planRun(part, armOf) {
   } });
 }
 // פספוסים חוזרים (עדן 25.12.2026: "להמליץ לעבור לזווית אחרת"). רק אחרי כמה פספוסים קרובים, ורק כשיש מה לתקן. נרשם בקובץ, כדי למדוד אם זה עזר
+let meAgain = () => false; // אורח שנשכח: המאסטר מחליף את זה למטה
 let missW = null; // הגוף בפריים האחרון
 function missHint(now, arm) { // מחזיר כמה מ"ש הדיבור
   if (!missW || now - (R.hintAt ?? -1e9) < 25000) return 0;
@@ -1618,7 +1621,7 @@ function missHint(now, arm) { // מחזיר כמה מ"ש הדיבור
 function guideIntro() { // לפני כל חלק: איזה חלק ומה זורקים. מחזיר כמה מ"ש עד הספירה לאחור
   const G = R.guide, p = G.run.p; if (G.plan) return 400 + gTell([...(G.i ? [] : ["p_first"]), ...sayStep(p.list[0])]);
   if (p.fix) return 400 + gSay(p.intro, true);
-  const keys = [...(G.i || p.free ? [] : ["g_intro"]), ...(p.free && G.i ? ["p_back"] : []), ...(p.free || G.parts.length < 2 ? [] : [G.i === 5 ? "g_part6" : "g_part" + (G.i + 1)]), p.free && G.i ? null : p.intro ? p.intro : p.mix ? "g_in_mix" : "g_in_" + learnClip(p.k).replace("learn_", "")].filter(Boolean);
+  const keys = [...(G.i || p.free || p.teach ? [] : ["g_intro"]), ...(p.free && G.i ? ["p_back"] : []), ...(p.free || G.parts.length < 2 ? [] : [G.i === 5 ? "g_part6" : "g_part" + (G.i + 1)]), p.free && G.i ? null : p.intro ? p.intro : p.mix ? "g_in_mix" : "g_in_" + learnClip(p.k).replace("learn_", "")].filter(Boolean);
   return keys.reduce((ms, k, i) => ms + gSay(k, !i), 400);
 }
 function guideStep(lm, world, b, now) {
@@ -1640,7 +1643,7 @@ function guideStep(lm, world, b, now) {
 }
 async function guideNext() { // החלק נגמר: שומרים, ועוברים לחלק הבא בלי לגעת בטלפון
   const G = R.guide, last = G.i === G.parts.length - 1;
-  R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest; if (G.fix) { G.res.push(fixResult(G.run)); markDoubts(G.run.p.fix.g, G.res.at(-1).more ? { deep: true } : { fixed: Date.now() }); }
+  R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest; if (last && G.run.p.teach && visitor()) { S.mode = "coach"; save(); paintMode(); } /* סיים ללמוד: הסט הבא עם המאמן */ if (G.fix) { G.res.push(fixResult(G.run)); if (!visitor()) markDoubts(G.run.p.fix.g, G.res.at(-1).more ? { deep: true } : { fixed: Date.now() }); }
   const ms = G.plan ? gTell(last ? ["p_plan_end"] : ["p_rest", ...sayStep(G.parts[G.i + 1].list[0])]) : gSay(last ? "g_end" : "g_rest"); if (G.plan && last) G.done = true;
   await keepSet(true);
   if (last) return endTraining();
@@ -1682,7 +1685,7 @@ function paintFix(L) { // אחרי סט מאמן: מה לא היה בטוח, מ�
   el.innerHTML = `<h2>${T.length === 1 ? "קריאה אחת שלא הייתי בטוח בה" : `${T.length} קריאות שלא הייתי בטוח בהן`}</h2>` + T.map((d, i) => `<div class="fx"><p>ביקשתי: <b>${names(d.ask)}</b><br>ראיתי: <b>${sawText(d)}</b>, ${angleName(d.yaw)}</p><div class="seg" role="group" aria-label="מה זרקת באמת"><button data-i="${i}" data-t="ask">זרקתי מה שביקשת</button><button data-i="${i}" data-t="saw">${d.sub.length ? "צדקת, זרקתי אחרת" : d.ask.length > 1 ? "צדקת, חסרה מכה" : "צדקת, לא זרקתי אותה"}</button></div></div>`).join("") + `<button class="go" id="fixGo">סשן שיפורים, כ-${T.length} דק׳</button><p class="note">תזרוק כל קומבינציה כמה פעמים, כמו שראיתי וכמו שביקשתי. ההקלטה מלמדת את הגרסאות הבאות להבדיל.</p>`;
   const go = () => { fixList = T.filter((d) => d.truth !== "saw"); $("fixGo").hidden = !fixList.length; }; go();
   el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.id === "fixGo") { sendLabels(); again(); return start("fix"); }
-    const d = T[+b.dataset.i]; d.truth = b.dataset.t; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); markDoubts(d.g, { truth: d.truth }); labels.set(d.g, { ask: d.ask, sub: d.sub, saw: d.saw, yaw: d.yaw, n: d.n, truth: d.truth, t: d.t }); clearTimeout(labelT); labelT = setTimeout(sendLabels, 4000); go(); };
+    const d = T[+b.dataset.i]; d.truth = b.dataset.t; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); if (!visitor()) markDoubts(d.g, { truth: d.truth }); labels.set(d.g, { ask: d.ask, sub: d.sub, saw: d.saw, yaw: d.yaw, n: d.n, truth: d.truth, t: d.t }); clearTimeout(labelT); labelT = setTimeout(sendLabels, 4000); go(); };
 }
 function paintFixDone(res) { const el = $("fixBox"), more = topDoubts(doubts().filter((d) => d.deep)); el.hidden = !res?.length; el.onclick = (e) => { if (e.target.closest("#fixMore")) { fixList = more; again(); start("fix"); } }; if (res?.length) el.innerHTML = `<h2>סשן שיפורים</h2>${res.map((x) => `<p>${names(x.ask)}: זיהיתי <b>${x.ok} מתוך ${x.of}</b></p>`).join("")}<p class="note">ההקלטה נשמרת, ומשמשת לאמן את הזיהוי בגרסאות הבאות.</p>${res.some((x) => x.more) && more.length ? `<p>${more.length === 1 ? "קריאה אחת עדיין לא מזוהה" : more.length + " קריאות עדיין לא מזוהות"} טוב. בסשן זיהוי זורקים כל מכה לבד, ואז את הקומבינציה משתי זוויות.</p><button class="go" id="fixMore">סשן זיהוי, כ-${more.length * 2} דק׳</button>` : ""}`; }
 const weekSums = () => { const from = Date.now() - 7 * 864e5, h = loadHistory().filter((x) => x.t > from); return Object.fromEntries(ALL.map((k) => [k, h.filter((x) => x.strike === k).reduce((n, x) => n + x.count, 0)])); };
@@ -1839,7 +1842,7 @@ let draining = false, retryMs = 30000, retryT = 0;
 async function drain() {
   clearTimeout(retryT); retryT = 0; if (!S.upload || draining) return; draining = true;
   try {
-    const box = await within(BOX.waiting(), 15000), ids = new Set(box.map((m) => m.id));
+    const box = (await within(BOX.waiting(), 15000)).filter((m) => BOX.allowed(m.name)), ids = new Set(box.map((m) => m.id));
     for (const x of UP.values()) if (x.st === "bad" && x.saved && !ids.has(x.id)) x.st = "ok"; // עלה בינתיים מלשונית אחרת
     for (const m of box) {
       const old = [...UP].find(([, x]) => x.id === m.id); if (old && old[1].st !== "bad") continue;
@@ -2029,10 +2032,11 @@ $("same").onclick = () => { const m = lastMode; again(); start(m); };
 $("skip").onclick = () => { if (R?.restUntil) { R.restSaid = true; R.restUntil = clk(); } };
 document.querySelectorAll(".tile").forEach((b) => (b.classList.toggle("on", b.dataset.test === (MASTER ? S.guideTest : ASK)), b.onclick = () => { S.guideTest = b.dataset.test; save(); start("guide"); })); // לחיצה אחת ומתחילים
 if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של הזיהוי, ובחירת המראה
-  const paintPlace = () => { $("placeSeg").innerHTML = PLACES.map(([p, n, d]) => `<button data-p="${p}" class="${p === S.place ? "on" : ""}" aria-pressed="${p === S.place}">${n}<small>${d}</small></button>`).join(""); const tip = PLACES.find(([p]) => p === S.place)[3]; $("placeNote").textContent = tip || ""; $("placeNote").hidden = !tip; $("airTiles").hidden = S.place !== "air"; document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("on", b.dataset.test === S.guideTest)); };
+  const paintPlace = () => { $("placeSeg").innerHTML = PLACES.map(([p, n, d]) => `<button data-p="${p}" class="${p === S.place ? "on" : ""}" aria-pressed="${p === S.place}">${n}<small>${d}</small></button>`).join(""); const tip = PLACES.find(([p]) => p === S.place)[3]; $("placeNote").textContent = tip || ""; $("placeNote").hidden = !tip || visitor(); $("airTiles").hidden = S.place !== "air"; document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("on", b.dataset.test === S.guideTest)); };
   $("placeSeg").hidden = false; paintPlace(); $("placeSeg").onclick = (e) => { const p = e.target.closest("button")?.dataset.p; if (!p) return; if (p === "pair") { if (atRisk().length && !confirm("יש סרטון שעוד לא עלה ולא נשמר בטלפון. אם עוברים עכשיו לזוגות, הוא יימחק. לעבור בכל זאת?")) return; return void (location.href = "../duo/"); } toPlace(S, p); repaint(); };
-  const paintWho = () => $("whoSeg").querySelectorAll("button").forEach((b) => { const on = (b.dataset.w === "guest") === visitor(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }), repaint = () => { save(); for (const f of REPAINT) f(); paintLearn(); paintPlans(); paintPlace(); paintWho(); paintMode(); };
-  $("whoSeg").hidden = false; paintWho(); $("whoSeg").onclick = (e) => { const w = e.target.closest("button")?.dataset.w; if (w) { toWho(S, w); repaint(); } };
+  const paintWho = () => $("whoSeg").querySelectorAll("button").forEach((b) => { const on = (b.dataset.w === "guest") === visitor(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); $("guestCard").hidden = !visitor(); }), repaint = () => { save(); for (const f of REPAINT) f(); paintLearn(); paintPlans(); paintPlace(); paintWho(); paintMode(); };
+  meAgain = () => { if (!backToMe(S)) return false; repaint(); return true; }; document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("home").hidden) meAgain(); });
+  $("whoSeg").hidden = false; paintWho(); $("whoSeg").onclick = (e) => { const w = e.target.closest("button")?.dataset.w; if (w) { toWho(S, w); repaint(); paintFig(false); } };
   $("modeGuide").hidden = $("proSet").hidden = $("galBtn").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
   $("lookSeg").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === look); b.setAttribute("aria-pressed", b.dataset.v === look); b.onclick = () => { localStorage.setItem("baglook", b.dataset.v); location.reload(); }; });
 }
