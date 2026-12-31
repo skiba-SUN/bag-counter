@@ -1,7 +1,7 @@
 // ברכיים (עדן 26.12.2026). כלל שנמדד על הסט הראשון: 51 ברכיים, 14 הגנות ברגל, 4 ירידות, 3 זוויות (qa/knee_eval.mjs)
 // גובה = כמה הברך מתחת לאגן, באורכי גו. עמידה 0.65-0.75, בעיטה נמוכה סביב 0.3, ברך בגובה האגן
 // ברך או הגנה: בברך האגן נדחף והגו לא נשען קדימה. בהגנה הברך עולה גבוה יותר והגו זקוף או נשען קדימה
-export const LEG = { L: [23, 25, 27], R: [24, 26, 28] }, isKnee = (k) => /knee/.test(k || ""), isLeg = (k) => /knee|teep|low/.test(k || "");
+export const LEG = { L: [23, 25, 27], R: [24, 26, 28] }, isKnee = (k) => /knee/.test(k || ""), isLeg = (k) => /knee|teep|low/.test(k || ""), isElbow = (k) => /elbow/.test(k || "");
 const AX = ["x", "y", "z"], mid = (a, b) => AX.map((c) => (a[c] + b[c]) / 2);
 export const torso = (w) => { const s = mid(w[11], w[12]), h = mid(w[23], w[24]); return s.map((v, i) => v - h[i]); };
 export const kneeLow = (w, [h, k]) => (w[k].y - w[h].y) / (Math.hypot(...torso(w)) || 1);

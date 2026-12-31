@@ -28,6 +28,7 @@ export class MotionNet {
     const x = [...USE.flatMap((i) => r[i]), ...d(5, 1), ...d(5, 3), ...d(5, 0), ...v].map((q, i) => (q - this.n.mu[i]) / this.n.sd[i]);
     this.x.push({ t, x: Float32Array.from(x) }); if (this.x.length > R + 1) this.x.shift();
     this.P.push({ t: this.x[Math.max(0, this.x.length - 1 - LA)].t, p: this.forward() }); if (this.P.length > 24) this.P.shift();
+    if (this.keep) { const K = this.keep, e = this.P.at(-1), q = [t, 0, 0, 0, this.reach.at(-1)[1], v[0]]; K.push(q); if (K.length > 450) K.shift(); const row = K.findLast((x) => x[0] === e.t); if (row) row.splice(1, 3, e.p[1], e.p[2], e.p[3]); } // 15 שנ' בשביל weak ב-coach.js: [זמן, ביטחון לפי TK, כמה היד פתוחה, כמה רואים אותה]
   }
   forward() { // כמה רשתות שאומנו מהתחלה שונה (n.more): ממוצע ההצבעות. זיוף של רשת אחת נופל
     const A = [this.n, ...(this.n.more || [])].map((n) => this.one(n)); return A[0].map((_, k) => A.reduce((s, p) => s + p[k], 0) / A.length);
