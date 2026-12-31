@@ -8,7 +8,7 @@ const TEEPS = [["rteep"], ["lteep"], [J, C, "rteep"], [J, C, LH, "rteep"]];
 const LOWS = [["rlow"], ["llow"], [LH, "rlow"], [J, C, "llow"], [C, LH, "rlow"], [J, C, LH, "rlow"], [J, C, LH, C, "llow"]]; // הבעיטה תמיד מהצד השני של המכה שלפניה: היד של אותו צד נזרקת לאיזון, ולא נספרת (noSwing)
 // רק כשמחזקים מכה: כדי שתופיע גם בתחילת קומבינציה, גם באמצע וגם בסוף (עדן 28.12)
 const BOOST = [[LU, C], [RU, LH], [LU, C, LH], [RU, LH, C], [J, LU, C], [C, LU], [LH, C], [LH, C, LH], [J, LH], [J, LH, C], [RH, LH], [RH, LH, C], [J, RH], [J, RH, LH], [LH, RH], [J, C, LH, RH], [C, LH, RH], [C, J]];
-export const callPool = ({ max = 3, knees, teeps, low, focus = [], ok = () => true }) => [...HANDS, ...BOOST.filter((k) => k.some((x) => focus.includes(x))), ...(knees ? KNEES : []), ...(teeps ? TEEPS : []), ...(low ? LOWS : [])].filter((k) => k.length <= max && k.every(ok));
+export const callPool = ({ max = 3, knees, teeps, low, focus = [], wide = false /* יד אחת על שק: בלי אלה אין כמעט קומבינציות */, ok = () => true }) => [...HANDS, ...BOOST.filter((k) => wide || k.some((x) => focus.includes(x))), ...(knees ? KNEES : []), ...(teeps ? TEEPS : []), ...(low ? LOWS : [])].filter((k) => k.length <= max && k.every(ok));
 // חצי מהקריאות מכה אחת, וחצי קומבינציה בכל אורך שנבחר. הג'ב מכין את רוב הדברים, אז הוא מקבל משקל: בערך 30% מהאגרופים.
 // focus = מכות לחיזוק: 20% עד 40% מהקריאות (עדן 28.12), לפי מה שכבר נקרא בסט (past), ובחלוקה שווה בין מכה בודדת, תחילה, אמצע וסוף
 const weigh = (xs, w, rnd) => { let r = rnd() * xs.reduce((n, x) => n + w(x), 0); return xs.find((x) => (r -= w(x)) < 0) || xs.at(-1); }, jabW = (up) => (k) => (k[0] !== J ? 1 : k.length === 1 ? (up ? 6 : 3) : up ? 2.5 : 1.6); // up = יש מכה לחיזוק, והיא לוקחת מקום מהג'ב
@@ -34,8 +34,28 @@ export function align(ask, hits, limb, bad = 1) {
   };
   go(0, 0, [], []); return best;
 }
-// מצב הקריאה עכשיו. מחזיר null (מחכים), או { ok, soft, hits, sub, saw }. said = כמה מ"ש ההקראה
-export function judge(cur, all, limb, now) {
+// הקריאה מכריעה כשהזיהוי מתלבט (עדן 28.12, נבנה 31.12), רק על שק ופדים. T = { 15: [[t, ישר, הוק, אפרקט]...], 16: ... }
+// מכה שביקשנו והרשת ראתה בה סימן (WEAK.th) אבל לא מספיק כדי לספור לבד. אם באותה יד זוהתה בביטחון מכה אחרת (WEAK.sure), היא קובעת
+// נמדד על 410 קריאות ו-896 "קריאות" על הקלטות בלי מכות: בשק 13 ← 16 מ-20. באוויר רק +3 מ-390, והאישורים השגויים עלו מ-0.9% ל-2.7%, ולכן שם זה כבוי
+export const WEAK = { th: 0.4, sure: 0.85 };
+export function weak(ask, T, hits, limb, from, now) {
+  const add = [], drop = new Set();
+  for (const k of new Set(ask.filter((x) => !isLeg(x)))) {
+    const arm = limb(k), c = /hook/.test(k) ? 2 : /upper/.test(k) ? 3 : 1, X = (T[arm] || []).filter((x) => x[0] > from && x[0] < now - 330), v = (i) => 0.25 * (X[i - 1]?.[c] ?? 0) + 0.5 * X[i][c] + 0.25 * (X[i + 1]?.[c] ?? 0);
+    for (let i = 1; i < X.length - 1; i++) {
+      if (v(i) < WEAK.th || v(i - 1) > v(i) || v(i + 1) >= v(i)) continue; const t = X[i][0], close = (h) => h.arm === arm && Math.abs(h.t - t) < 350, near = hits.filter(close);
+      if (add.some(close) || near.some((h) => h.k === k || (h.sc ?? 1) >= WEAK.sure)) continue; near.forEach((h) => drop.add(h)); add.push({ k, arm, t, sc: v(i), weak: true });
+    }
+  }
+  return add.length ? [...hits.filter((h) => !drop.has(h)), ...add].sort((a, b) => a.t - b.t) : null;
+}
+// מצב הקריאה עכשיו. מחזיר null (מחכים), או { ok, soft, hits, sub, saw }. said = כמה מ"ש ההקראה. T = רק כשהקריאה מכריעה (weak)
+export function judge(cur, all, limb, now, T = null) {
+  const J = judgeSure(cur, all, limb, now); if (J.ok || !T) return J; const W = weak(cur.k, T, all, limb, cur.t + 100, now); if (!W || now - W.at(-1).t < 700) return J; // אולי המכה הברורה עוד בדרך
+  const Q = judgeSure(cur, W, limb, now), used = Q.ok && Q.hits.filter((h) => h.weak); if (!used?.length) return J;
+  return { ...Q, soft: true, sub: Q.sub || [], weak: used.map((h) => [h.k, +h.sc.toFixed(2)]), saw: all.filter((h) => h.t > cur.t + 100).map((h) => ({ k: h.k, t: h.t })) }; // saw = מה שהזיהוי ראה לבד, נשמר תמיד
+}
+function judgeSure(cur, all, limb, now) {
   const H = noSwing(all.filter((h) => h.t > cur.t + 100)), n = cur.k.length, need = [...cur.k], hits = []; // פחות מ-100 מ"ש אחרי הקריאה זו לא תגובה, אלא מכה שכבר הייתה באוויר
   for (const h of H) { const i = need.indexOf(h.k); if (i >= 0) { need.splice(i, 1); hits.push({ ...h }); } }
   if (!need.length) return { ok: true, hits };
