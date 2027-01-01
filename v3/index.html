@@ -532,8 +532,8 @@
 <script type="module">
 // מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
 import { MASTER } from "./env.js";
-/* const VER = 9.5; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
-const TEST_APP = "בודקים 6.6", MAIN = "מאסטר 9.5", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+/* const VER = 9.6; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
+const TEST_APP = "בודקים 6.7", MAIN = "מאסטר 9.6", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -1042,8 +1042,8 @@ function step(res, now) {
         R.phase = "learn"; R.learnStart = now; R.lastNag = now; R.cal.begin();
         const k = R.learnQ[0];
         speak(learnClip(k), T(`עכשיו מכיילים ${PLURAL(k)}. שלוש חזרות: זורקים, מחזיקים שנייה בסוף, וחוזרים לגארד`, `three ${k}s, elbow bent`));
-      } else if (R.guide) { R.phase = "countdown"; R.cdStart = now + guideIntro(); R.brief = !R.guide.plan && !R.guide.run.p.free; /* תחנה: בלי 3-2-1 ובלי "קדימה" לפני ההסבר. "צא" נאמר רק כשבאמת זורקים (הערה מוקלטת, 31.12) */ }
-      else if (R.coach) { R.phase = "countdown"; R.cdStart = now + 3600; speak("coach_intro", T("אני קורא מכה, אתה זורק. מתחילים", "I call, you throw")); }
+      } else if (R.guide) { R.phase = "countdown"; R.brief = !R.guide.plan && !R.guide.run.p.free; R.cdStart = R.brief ? now : now + guideIntro(); if (R.brief) R.guide.run.lead(introKeys()); /* הפתיחה בתוך הריצה, כדי שמי שכבר זורק ייספר */ /* תחנה: בלי 3-2-1 ובלי "קדימה" לפני ההסבר. "צא" נאמר רק כשבאמת זורקים (הערה מוקלטת, 31.12) */ }
+      else if (R.coach) { const again = told().get("coach"); TOLD.set("coach", 1); R.phase = "countdown"; R.cdStart = now + (again ? 300 : 3600); if (!again) speak("coach_intro", T("אני קורא מכה, אתה זורק. מתחילים", "I call, you throw")); } // אותו מאמן, סט שני: ישר לספירה
       else { R.phase = "countdown"; R.cdStart = now + 1600; speak(setClip(S.strike), T(`עכשיו סט ${PLURAL(S.strike)}`, `now ${S.strike}s`)); } // אומרים מה עושים, ואז 3-2-1
     }
     return;
@@ -1599,7 +1599,7 @@ function gRun(part, prev) {
   if (part.free) return Object.assign(new FreeRun(part, { prev, idle: () => pause(), say: gTell, menu: freeMenu, name: (k) => STRIKE_NAME[k], seen: (ok) => { R.count = R.guide.run.n ? R.guide.run.ok : 0; if (ok === true) { R.flash = clk(); hudHit("", clk()); } tone(ok === true ? "ok" : ok === false ? "no" : "next"); } }), { knees: new Legs(LEGNET, cv.width / cv.height, LOWNET) });
   const lead = S.stance === "orth" ? "L" : "R", rear = lead === "L" ? "R" : "L";
   if (part.plan) return planRun(part, (k) => (isLeg(k) ? LEG : ARM)[STRIKES[k] === "lead" ? lead : rear]);
-  const run = new GuideRun(part, (k) => (isLeg(k) ? LEG : ARM)[STRIKES[k] === "lead" ? lead : rear], { say: fixSay, cue: gCue, seen: (ok, whole) => { if (ok === null) return tone("next"); if (!ok) return tone("no"); R.count++; R.flash = clk(); hudHit("", clk()); hitSnd(); if (whole) tone("ok"); } });
+  const run = new GuideRun(part, (k) => (isLeg(k) ? LEG : ARM)[STRIKES[k] === "lead" ? lead : rear], { say: fixSay, cue: gCue, hush: stopSpeech, told: told(), seen: (ok, whole) => { if (ok === null) return tone("next"); if (!ok) return tone("no"); R.count++; R.flash = clk(); hudHit("", clk()); hitSnd(); if (whole) tone("ok"); } });
   if (part.legs) run.knees = part.swing ? new LegSwings() : new Legs(LEGNET, cv.width / cv.height, part.fix ? LOWNET : null);
   return run;
 }
@@ -1636,10 +1636,11 @@ function missHint(now, arm) { // מחזיר כמה מ"ש הדיבור
 }
 function guideIntro() { // לפני כל חלק: איזה חלק ומה זורקים. מחזיר כמה מ"ש עד הספירה לאחור
   const G = R.guide, p = G.run.p; if (G.plan) return 400 + gTell([...(G.i ? [] : ["p_first"]), ...sayStep(p.list[0])]);
-  if (p.fix) return 400 + gSay(p.intro, true);
-  const keys = [...(G.i || p.free || p.teach ? [] : ["g_intro"]), ...(p.free && G.i ? ["p_back"] : []), p.free && G.i || (G.i && p.intro && p.intro === G.parts[G.i - 1].intro) ? null : p.intro ? p.intro : p.mix ? "g_in_mix" : "g_in_" + learnClip(p.k).replace("learn_", "")].filter(Boolean);
-  return keys.reduce((ms, k, i) => ms + gSay(k, !i), 400);
+  return introKeys().reduce((ms, k, i) => ms + gSay(k, !i), 400);
 }
+const TOLD = new Map(); let toldAt = 0; // מה כבר הוסבר. אימון חדש (שעה בלי תחנה) או אדם אחר: מסבירים מההתחלה
+const told = () => { if (Date.now() - toldAt > 3600e3) TOLD.clear(); toldAt = Date.now(); return TOLD; };
+function introKeys() { const G = R.guide, p = G.run.p; return [...(G.i || p.free || p.teach || p.fix ? [] : ["g_intro"]), ...(p.free && G.i ? ["p_back"] : []), p.free && G.i ? null : p.intro ? p.intro : p.mix ? "g_in_mix" : "g_in_" + learnClip(p.k).replace("learn_", "")].filter(Boolean); }
 function guideStep(lm, world, b, now) {
   const G = R.guide, chin = R.chin.update(lm, b, cv.height, now);
   if (chin) { R.chinSaid++; G.chinAt.push(Math.round(now - R.tC)); if (G.run.cur?.chin) speak("chin_up", T("שים לב, הסנטר גבוה", "chin down")); } // באמצע מכות רק נרשם, כדי לא לדבר על ההוראות
@@ -2052,7 +2053,7 @@ if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של
   $("placeSeg").hidden = false; paintPlace(); $("placeSeg").onclick = (e) => { const p = e.target.closest("button")?.dataset.p; if (!p) return; if (p === "pair") { if (atRisk().length && !confirm("יש סרטון שעוד לא עלה ולא נשמר בטלפון. אם עוברים עכשיו לזוגות, הוא יימחק. לעבור בכל זאת?")) return; return void (location.href = "../duo/"); } toPlace(S, p); repaint(); };
   const paintWho = () => $("whoSeg").querySelectorAll("button").forEach((b) => { const on = (b.dataset.w === "guest") === visitor(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); $("guestCard").hidden = !visitor(); }), repaint = () => { save(); for (const f of REPAINT) f(); paintLearn(); paintPlans(); paintPlace(); paintWho(); paintMode(); };
   meAgain = () => { if (!backToMe(S)) return false; repaint(); return true; }; document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("home").hidden) meAgain(); });
-  $("homeWho").hidden = $("whoSeg").hidden = false; paintWho(); $("whoSeg").onclick = (e) => { const w = e.target.closest("button")?.dataset.w; if (w) { toWho(S, w); repaint(); paintFig(false); } };
+  $("homeWho").hidden = $("whoSeg").hidden = false; paintWho(); $("whoSeg").onclick = (e) => { const w = e.target.closest("button")?.dataset.w; if (w) { TOLD.clear(); toWho(S, w); repaint(); paintFig(false); } };
   $("modeGuide").hidden = $("proSet").hidden = $("galBtn").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
   $("lookSeg").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.v === look); b.setAttribute("aria-pressed", b.dataset.v === look); b.onclick = () => { localStorage.setItem("baglook", b.dataset.v); location.reload(); }; });
 }
