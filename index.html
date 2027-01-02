@@ -243,6 +243,10 @@
 </style>
 <style>
   /* מי ואיפה, במסך הבית (עדן 31.12: "לא ראיתי איפה אני יכול לעשות שזה אורח או להחליף בין שק לצללים") */
+  #taskDone{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#ECE8E0;color:#000;font-size:18px;font-weight:700} #taskDone[hidden]{display:none}
+  #task{position:relative;z-index:3;flex:none;display:flex;gap:2px;margin:10px 0 12px;border-radius:16px;background:#ECE8E0} #task[hidden]{display:none} #task:before{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:0 0 0 3px #4AAAE1,0 0 26px 6px rgba(74,170,225,.75);animation:glow 2.2s ease-in-out infinite alternate;pointer-events:none} @keyframes glow{from{opacity:.35}to{opacity:1}} @media (prefers-reduced-motion:reduce){#task:before{animation:none}}
+  [data-look=simple] #vMain{overflow:visible} @media (max-height:600px){[data-look=design] #vMain:has(#task:not([hidden])) :is(#stage,#figName){display:none}}
+  #task button{border:0;background:none;color:#000;font:inherit;border-radius:16px} #taskGo{flex:1;min-width:0;text-align:start;padding:10px 16px} #taskGo>*{display:block;line-height:1.3} #taskGo small{font-size:15px;font-weight:700;color:#0b5c8a} #taskGo b{font-size:23px;font-weight:800;line-height:1.2} #taskGo span{font-size:16px;color:#2b2b2b} #taskNext{flex:none;width:78px;font-size:15px;line-height:1.25;font-weight:600;border-inline-start:1px solid #b9b4aa!important;border-radius:0!important} #task button:focus-visible{outline:3px solid #0b5c8a;outline-offset:-3px} #taskNext[hidden]{display:none}
   #homeWho{position:relative;z-index:3;flex:none;margin:6px 0 10px} #homeWho .seg{display:flex;gap:8px;margin:0 0 8px} #homeWho .seg[hidden]{display:none} #homeWho .seg button{flex:1 1 0;min-width:0;min-height:48px;padding:4px 2px;font-size:17px}
   /* הכפתור התחתון באימונים ובהגדרות: fixed ולא sticky. באייפון sticky נתקע באמצע המסך וכיסה בחירות (צילומים של עדן, 31.12). filter ירד מאותה סיבה */
   .view .go.stick{position:fixed;inset:auto max(16px,calc(50vw - 264px)) calc(10px + env(safe-area-inset-bottom));width:auto;margin:0;z-index:4;filter:none;box-shadow:0 0 0 10px #000} .view:has(>.stick){padding-bottom:calc(110px + env(safe-area-inset-bottom))!important} #vMain #start{position:static}
@@ -267,6 +271,7 @@
   <div class="up" id="homeUp" role="status" hidden></div>
   <button class="ghost" id="homeSave" hidden>לשמור את מה שלא עלה</button>
   <div class="err" id="homeErr" hidden></div>
+  <div id="task" hidden><button id="taskGo"><small id="taskTag"></small><b id="taskName"></b><span id="taskWhy"></span></button><button id="taskNext">משימה אחרת</button></div>
   <div id="homeWho" hidden>
     <div class="seg modes" id="whoSeg" role="group" aria-label="מי מתאמן" hidden><button data-w="me">אני</button><button data-w="guest">אורח</button></div>
     <div class="seg modes" id="placeSeg" role="group" aria-label="איפה מתאמנים" hidden></div>
@@ -498,6 +503,7 @@
 <section id="done" hidden>
   <header class="brand"><img src="img/mark.png" alt="סקיבה ארטס"><img src="img/word.png" alt=""></header>
   <h1 id="doneTitle">סיימת</h1>
+  <p id="taskDone" role="status" hidden></p>
   <button class="ghost" id="cardMake" hidden>להכין כרטיס לשיתוף</button>
   <div id="cardBox" hidden>
     <img id="cardImg" alt="כרטיס התוצאות שלך">
@@ -534,8 +540,9 @@
 <script type="module">
 // מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
 import { MASTER } from "./env.js";
-/* const VER = 9.7; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
-const TEST_APP = "בודקים 6.8", MAIN = "מאסטר 9.7", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+import * as todo from "./todo.js";
+/* const VER = 9.8; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
+const TEST_APP = "בודקים 6.8", MAIN = "מאסטר 9.8", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -588,7 +595,7 @@ const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[
 const $ = (id) => document.getElementById(id);
 const DEF = { stance: "orth", strike: "jab", target: 20, cam: "user", voice: "voice", sens: "mid", model: "lite", rec: true, mic: false, auto: true, method: "knn", relearn: false, vcmd: true, voiceSrc: "pc", chin: true, upload: true, chain: true, pace: "mid", coachHand: "both", guideHand: "both", guideTest: "angles", screen: "2", mode: "plan", plan: "r1", knees: true, teeps: false, low: true, maxCombo: "3", focus: [], focusAt: 0, music: "ext", musicVol: "mid", hitSnd: "boom", floor: "on", fig: "", place: "air" }; // coachHand: יד אחת כשהשנייה בגבס או מול שק
 const SKEY = MASTER ? "bagmaster" : "bagv4", S = Object.assign({}, DEF, MASTER ? { music: "off" /* מוזיקה מהטלפון סוגרת את המיקרופון, ואז אי אפשר לענות בקול */ } : {}, JSON.parse(localStorage.getItem(SKEY) || (MASTER && localStorage.getItem("bagcounter2")) || "null")); // מפתח משלה: v3 באותה כתובת וחולקת את הזיכרון
-if (MASTER) backToMe(S); const visitor = () => MASTER && guest(S); // אורח: שום דבר לא נכנס להיסטוריה, לשיאים ולתמונה
+if (MASTER) { backToMe(S); todo.leave(S); } const visitor = () => MASTER && guest(S); // אורח: שום דבר לא נכנס להיסטוריה, לשיאים ולתמונה
 if (!["1", "2"].includes(S.screen)) S.screen = "2"; // ההבזק ירד (4.9)
 const save = () => localStorage.setItem(SKEY, JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
@@ -757,7 +764,7 @@ const openCam = () => navigator.mediaDevices.getUserMedia({ video: { facingMode:
 // המיקרופון פתוח רק כשהאפליקציה שואלת ומחכה (עדן 25.12.2026): מיקרופון פתוח עוצר או מחליש מוזיקה באייפון. מוזיקה מהטלפון: לא נפתח בכלל, עונים בהרמת יד
 const asks = (coach = false) => S.vcmd && S.music !== "ext" && (coach === "guide" ? S.guideTest === "free" : !coach && S.chain && S.auto);
 const listening = () => S.vcmd && S.music !== "ext" && !!R && (R.phase === "menu" || (!!R.guide?.run.p.free && !["stopped", "closing"].includes(R.phase)));
-let micPrime = false, micTap = false, lastMode = false; // micTap: ההאזנה התחילה מלחיצה. באייפון סירוב בלי לחיצה הוא לא סירוב של המתאמן
+let micPrime = false, micTap = false, lastMode = false, task = null, taskOver = () => {}; // micTap: ההאזנה התחילה מלחיצה. באייפון סירוב בלי לחיצה הוא לא סירוב של המתאמן
 function soundMode(mic = false) { try { if (navigator.audioSession) navigator.audioSession.type = mic || (stream && S.rec && S.mic && S.music !== "ext") || opening === "mic" ? "play-and-record" : S.music === "ext" ? "ambient" : "playback"; } catch (e) { console.warn("audioSession", e); } }
 const music = () => playMusic(actx, S.music, S.musicVol);
 async function start(coach = false) { if (visitor()) { if (meAgain()) { if (coach === "guide") coach = S.mode === "guide" ? "guide" : MODES[S.mode]; } else { S.whoAt = Date.now(); save(); } } if (coach === "fix" && !fixList.length) coach = lastMode === "fix" ? true : lastMode; if (needsParent()) return $("parent").scrollIntoView({ block: "start" }); // true = מאמן קורא מכות, "guide" = סט מודרך, "plan" = אימון משלי
@@ -1308,7 +1315,7 @@ async function closeSet() {
   await R.segP; const last = await endRec(), segs = [...(R.segs || []), ...(last ? [last] : [])]; // יותר מאחד: הייתה שיחה באמצע
   const sec = R.t0 ? (R.tEnd - R.t0) / 1000 : 0, st = stamp(), files = [];
   const knnM = R.ctr instanceof KnnCounter, setName = R.guide ? (R.guide.plan ? `plan${R.guide.i + 1}` : `guided${R.guide.i + 1}_${R.guide.run.p.name}`) : R.coach ? "coach" : S.strike;
-  const meta = { ver: VER, app: APP, who: visitor() ? "guest" : "me", uid: user()?.uid, phone, errors: ERRS.slice(), ua: navigator.userAgent, settings: { ...S, mine: undefined }, method: R.ctr instanceof BentCounter ? "stance" : knnM ? "knn" : R.ctr instanceof StraightCounter ? "straight" : R.ctr instanceof CycleCounter ? "cycle" : "rule", count: R.count, seconds: +sec.toFixed(1),
+  const meta = { ver: VER, app: APP, who: visitor() ? "guest" : "me", uid: user()?.uid, phone, errors: ERRS.slice(), ua: navigator.userAgent, settings: { ...S, mine: undefined, before: undefined }, method: R.ctr instanceof BentCounter ? "stance" : knnM ? "knn" : R.ctr instanceof StraightCounter ? "straight" : R.ctr instanceof CycleCounter ? "cycle" : "rule", count: R.count, seconds: +sec.toFixed(1),
     thresholds: knnM ? { enter: R.ctr.enter, exit: R.ctr.exit, gate: R.prof.gate } : R.ctr?.o || SENS[S.sens], learned: R.learned,
     profile: R.prof ? profileToJSON(R.prof) : null, video: { w: cv.width, h: cv.height }, goAt: R.t0 ? Math.round(R.t0 - R.tC) : null,
     others: knnM ? Object.keys(R.prof.others) : [], stoppedIn: R.phase0, learnLeft: R.learnQ, learnReps: R.cal ? R.cal.done : null, chinWarnings: R.chinSaid, chinBase: R.chin.b0, voiceLog: vlog.splice(0),
@@ -1328,7 +1335,7 @@ async function closeSet() {
   meta.chin = chinMeta(R.chinFb); meta.footWrong = !!R.footWarned; // האם האזהרה על הרגל הופיעה מתישהו בסט
   meta.feedback = fbMeta(R.fb);
   if (R.guide?.fix) meta.fix = R.guide.run.p.fix; if (R.guide) meta.guide = { idx: R.guide.i + 1, of: R.guide.parts.length, ...R.guide.run.meta(R.tC), speed: R.speed, react: R.goReact, chinAt: R.guide.chinAt, knees: R.guide.kneeLog?.splice(0) }; // מה נאמר ומתי: ספירת אמת
-  if (R.coach) meta.coach = coachMeta(); // כל קריאה עם הזמן שלה: ספירת אמת לבדיקת הזיהוי
+  if (task) meta.task = task.id; if (R.coach) meta.coach = coachMeta(); // כל קריאה עם הזמן שלה: ספירת אמת לבדיקת הזיהוי
   window.__bag.lastMeta = meta;
   files.push(await BOX.dataFile(`${setName}_data_${st}`, meta));
   segs.forEach(({ blob }, i) => files.push(new File([blob], `${setName}_${st}${i ? "_p" + (i + 1) : ""}.${/mp4/.test(blob.type) ? "mp4" : "webm"}`, { type: blob.type })));
@@ -1663,7 +1670,7 @@ function guideStep(lm, world, b, now) {
   if (G.run.done) { if (G.run.p.free) G.parts.push(G.run.p); /* התרגול נגמר רק כשהמתאמן מסיים */ R.phase = "finished"; R.tEnd = now; guideNext(); }
 }
 async function guideNext() { // החלק נגמר: שומרים, ועוברים לחלק הבא בלי לגעת בטלפון
-  const G = R.guide, last = G.i === G.parts.length - 1;
+  const G = R.guide, last = G.i === G.parts.length - 1; if (MASTER && last && !G.plan && !G.fix && !visitor()) { const t = todo.finish(S, task); if (t) $("taskDone").textContent = `המשימה הושלמה: ${t.name}. ${["אין עוד משימות", "נשארה עוד אחת, במסך הבית"][todo.open().length] || `נשארו ${todo.open().length}, הבאה מחכה במסך הבית`}`; $("taskDone").hidden = !t; }
   R.phase = "closing"; const t0 = clk(), rest = G.run.p.rest; if (last && G.run.p.teach && visitor()) { S.mode = "coach"; save(); paintMode(); } /* סיים ללמוד: הסט הבא עם המאמן */ if (G.fix) { G.res.push(fixResult(G.run)); if (!visitor()) markDoubts(G.run.p.fix.g, G.res.at(-1).more ? { deep: true } : { fixed: Date.now() }); }
   const ms = G.plan ? gTell(last ? ["p_plan_end"] : ["p_rest", ...sayStep(G.parts[G.i + 1].list[0])]) : !last && !G.run.p.free ? 0 : gSay(last ? "g_end" : "g_rest"); /* בין חלקים אין נאום: מורידים ידיים כדי לנוח, ומרימים כדי להמשיך */ if (G.plan && last) G.done = true;
   await keepSet(true);
@@ -1822,7 +1829,7 @@ const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
   const b = $("refresh"), U = atRisk(); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
   try {
-    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "env.js", "place.js", "outbox.js", "send.js", "turn.js", "frame.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
+    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "env.js", "place.js", "todo.js", "outbox.js", "send.js", "turn.js", "frame.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
     const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
     sessionStorage.setItem("bagv4_fresh", NUM); location.reload();
   } catch (e) { console.warn("refresh", e); b.disabled = false; verMsg("לא הצלחתי לרענן. לבדוק שיש אינטרנט וללחוץ שוב."); }
@@ -2049,13 +2056,18 @@ document.querySelector('[data-key="musicVol"]').addEventListener("click", () => 
 document.querySelector('[data-key="hitSnd"]').addEventListener("click", () => { wakeAudio(); hitSnd(); });
 paintMode();
 $("start").onclick = () => start(MODES[S.mode]);
-$("same").onclick = () => { const m = lastMode; again(); start(m); };
+$("same").onclick = () => { const m = lastMode, t = task; again(); t ? doTask(t) : start(m); };
 $("skip").onclick = () => { if (R?.restUntil) { R.restSaid = true; R.restUntil = clk(); } };
 document.querySelectorAll(".tile").forEach((b) => (b.classList.toggle("on", b.dataset.test === (MASTER ? S.guideTest : ASK)), b.onclick = () => { S.guideTest = b.dataset.test; save(); start("guide"); })); // לחיצה אחת ומתחילים
+// המשימה שלך: todo.js. לחיצה אחת מכינה את ההגדרות ומתחילה. בחזרה לבית ההגדרות של עדן חוזרות
+const paintTask = () => { const L = visitor() ? [] : todo.open(), t = MASTER ? todo.pickTask(S.taskAt, L) : null; $("task").hidden = !t; if (!t) return; $("taskTag").textContent = `המשימה שלך לפני האימון · ${L.length > 1 ? `נשארו ${L.length}` : "האחרונה"}`; $("taskName").textContent = t.name; $("taskWhy").textContent = `${t.tip || t.why} · ${t.min} דק׳`; $("taskNext").hidden = L.length < 2; };
+async function doTask(t) { if (!t || $("start").disabled || !$("run").hidden) return; todo.enter(S, t, toPlace); task = t; save(); $("taskName").textContent = "פותח מצלמה…"; await start("guide"); if ($("run").hidden && $("done").hidden) taskOver(); }
+$("taskGo").onclick = () => doTask(todo.pickTask(S.taskAt)); $("taskNext").onclick = () => { S.taskAt = todo.nextTask(todo.pickTask(S.taskAt)?.id)?.id; save(); paintTask(); };
 if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של הזיהוי, ובחירת המראה
   const paintPlace = () => { $("placeSeg").innerHTML = PLACES.map(([p, n, d]) => `<button data-p="${p}" class="${p === S.place ? "on" : ""}" aria-pressed="${p === S.place}" title="${d}">${n}</button>`).join(""); const tip = PLACES.find(([p]) => p === S.place)[3]; $("placeNote").textContent = tip || ""; $("placeNote").hidden = !tip || visitor(); $("airTiles").hidden = S.place !== "air"; document.querySelectorAll(".tile").forEach((b) => b.classList.toggle("on", b.dataset.test === S.guideTest)); };
   $("placeSeg").hidden = false; paintPlace(); $("placeSeg").onclick = (e) => { const p = e.target.closest("button")?.dataset.p; if (!p) return; if (p === "pair") { if (atRisk().length && !confirm("יש סרטון שעוד לא עלה ולא נשמר בטלפון. אם עוברים עכשיו לזוגות, הוא יימחק. לעבור בכל זאת?")) return; return void (location.href = "../duo/"); } toPlace(S, p); repaint(); };
-  const paintWho = () => $("whoSeg").querySelectorAll("button").forEach((b) => { const on = (b.dataset.w === "guest") === visitor(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); $("guestCard").hidden = !visitor(); }), repaint = () => { save(); for (const f of REPAINT) f(); paintLearn(); paintPlans(); paintPlace(); paintWho(); paintMode(); };
+  const paintWho = () => $("whoSeg").querySelectorAll("button").forEach((b) => { const on = (b.dataset.w === "guest") === visitor(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); $("guestCard").hidden = !visitor(); }), repaint = () => { save(); for (const f of REPAINT) f(); paintLearn(); paintPlans(); paintPlace(); paintWho(); paintMode(); paintTask(); };
+  taskOver = () => { task = null; todo.leave(S); repaint(); }; paintTask();
   meAgain = () => { if (!backToMe(S)) return false; repaint(); return true; }; document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("home").hidden) meAgain(); });
   $("homeWho").hidden = $("whoSeg").hidden = false; paintWho(); $("whoSeg").onclick = (e) => { const w = e.target.closest("button")?.dataset.w; if (w) { TOLD.clear(); toWho(S, w); repaint(); paintFig(false); } };
   $("modeGuide").hidden = $("proSet").hidden = $("galBtn").hidden = false; $("guideCard").dataset.mode = "guide"; paintMode(); const look = document.documentElement.dataset.look;
@@ -2063,7 +2075,7 @@ if (MASTER) { // הכול פתוח: תחנות ההקלטה, ההגדרות של
 }
 $("stop").onclick = $("stop2").onclick = stop;
 $("pause").onclick = () => pause(); $("resume").onclick = resume;
-function again() { note.leave(); playParts([]); dropCutter(); CARD = null; $("saveLog").hidden = false; paintLearn(); paintFocus($("focusBox")); show("home"); }
+function again() { note.leave(); playParts([]); dropCutter(); CARD = null; $("taskDone").hidden = true; taskOver(); $("saveLog").hidden = false; paintLearn(); paintFocus($("focusBox")); show("home"); }
 $("again").onclick = () => { stopVoiceCmds(); again(); }; // במסך הבית לא מקשיבים
 
 // ---------- פקודות קול (ניסוי): "עצור" באמצע סט, "עוד סט" בסוף. באייפון דורש שסירי פעילה ואישור מיקרופון ----------
@@ -2121,7 +2133,7 @@ function startVoiceCmds(tap = false) {
 function stopVoiceCmds() { const r = recog; recog = null; micPrime = false; if (r) { r.onend = r.onresult = null; try { r.abort(); } catch {} } soundMode(); paintMic(false); }
 drain();
 if (MASTER || join($("join"), upApi, enter)) enter(); else show("join");
-window.__bag = { upload, drain, UP, missHint, music: () => S.music, get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); curEnd = 0; stopSpeech(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
+window.__bag = { guideNext, get task() { return task; }, upload, drain, UP, missHint, music: () => S.music, get R() { return R; }, bc: (lm) => bodyCheck(lm), S, start, stop, pause, resume, killModel() { landmarker = null; }, get PA() { return PA; }, clk, TEXT, pick, menuStep, freeVoiceTest: (t) => { ear.reset(); curEnd = 0; stopSpeech(); freeVoice({ results: [[{ transcript: t }]] }); }, turnHint, endSet, get clips() { return Object.keys(CLIPS).length; } }; // לבדיקות
 </script>
 </body>
 </html>
