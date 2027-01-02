@@ -361,6 +361,8 @@
     <div class="tiles">
       <button class="tile" data-test="free"><b>קומבינציה חופשית</b><small>אתה ממציא, אני אומר מה זיהיתי</small><i>כמה שבא לך</i></button>
       <button class="tile" data-test="elbow"><b>מרפקים</b><small>חדש, באוויר: מרפק, הוק, וקומבינציות</small><i>10 דק׳</i></button>
+      <button class="tile" data-test="body"><b>ראש או בטן</b><small>חדש, באוויר: ג'ב וקרוס בשני גבהים</small><i>3 דק׳</i></button>
+      <button class="tile" data-test="uppers"><b>אפרקטים מהצד</b><small>חדש, באוויר: ארבע זוויות, שני סבבים</small><i>3 דק׳</i></button>
       <button class="tile" data-test="down"><b>ידיים למטה</b><small>באוויר: מכות שיוצאות מהמותן</small><i>6 דק׳</i></button>
       <button class="tile" data-test="flow"><b>זרימה</b><small>תנועה, שלושה קצבים, והגנה בין מכות</small><i>9 דק׳</i></button>
       <button class="tile" data-test="low"><b>לואו קיק</b><small>באוויר: ללמד אותי לזהות</small><i>8 דק׳</i></button>
@@ -532,8 +534,8 @@
 <script type="module">
 // מאסטר (עדן 28.12): אותו קוד לשתי הגרסאות. בכתובת של v3 הכול פתוח תמיד, ובשאר הכתובות מקבלים את גרסת הבודקים
 import { MASTER } from "./env.js";
-/* const VER = 9.6; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
-const TEST_APP = "בודקים 6.7", MAIN = "מאסטר 9.6", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
+/* const VER = 9.7; גרסה 8.1 שבטלפון מחפשת את השורה הזו כדי לדעת שיש חדשה. תמיד המספר של MAIN */
+const TEST_APP = "בודקים 6.8", MAIN = "מאסטר 9.7", /* TEST_APP ראשון: גרסאות בודקים ישנות קוראות את ההתאמה הראשונה */ VER = 8.2, APP = MASTER ? MAIN : TEST_APP, LITE = document.documentElement.dataset.look === "simple"; // VER = מנוע הזיהוי
 import { join, account, user, setUser, phone, parentCard, needsParent } from "./join.js";
 import { initHud, resetHud, frameView, paintHud, paintMenu, hit as hudHit, note as hudNote, chooser } from "./hud.js";
 import { initFx, gate as gateFx, wake as wakeAll, setMain, initStage, setFigure, useFloor } from "./fx.js"; // תחושת הממשק (עדן 26.12)
@@ -555,8 +557,8 @@ import { BentCounter } from "./strike.js"; // הוק ואפרקט ביחס לע�
 import { teachView, GuideRun, program, TEXT, yawOf } from "./guide.js"; // סט מודרך
 import { stepText, planParts, planTotal, planHits, sayStep, findPlan, planUI, PlanRun, PLAN_TEXT } from "./plan.js"; // אימון משלי
 import { MUSIC, playMusic, stopMusic, duck } from "./music.js";
-import { Snap, playHit } from "./snap.js"; // הצליל של המכה
-import { bests, noteCard, notesPage } from "./extra.js"; // שיאים והערה אחרי סט
+import { Snap, playHit } from "./snap.js"; /* הצליל של המכה */ import { Edge, level, levelDeg } from "./frame.js"; // האגרוף יוצא מהתמונה
+import { bests, noteCard, notesPage, tiltHint } from "./extra.js"; // שיאים והערה אחרי סט
 import { Legs, LegSwings, LEG, isKnee, isLeg, isElbow } from "./knee.js"; import { LEGNET } from "./leg_net.js"; import { LOWNET } from "./low_net.js"; import { callPool, pickCall, judge, doubts, addDoubts, markDoubts, topDoubts, doubtOf, fixParts, fixResult, behind, stillBehind, angleName, FIX_TEXT } from "./coach.js"; // ברכיים וטיפים (עדן 26.12)
 import { FreeRun, Ear, freeWord } from "./free.js"; // קומבינציה חופשית (עדן 25.12)
 import { drawTurn } from "./turn.js"; import { PLACES, placeName, solid, toPlace, guest, toWho, backToMe } from "./place.js"; // צללים, שק, פדים, זוגות
@@ -590,7 +592,7 @@ if (MASTER) backToMe(S); const visitor = () => MASTER && guest(S); // אורח: 
 if (!["1", "2"].includes(S.screen)) S.screen = "2"; // ההבזק ירד (4.9)
 const save = () => localStorage.setItem(SKEY, JSON.stringify(S));
 const ASK = new URLSearchParams(location.search).get("test"); // קישור ישיר לריצת מבחן: ?test=none / fast / angles / punches
-if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow", ...(visitor() ? ["guest"] : [])].includes(ASK)) { if (MASTER && $("airTiles").querySelector(`[data-test="${ASK}"]`)) toPlace(S, "air"); S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
+if (["none", "fast", "angles", "punches", "chin", "go", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow", "body", "uppers", ...(visitor() ? ["guest"] : [])].includes(ASK)) { if (MASTER && $("airTiles").querySelector(`[data-test="${ASK}"]`)) toPlace(S, "air"); S.guideTest = ASK; if (MASTER) S.mode = "guide"; save(); $("guideCard").hidden = false; }
 
 // ---------- מסך הבית ----------
 const REPAINT = []; // כל מה שמציג הגדרה, בשביל החלפת מקום
@@ -996,10 +998,10 @@ function step(res, now) {
   if (lm && world && t.same && b.core && R.phase !== "frame" && R.phase !== "menu" && (R.phase !== "guard" || R.guardSince) && !(R.torso0 && b.torso > 1.3 * R.torso0)) { /* קרוב לטלפון מצלמים אותו מלמטה, והראש נראה מורם */ R.gauge.update(world, lm, now, cv.width, cv.height); if (!R.menu && (R.phase === "go" || R.phase === "finished")) chinShot(lm, b, now); if (R.foot.update(lm, world, now)) R.footWarned = true; } else R.gauge.up = null;
   // הרשת רואה כל פריים שבו רואים את אותו אדם, לשתי הידיים. R.hits = מכות שזוהו בשנייה האחרונה ועוד לא נלקחו
   R.hits = (R.hits || []).filter((h) => now - h.t < 1200);
-  if (lm && world && t.same && b.core && (R.knn || R.guide || R.coach) && !(R.restUntil && now < R.restUntil)) for (const id of [15, 16]) { const got = R.nets[id].push(world, lm, now), e = R.snaps[id].push(world, lm, now, R.nets[id].P); if (e && wantsArm(id, now)) { R.snapAt[id] = now; hitSnd(); (R.snapLog ||= []).push([Math.round(now - R.tC), id]); } for (const h of got) {
+  if (lm && world && t.same && b.core && (R.knn || R.guide || R.coach) && !(R.restUntil && now < R.restUntil)) { R.lev ??= levelDeg(tilt, S.cam, innerHeight > innerWidth); const flat = level(world, R.lev); for (const id of [15, 16]) { const got = R.nets[id].push(flat, lm, now), e = R.snaps[id].push(flat, lm, now, R.nets[id].P); if (e && wantsArm(id, now)) { R.snapAt[id] = now; hitSnd(); (R.snapLog ||= []).push([Math.round(now - R.tC), id]); } for (const h of got) {
     if (h.t - 330 > R.snapAt[id] && wants(netStrike(id, h.kind), now)) { R.snapAt[id] = now; hitSnd(); } // לא נשמע מוקדם: נשמע עכשיו
     const k = netStrike(id, h.kind); if (R.phase === "go") { keepShot(h.t, h.p); if (h.p >= 0.6) (R.vq ||= []).push({ t: Math.round(h.t - R.tC), arm: id, k, due: h.t + 950 }); if (!R.coach && !R.guide && k !== S.strike) hudNote("זיהיתי: " + STRIKE_NAME[k]); } R.hits.push({ arm: id, t: h.t, k, sc: h.p }); onFloor(() => { floor.punch(id, h.t, now); if (wants(k, now)) bodyL.hit(id, now, floor.spot?.slice(1)); else floor.hitAt = -1e9; floor.spot = null; }); /* אדום רק למכה שביקשנו: שני שמות על המסך בלבלו */ if (R.phase === "go" || R.phase === "finished") R.netAll.push([Math.round(h.t - R.tC), id, h.kind, +h.p.toFixed(2)]);
-  } }
+  } } }
   if (R.phase === "go" && lm && world && t.same && b.core && (!R.guide || R.guide.plan)) kneeStep(lm, world, now);
   if (R.phase === "go" && R.vq?.length) liveSpeed(now);
   if (R.phase === "menu") return menuStep(R.same ? lm : null, b, now);
@@ -1010,8 +1012,9 @@ function step(res, now) {
     R.legsSince = upper || b.ok ? R.legsSince || now : 0; // הזיהוי לפעמים "ממציא" רגליים לרגע: לא מאפסים על זה
     const upperOk = (upper || b.ok) && now - R.legsSince > 5000;
     if (b.ok || upperOk) {
-      setStatus(b.ok ? "✓ כל הגוף בפריים" : "✓ פלג הגוף העליון בפריים", "ok");
       if (!R.okSince) R.okSince = now;
+      if (!R.tiltWarn && now - R.okSince > 600) { const th = tiltHint(tilt, S.cam, innerHeight > innerWidth); if (th) { R.tiltWarn = [th[0], tilt[0]]; R.tiltTxt = th[1]; R.okSince = now + 2400; speak(th[0], th[1]); } } // P480: פעם אחת, ואז ממשיכים גם אם לא תיקן
+      if (now < R.okSince) setStatus(R.tiltTxt, "bad"); else setStatus(b.ok ? "✓ כל הגוף בפריים" : "✓ פלג הגוף העליון בפריים", "ok");
       if (now - R.okSince > 1200) {
         if (!((R.two || 0) > 0.35) && !NP_FIXED) npWant = 1; R.phase = "guard"; R.guardSince = 0; R.lastNag = now; R.trk.lockOn(b);
         if (b.ok) speak("see_ok", T("מצוין. תרים גארד", "great. hands up"));
@@ -1034,7 +1037,7 @@ function step(res, now) {
     setStatus(g ? "✓ גארד. מתחילים…" : "תרים גארד: שתי הידיים ליד הפנים", g ? "ok" : "");
     if (g) { if (!R.guardSince) R.guardSince = now; if (R.cal && world && inGuard(lm, b.torso) && Math.min(vis(lm, 15), vis(lm, 16)) > 0.4) R.cal.addGuard(embed(world)); R.chin.addGuard(lm, b, cv.height); }
     else { R.guardSince = 0; if (now - R.lastNag > 7000 && (handLow(lm, b.torso, cv.height) || (now - R.lastNag > 15000 && [15, 16].some((i) => vis(lm, i) > 0.6 && !guardArm(lm, i, b.torso))))) { R.lastNag = now; speak("hands_up", T("תרים ידיים לפנים", "hands up")); } }
-    if (world && !R.guide?.fix && !(R.guide && !R.guide.plan && ["angles", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow", "none", "chin", "guest"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); showTurn(tw[0], now); } } // זווית מול המצלמה: הנחיה בלי לעצור
+    if (world && !R.guide?.fix && !(R.guide && !R.guide.plan && ["angles", "combo", "free", "knee", "kneemix", "teep", "jteep", "legs", "low", "flow", "down", "elbow", "body", "uppers", "none", "chin", "guest"].includes(S.guideTest)) && now - R.lastTurn > 9000 && now - R.lastNag > 2500) { const tw = turnHint(world); if (tw) { R.lastTurn = R.lastNag = now; speak(tw[0], tw[1]); showTurn(tw[0], now); } } // זווית מול המצלמה: הנחיה בלי לעצור
     if (R.guardSince && now - R.guardSince > 800) {
       R.trk.lockOn(b);
       if (S.rec && !rec) startRecording();
@@ -1089,7 +1092,7 @@ function step(res, now) {
     if (k < 3 && k !== R.cdSaid) { R.cdSaid = k; sayNum(3 - k); beep(660, 90); }
     setStatus("");
     if (k >= 3) {
-      R.phase = "go"; R.t0 = now; R.lastSeen = now; R.torso0 = b.torso; R.tilt = tilt;
+      R.phase = "go"; R.t0 = now; R.lastSeen = now; R.torso0 = b.torso; R.tilt = tilt; R.lev = levelDeg(tilt, S.cam, innerHeight > innerWidth); /* ננעל בתחילת הסט: נגיעה בטלפון באמצע לא מזיזה */
       if (R.knn) { // המכה שנבחרה, והשתיים האחרות באותו צד כדי להבדיל
         const get = (k) => R.learnedProf[k] || loadProfile(k);
         R.prof = S.relearn ? get(S.strike) : null; // 4.2: בלי הסימון, הוק ואפרקט נספרים במחזור מלא גם אם נשמר כיול ישן
@@ -1118,6 +1121,7 @@ function step(res, now) {
     return;
   }
   R.lastSeen = now; R.lostSaid = false; setStatus(""); missW = { world, lm, b };
+  if (R.phase === "go" && (R.edge ||= new Edge()).see(lm, now, !(actx && actx.currentTime < curEnd) && !R.coach?.cur)) { speak("step_back_half", STEP_TXT.back_half); hudNote("היד יצאה מהתמונה", 4000); if (R.coach) R.coach.nextAt = Math.max(R.coach.nextAt, now + 2200); (R.edgeSaid ||= []).push(Math.round(now - R.tC)); } // בכל התחנות
   if (R.guide) return guideStep(lm, world, b, now);
   if (S.chin && R.chin.update(lm, b, cv.height, now)) { R.chinSaid++; speak("chin_up", T("שים לב, הסנטר גבוה", "chin down"), false); }
   if (R.coach) return coachStep(lm, world, b, now);
@@ -1320,7 +1324,7 @@ async function closeSet() {
   meta.knees = R.kneeLog; meta.snaps = R.snapLog || []; meta.hints = R.hints || []; meta.live = R.live || []; meta.recs = R.recs || []; meta.music = S.music; meta.audio = window.__bag.audio ?? null; if (R.guide?.plan) meta.plan = R.guide.plan;
   meta.net = R.netAll; // כל מה שהרשת זיהתה: [ms, יד, סוג, ביטחון]
   meta.pauses = R.pauses || []; meta.recAt = segs.map((x) => x.from); // הפסקות: [מתי, כמה זמן, למה]. הזמנים בנתונים לא כוללים אותן
-  meta.tilt = R.tilt ?? null; // בתחילת הסט, לפני שנוגעים בטלפון
+  if (R.tiltWarn) meta.tiltWarn = R.tiltWarn; meta.edge = R.edgeSaid || []; meta.level = R.lev || 0; meta.tilt = R.tilt ?? null; // בתחילת הסט, לפני שנוגעים בטלפון
   meta.chin = chinMeta(R.chinFb); meta.footWrong = !!R.footWarned; // האם האזהרה על הרגל הופיעה מתישהו בסט
   meta.feedback = fbMeta(R.fb);
   if (R.guide?.fix) meta.fix = R.guide.run.p.fix; if (R.guide) meta.guide = { idx: R.guide.i + 1, of: R.guide.parts.length, ...R.guide.run.meta(R.tC), speed: R.speed, react: R.goReact, chinAt: R.guide.chinAt, knees: R.guide.kneeLog?.splice(0) }; // מה נאמר ומתי: ספירת אמת
@@ -1510,7 +1514,7 @@ function hudFrame(now) {
   }
   else if (R.guide?.fix || R.guide?.run.cur?.id?.startsWith?.("cx:")) { const g = R.guide.run, c = g.cur?.combo ? g.cur : g.p.steps.slice(g.i + 1).find((x) => x.combo) || g.p.steps.findLast((x) => x.combo); words = c.combo.map((k) => word(k)); n = g.cur?.combo ? g.cur.reps.length : 0; of = "/" + c.n; callId = R.guide.i + "/" + g.i; }
   else if (R.guide?.run.p.teach) { const v = teachView(R.guide.run); words = v.good ? [{ t: "יפה!" }] : v.ks.map((k) => word(k)); if (v.ks?.length === 1) side = sideOf(v.ks[0]); n = v.good ? "✓" : v.n; of = v.good ? "" : "/" + v.of; callId = "t/" + v.id; }
-  else if (R.guide) { const g = R.guide.run, k = g.cur?.k; words = [k ? word(k) : { t: guideTitle(g.p) }]; if (k) side = sideOf(k); n = g.n ?? R.count; of = g.total ? `/${g.total}` : ""; }
+  else if (R.guide) { const g = R.guide.run, k = g.cur?.k; const to = { head: "לראש", body: "לבטן" }[g.cur?.tag]; words = [k ? { ...word(k), ...(to && { sd: to }) } : { t: guideTitle(g.p) }]; if (k) side = to || sideOf(k); /* ראש או בטן: כותבים לאן */ n = g.n ?? R.count; of = g.total ? `/${g.total}` : ""; }
   else { words = [word(S.strike)]; side = sideOf(S.strike); }
   const cd = R.phase === "countdown" && now >= R.cdStart ? String(3 - Math.min(2, Math.floor((now - R.cdStart) / 1000))) : "";
   paintHud({ frac: frac ?? (/^\/\d+$/.test(of) ? n / +of.slice(1) : null), msg: back ? "" : msg, bad: msgBad, words, side, n, of, callId, timed, live: R.phase === "go", cd: back ? msg : cd, foot: R.foot.wrong && R.phase === "go", chin: { seen: R.gauge.up != null, up: R.gauge.up ?? 0, lv: R.gauge.lv } }, now);
@@ -1818,7 +1822,7 @@ const verMsg = (t) => { $("verMsg").textContent = t; };
 $("refresh").onclick = async () => {
   const b = $("refresh"), U = atRisk(); if (U.length && !b.sure) { b.sure = true; return verMsg("יש סרטון שעוד לא עלה ולא נשמר בטלפון. ללחוץ שוב = למחוק אותו"); } /* רענון מוחק מה שקיים רק בזיכרון */ b.disabled = true; verMsg("בודק…");
   try {
-    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "env.js", "place.js", "outbox.js", "send.js", "turn.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
+    const v = await liveVer(), files = ["index.html", "fx.js", "coach.js", "sky.js", "floor.js", "body.js", "strikefx.js", "records.js", "act.js", "space.js", "join.js", "hud.js", "card.js", "plan.js", "music.js", "extra.js", "snap.js", "snap_net.js", "counters.js", "chin.js", "tcn.js", "tcn_net.js", "strike.js", "strike_net.js", "guide.js", "free.js", "knee.js", "leg_net.js", "low_net.js", "env.js", "place.js", "outbox.js", "send.js", "turn.js", "frame.js", "gallery.js", "feedback.js", "music/find.html", "audio/clips.json"]; verMsg(`מוריד את גרסה ${v}…`);
     const rs = await Promise.all([PAGE, ...files].map((f) => fetch(f, { cache: "reload" }))); if (rs.some((r) => !r.ok)) throw new Error("files");
     sessionStorage.setItem("bagv4_fresh", NUM); location.reload();
   } catch (e) { console.warn("refresh", e); b.disabled = false; verMsg("לא הצלחתי לרענן. לבדוק שיש אינטרנט וללחוץ שוב."); }
