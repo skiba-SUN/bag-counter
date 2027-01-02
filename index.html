@@ -1665,7 +1665,7 @@ function guideStep(lm, world, b, now) {
       (G.kneeLog ||= []).push([Math.round(e.t - R.tC), k, e.kind || "check", e.p?.map((x) => +x.toFixed(2)), e.send && +e.send.toFixed(2)]); if (e.kind) R.hits.push({ arm: LEG[e.side][2], t: e.t, k });
     }
   }
-  G.run.update(world, now, guardSeen(lm, b.torso, cv.width, cv.height), chin, (i) => vis(lm, i) > 0.4, handLow(lm, b.torso, cv.height), R.hits.splice(0));
+  G.run.update(world, now, guardSeen(lm, b.torso, cv.width, cv.height), chin, (i) => vis(lm, i) > 0.4, handLow(lm, b.torso, cv.height), R.hits.splice(0), { lm, W: cv.width, H: cv.height });
   if (R.menu) menuStep(R.same ? lm : null, b, now);
   if (G.run.done) { if (G.run.p.free) G.parts.push(G.run.p); /* התרגול נגמר רק כשהמתאמן מסיים */ R.phase = "finished"; R.tEnd = now; guideNext(); }
 }

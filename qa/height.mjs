@@ -10,7 +10,7 @@ for (const file of fs.readdirSync(dir).filter((f) => /_data_.*\.json$/.test(f)).
   // אמת: ספירה ידנית אם יש, אחרת קריאה של המאמן שזוהתה נכון (מה שביקש, נזרק וזוהה)
   const g = (m.guide?.parts || (m.guide ? [m.guide] : [])).flatMap((p) => (p.calls || []).filter((c) => c.burst && c.tag && armOf[c.burst]).flatMap((c) => c.hits.map((x) => [c.burst, x, c.tag])));
   const hits = g.length ? g : t ? t.hits.map((x) => ["straight" === (t.kind || "straight") ? (t.arm === "lead" ? "jab" : "cross") : null, x * 1000]).filter((h) => h[0]) : (m.coach?.calls || []).filter((c) => c.ok && !c.soft).flatMap((c) => c.hits || []).filter(([k]) => armOf[k]);
-  const fr = loadFrames(m);
+  if (!m.raw) continue; const fr = loadFrames(m);
   for (const k of ["jab", "cross"]) {
     const L = hits.filter((h) => h[0] === k); if (!L.length) continue; const arm = ARM[armOf[k]], F = [...gated(fr, arm, m.video.w, m.video.h)].map((x) => x.f);
     const H = L.map((h) => ({ t: h[1], tag: h[2], ...heightAt(F, arm, h[1], { tilt: m.tilt?.[0] }) })), ok = H.filter((h) => h.h != null); all.push(...ok.map((h) => ({ ...h, k })));

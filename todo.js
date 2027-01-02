@@ -2,10 +2,8 @@
 // לפני כל פרסום עוברים על הרשימה: מה עוד צריך הקלטה נכנס, מה שכבר הוקלט יוצא. הסדר כאן = הסדר על המסך. id לא משתנה, כי לפיו הטלפון זוכר מה נגמר.
 // set = ההגדרות של הסט, רק בזמן שהוא רץ. tip = תנאי שחייבים לקרוא לפני: סט רגיל של אותה תחנה לא סוגר משימה כזו, רק סט שהתחיל מכאן
 export const TODO = [
-  { id: "body-9.7", test: "body", place: "air", name: "ראש או בטן", why: "ללמד אותי להבדיל בין הגבהים", min: 3 },
   { id: "lean-9.7", test: "combo", place: "air", name: "קומבינציות, טלפון נשען", tip: "להשעין את הטלפון קצת אחורה", min: 5 },
   { id: "uppers-9.7", test: "uppers", place: "air", name: "אפרקטים מהצד", why: "מהצד אני עוד מפספס אותם", min: 3 },
-  { id: "elbow-9.1", test: "elbow", place: "air", name: "מרפקים", why: "באוויר ובעדינות. עוד לא ראיתי מרפק", min: 10 },
   { id: "bag-left-9.7", test: "punches", place: "bag", set: { guideHand: "שמאל" }, name: "שק, רק יד שמאל", tip: "המצלמה בצד השק, ב-45 מעלות", min: 4 },
 ];
 const DONE = "bagtodo", read = () => { try { return JSON.parse(localStorage.getItem(DONE)) || {}; } catch { return {}; } };

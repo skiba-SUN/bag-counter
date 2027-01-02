@@ -33,6 +33,18 @@ export class MoveWatch {
   still(now) { return this.stillSince ? now - this.stillSince : 0; }
 }
 
+// הוכחה שהיד באמת נזרקה, כשהרשת לא ראתה מכה (עדן 2.1.2027: "עוד לא הוצאתי את המרפק וכבר החשבת את זה"). כף היד רועדת גם בגארד, המרפק לא.
+// בהקלטות שלו (qa/elbow.mjs): 18 מ-18 ספירות שווא היו בלי זה. ג'ב וקרוס: המרפק מהיר בתמונה. מרפק: המרפק עולה לגובה הכתף. המידות באורך פלג הגוף ובאורך הזרוע
+export const PROOF = { speed: 3.4, upper: 2.8 /* באפרקט המרפק איטי יותר: ב-3.4 רק 62 מ-103 אפרקטים אמיתיים עברו */, high: 0.17, highUp: 0.12, gap: 700 };
+export class Proof {
+  constructor() { this.q = []; }
+  push(world, lm, now, W, H) { const t = Math.hypot(((lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2) * W, ((lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2) * H), y = (s, e, w) => { const d = (a, b) => Math.hypot(world[a].x - world[b].x, world[a].y - world[b].y, world[a].z - world[b].z); return (world[e].y - world[s].y) / (d(s, e) + d(e, w) || 1); }; this.q.push({ t: now, tor: t, 15: [lm[13].x * W, lm[13].y * H, y(11, 13, 15)], 16: [lm[14].x * W, lm[14].y * H, y(12, 14, 16)] }); while (this.q[0].t < now - 1800) this.q.shift(); }
+  ok(id, t, k, last = 0) { // id = כף היד (15 / 16), t = שיא התנועה, last = המכה הקודמת
+    if (isElbow(k)) { const lim = /up/.test(k) ? PROOF.highUp : PROOF.high; return this.q.some((x) => x.t > t - 450 && x.t < t + 100 && x[id][2] < lim && this.q.some((z) => z.t > last && z.t < x.t && z[id][2] > lim + 0.15)); } // ירד בין שתי מכות: אחרת זה הסוף של הקודמת
+    const Q = this.q.filter((x) => x.t > t - 280 && x.t < t + 120), T = this.q.filter((x) => x.t > t - 1100 && x.t < t + 120).map((x) => x.tor).sort((a, b) => a - b), tor = T[T.length >> 1] || 1;
+    return Q.some((b) => { const a = Q.findLast((x) => b.t - x.t >= 60); return a && Math.hypot(b[id][0] - a[id][0], b[id][1] - a[id][1]) / tor / ((b.t - a.t) / 1000) >= (/upper/.test(k) ? PROOF.upper : PROOF.speed); });
+  }
+}
 // חלק = מה אומרים לפניו, ומה עושים. rep = מכה אחת עם הוראה משלה. say = הוראה בין לבין. chin = להרים סנטר
 const reps = (n, k, tag) => Array(n).fill(0).map(() => ({ rep: k, tag }));
 // חוקי הקול (עדן 25.12.2026), נבדקים ב-qa/guide_sim.mjs:
@@ -180,7 +192,7 @@ export class GuideRun {
   help(c, now) { if (c.helped || !this.how || c.hits?.length || c.reps?.length || c.g?.length || c.moved || now - c.last < 4500) return false; c.helped = true; c.last = now + this.say(this.how, true); return true; } // עומד ולא זורק = לא הבין. מסבירים שוב, במלואו
   get step() { return this.p.steps[this.i]; }
   // guard = שתי הידיים ליד הפנים · chin = האפליקציה התריעה עכשיו על סנטר גבוה
-  update(world, now, guard, chin, seen = () => true, low = false, hits = null) { // low = יד גלויה למטה. רק אז מבקשים להרים ידיים
+  update(world, now, guard, chin, seen = () => true, low = false, hits = null, im = null) { if (im) (this.proof ||= new Proof()).push(world, im.lm, now, im.W, im.H); // im = הנקודות בתמונה // low = יד גלויה למטה. רק אז מבקשים להרים ידיים
     const s = this.step, moves = {};
     for (const k of new Set(this.p.steps.flatMap((x) => x.combo || [x.rep || x.burst || x.go]).filter(Boolean))) { const a = this.armOf(k), id = a[2]; if (!(id in moves)) { const w = (this.w[id] ||= new MoveWatch(a)); if (seen(id)) { if (w.lost && now - w.lost > 300) w.seg = null; w.lost = 0; moves[id] = w.update(world, now); } else { w.lost ||= now; moves[id] = null; } } } // יד מוסתרת: לא מנחשים
     for (const [id, m] of Object.entries(moves)) if (m) this.moves.push([+id, m.start, m.peak, m.end]); // כל תנועה נרשמת, גם מכה שיצאה לפני הקריאה: אחרת היא תיראה כספירת שווא
@@ -202,9 +214,9 @@ export class GuideRun {
       const h = hits ? hits.filter((x) => x.arm === id && x.t > this.lastHit + 200 && x.t > c.t - (c.burst ? 600 : 100)).map((x) => ({ start: null, peak: x.t, end: null, got: x.k })) : mv && mv.start > c.t ? [mv] : [];
       if (hits && (isElbow(c.k) || c.any)) { // כל מכה של היד הזו היא המרפק. ואם הרשת לא ראתה כלום, תנועה שלמה של היד מספיקה: מחכים 0.45 שנ' שהרשת תספיק לדווח, ולא סופרים אותה פעמיים
         if (mv && mv.peak > c.t) this.soon = { ...mv, at: now }; const m = this.soon;
-        for (const x of h) x.got = c.k; if (h.length) this.soon = null; else if (m && now - m.at > 450) { this.soon = null; if (m.peak > this.lastHit + 450 && m.peak > c.t) h.push({ start: m.start, peak: m.peak, end: m.end, got: c.k, byMove: true }); }
+        for (const x of h) x.got = c.k; if (h.length) this.soon = null; else if (m && now - m.at > 450) { this.soon = null; if (m.peak > this.lastHit + (this.proof ? PROOF.gap : 450) && m.peak > c.t) if (!this.proof || this.proof.ok(id, m.peak, c.k, this.lastHit)) h.push({ start: m.start, peak: m.peak, end: m.end, got: c.k, byMove: true }); else (c.shake ||= []).push(m.peak); }
       }
-      if (mv && mv.start > c.t + 400 && mv.size > 0.6) c.moved = now; // היד זזה, גם אם המונה לא זיהה מכה
+      if (mv && mv.start > c.t + 400 && mv.size > 0.6 && !(this.proof && hits && (isElbow(c.k) || c.any) && !this.proof.ok(id, mv.peak, c.k, this.lastHit))) c.moved = now; // היד זזה, גם אם המונה לא זיהה מכה
       if (c.burst) {
         for (const x of h) { if (c.hits.length >= c.n) break; if (x.got && x.got !== c.k) { (c.other ||= []).push(x); if (this.p.teach) { this.lastHit = x.peak; this.seen(false); } continue; } // מכה אחרת: לא מצפצפים, ונרשם
           c.hits.push(x); this.lastHit = x.peak; this.ok++; this.n++; c.last = now; this.seen(true, c.hits.length >= c.n); }
@@ -280,7 +292,7 @@ export class GuideRun {
     const nx = this.p.steps[this.i + 1], k = nx?.go || nx?.burst; if (k) this.at = now + this.cue(k, nx.tag || "") + (nx.go ? 600 : 100);
   }
   next(now, gap) { this.cur = null; this.at = now + gap; this.waitSince = 0; }
-  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => ({ ...(c.combo ? { combo: c.combo, id: c.id, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, reps: c.reps.map((x) => ({ ok: x.ok, hits: x.hits.map((h) => [h.k, r(h.t), h.arm]) })) } : c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), byMove: c.hits.filter((x) => x.byMove).length || undefined, other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, cut: c.cut, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }), cut: c.cut })) }; }
+  meta(t0) { const r = (x) => (x == null ? null : Math.round(x - t0)); return { part: this.p.name, mix: !!this.p.mix, done: this.done, moves: this.moves.map(([id, ...t]) => [id, ...t.map(r)]), rt: this.rt.map((x) => Math.round(x)), calls: this.log.map((c) => ({ ...(c.combo ? { combo: c.combo, id: c.id, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, reps: c.reps.map((x) => ({ ok: x.ok, hits: x.hits.map((h) => [h.k, r(h.t), h.arm]) })) } : c.burst ? { burst: c.k, tag: c.tag, n: c.n, t: r(c.t), end: r(c.end), ok: c.ok, hidden: c.hidden, hits: c.hits.map((x) => r(x.peak)), byMove: c.hits.filter((x) => x.byMove).length || undefined, shake: c.shake?.map(r), other: c.other?.map((x) => [x.got, r(x.peak)]) } : c.say ? { say: c.say, t: r(c.t) } : c.do ? { do: c.do, key: c.key, n: c.n, t: r(c.t), from: r(c.from), until: r(c.until) } : c.face != null ? { face: c.face, yaw: c.yaw, ok: c.ok, t: r(c.t), end: r(c.end) } : c.chin ? { chin: true, t: r(c.t), until: r(c.until), warned: r(c.warned) } : { k: c.k, tag: c.tag, try: c.try, t: r(c.t), ok: c.ok, hidden: c.hidden, go: c.go, early: c.early, cut: c.cut, got: c.got, start: r(c.start), peak: r(c.peak), end: r(c.end) }), cut: c.cut })) }; }
 }
 // הטקסטים. אותם מפתחות ב-audio/clips.json (הקול), וכאן לגיבוי בקול המערכת
 export const TEXT = { ...FREE_TEXT,
