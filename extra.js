@@ -67,3 +67,13 @@ export async function notesPage(page, api, token, back) {
     box.append(c);
   }
 }
+
+// P480: טלפון שנטוי הרבה מוריד את הזיהוי (הדמיה 30.12: 15 מעלות יותר = 71% עד 83%). רק אזהרה, הספירה לא משתנה.
+// beta של הטלפון: 90 = ישר. כל ההקלטות עד היום במצלמה הקדמית, בין 88 ל-102. במצלמה האחורית אותה נטייה מופנית הפוך, לכן 180-beta.
+// לרוחב או בלי הרשאה לחיישן: אין אזהרה. מחזיר [קליפ, טקסט] או null
+export const TILT_OK = [85, 107];
+export function tiltHint(tilt, cam, portrait) {
+  if (!portrait || tilt?.[0] == null) return null;
+  const b = cam === "user" ? tilt[0] : 180 - tilt[0];
+  return b < TILT_OK[0] ? ["tilt_down", "תטה את הטלפון קצת למטה"] : b > TILT_OK[1] ? ["tilt_up", "תטה את הטלפון קצת למעלה"] : null;
+}
