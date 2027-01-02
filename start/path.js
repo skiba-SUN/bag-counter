@@ -2,7 +2,7 @@
 import { CFG, STAGES } from "./journey_cfg.js"; import { goalInfo, next, known } from "./journey.js"; import { fixParts, align } from "./coach.js"; import { isLeg } from "./knee.js"; import { GuideRun } from "./guide.js"; import { LS } from "./env.js"; import { fresh, step, replay, shrink } from "./journey.js";
 const id = (ks) => "cx:" + ks.join(), sayKey = (ks) => "j_" + (ks.length === 1 ? ks[0] : ks.join("_"));
 export const PATH_TEXT = {
-  j_place: "תעמיד את הטלפון לאורך, בגובה המותן, שניים עד שלושה מטר ממך. כל הגוף בתמונה", j_hi: "אני אומר מה לזרוק, ואתה זורק. שני צלילים עולים, הצלחת",
+  j_place: "תעמיד את הטלפון לאורך, בגובה המותן, שניים עד שלושה מטר ממך. כל הגוף בתמונה", j_hi: "אני אומר מה לזרוק, ואתה זורק. חבטה, קלטתי את המכה. פעמון, הצלחת. זמזום, לא",
   j_jab: "ג'ב. היד הקדמית ישר קדימה, ומיד חוזרת לפנים. שוב ושוב, בקצב שלך", j_cross: "קרוס. היד האחורית ישר קדימה, והירך מסתובבת איתה. בקצב שלך", j_jab_cross: "עכשיו ביחד. ג'ב, קרוס, וחזרה לפנים",
   j_lhook: "הוק ביד הקדמית. המרפק בגובה הכתף, והיד באה מהצד", j_rhook: "הוק ביד האחורית. אותו דבר, מהצד השני", j_lupper: "אפרקט ביד הקדמית. מלמטה למעלה, קרוב לגוף", j_rupper: "אפרקט ביד האחורית. מלמטה למעלה, קרוב לגוף",
   j_jab_cross_lhook: "שלוש ברצף. ג'ב, קרוס, הוק", j_cross_lhook_cross: "קרוס, הוק, קרוס", j_rknee: "ברך אחורית. ישר קדימה, והירך נדחפת לפנים", j_lknee: "ברך קדמית. ישר קדימה", j_rteep: "טיפ ברגל האחורית. מרימים ברך, ודוחפים עם כף הרגל", j_lteep: "טיפ ברגל הקדמית. מרימים ברך, ודוחפים", j_rlow: "לואו קיק ברגל האחורית, לגובה הירך", j_llow: "לואו קיק ברגל הקדמית, לגובה הירך",
@@ -42,27 +42,46 @@ export class Journey {
 }
 
 // שרשרת: מתחילים במכה אחת, וכל הצלחה מוסיפה עוד אחת. שתי טעויות מסיימות. מכה שלא נראתה מקבלת ניסיון חוזר
-export const CHAIN_TEXT = { ch_in: "שרשרת. כל הצלחה מוסיפה מכה. שתי טעויות, ונגמר", ch_again: "לא ראיתי את כולן. עוד פעם", ch_wrong: "זו מכה אחרת. עוד טעות אחת, ונגמר", ch_end: "נגמר. אורך השרשרת", ch_blind: "אני לא רואה טוב. עוצרים כאן", ch_top: "הגעת לשרשרת הכי ארוכה" };
+export const CHAIN_TEXT = { ch_in: "שרשרת. כל הצלחה מוסיפה מכה, עד שמונה. שתי טעויות, ונגמר", ch_again: "לא ראיתי את כולן. עוד פעם", ch_wrong: "זו מכה אחרת. עוד טעות אחת, ונגמר", ch_end: "נגמר. אורך השרשרת", ch_blind: "אני לא רואה טוב. עוצרים כאן", ch_top: "שמונה מכות. השרשרת הכי ארוכה", ch_same: "הצלחת שוב את אותו רצף", ch_miss: "הפעם לא קלטתי את כולן", ch_ask1: "יד אחת, אותו רצף שוב. שתי ידיים, מסיימים", ch_ask2: "יד ימין, אותו רצף. יד שמאל, רצף חדש. שתי ידיים, מסיימים", ch_ask3: "יד אחת, משחק חדש. שתי ידיים, מסיימים" };
+// השאלה שבסוף כל תחנה ומשחק. אותה שפה בכולם: יד אחת ממשיכה, שתי ידיים מסיימות
+export const MORE_TEXT = { m_more: "יד אחת, ממשיכים. שתי ידיים, מסיימים", m_next: "יד אחת, לשלב הבא. שתי ידיים, מסיימים", m_coach: "יד אחת, ממשיכים עם המאמן. שתי ידיים, מסיימים", m_bye: "לא ענית, אז סיימנו. הכול שמור" };
 export const chainPart = (ks) => ({ k: ks.find((k) => !isLeg(k)) || "jab", name: "chain", title: "שרשרת", chain: true, ks, legs: ks.some(isLeg), intro: "ch_in", steps: [] });
 const side = (k) => (/^(jab|l)/.test(k) ? "lead" : "rear");
 export function chainNext(seq, ks, rnd = Math.random) { const p = seq.at(-1), L = ks.filter((k) => !p || (k !== p && (side(k) !== side(p) || (!isLeg(k) && !isLeg(p) && ks.length < 3)))), pool = L.length ? L : ks.filter((k) => k !== p), one = !p && ks.includes("jab") ? ["jab"] : pool.length ? pool : ks; return one[Math.floor(rnd() * one.length)]; } // מתחלפים בין צדדים: ככה גם זורקים באמת, וככה הזיהוי טוב יותר
+// בסוף לא יוצאים לבד (עדן 2.1.2027): שואלים, והמתאמן עונה בהרמת יד. 8 הצליחו: אותו רצף שוב, או לסיים. אותו רצף הצליח פעמיים: אותו רצף, רצף חדש, או לסיים. נכשל בחזרה: שואלים שוב
+const CUT_MS = 150000; // כל שתי דקות וחצי, בין רצפים, שומרים וממשיכים: הנתונים הגולמיים מוגבלים ל-4 דקות
 export class ChainRun extends GuideRun {
-  constructor(part, armOf, o) { super(part, armOf, o); this.o = o; this.seq = []; this.best = 0; this.wrong = 0; this.unseen = 0; this.st = "call"; this.rnd = o.rnd || Math.random; this.hs = []; this.total = 0; }
-  begin(now, wait = 600) { this.at = now + wait; this.seq = [chainNext([], this.p.ks, this.rnd)]; }
-  call(now) { this.cur = { combo: [...this.seq], id: id(this.seq), n: 1, reps: [], g: [], t: now, last: now }; this.log.push(this.cur); this.hs = []; this.cur.said = this.say(id(this.seq), true); this.st = "go"; }
+  constructor(part, armOf, o) { super(part, armOf, o); const p = o.prev; this.o = o; this.seq = p?.keep ? [...p.seq] : []; this.keep = !!p?.keep; this.streak = p?.keep ? p.streak : 0; this.twice = !!(p?.keep && p.twice); this.best = p?.best || 0; this.games = p ? p.games : 1; this.wrong = 0; this.unseen = 0; this.st = "call"; this.rnd = o.rnd || Math.random; this.hs = []; this.total = 0; }
+  begin(now, wait = 600) { this.t0 = now; this.at = now + wait; if (!this.seq.length) this.seq = [chainNext([], this.p.ks, this.rnd)]; if (!this.tell1("ch_in")) this.at = now + this.say("ch_in", true) + 300; }
+  lead() {} // הפתיחה נאמרת ב-begin
+  call(now) { this.cur = { combo: [...this.seq], id: id(this.seq), n: 1, reps: [], g: [], t: now, last: now, ...(this.keep && { again: true }) }; this.log.push(this.cur); this.hs = []; this.cur.said = this.say(id(this.seq), true); this.st = "go"; }
+  get view() { const c = this.cur, ks = c?.combo || this.seq; return { ks, n: c ? c.g.length : 0, of: ks.length, c, g: c?.g, at: c ? at(ks, c.g) : 0 }; }
   update(world, now, guard, chin, seen, low, hits) {
     if (this.done) return; if (this.st === "call") { if (now >= this.at) this.call(now); return; }
-    if (this.st === "end") { if (now >= this.at) this.done = true; return; }
+    if (this.st === "end") { if (now >= this.at) this.ask2(now); return; } if (this.st === "ask") return;
     const c = this.cur, L = c.combo.length, limb = (k) => this.armOf(k)[2]; for (const h of hits || []) if (h.k && h.t > c.t + 100) { this.hs.push({ k: h.k, t: h.t, arm: h.arm }); c.last = Math.max(c.last, h.t); } this.hs.sort((a, b) => a.t - b.t); c.g = this.hs;
     if (align(c.combo, this.hs, limb, 0)) return this.end(c, now, "ok"); // הכול נראה: לא מחכים
     const quiet = this.hs.length ? now - c.last : 0, wait = c.combo.some(isLeg) ? 2400 : 1500, sub = align(c.combo, this.hs, limb, L); if (this.hs.length ? quiet > (sub ? 1000 : wait) + (isLeg(c.combo[L - 1]) ? 900 : 0) : now - c.t > c.said + 4500 + 400 * L) this.end(c, now, sub ? "wrong" : "unseen", sub?.sub.map((x) => [x.i, x.got]));
   }
   end(c, now, how, sub) {
-    const ok = how === "ok", L = c.combo.length; c.ok = ok; c.end = now; c.how = how; c.reps.push({ ok, hits: [...this.hs] }); this.n++; this.cur = null; this.st = "call"; this.seen(ok ? true : how === "wrong" ? false : null, true); this.o.ask?.({ combo: c.combo, rep: c.reps[0], how, sub }, now);
-    if (ok) { this.ok++; this.unseen = 0; this.best = Math.max(this.best, L); if (L >= CFG.chain.max) return this.stop(now, "ch_top"); this.seq.push(chainNext(this.seq, this.p.ks, this.rnd)); this.at = now + 900; return; }
+    const ok = how === "ok", L = c.combo.length; c.ok = ok; c.end = now; c.how = how; c.reps.push({ ok, hits: [...this.hs] }); this.n++; this.cur = null; this.st = "call"; this.seen(ok, true, { ks: c.combo, hits: this.hs }); this.ask?.({ combo: c.combo, rep: c.reps[0], how, sub }, now);
+    if (ok) this.ok++;
+    if (this.keep) { this.streak = ok ? this.streak + 1 : 0; if (this.streak > 1) this.twice = true; return this.stop(now, ok ? "ch_same" : "ch_miss"); } // חוזר על רצף שכבר הצליח: אין כאן "עוד טעות אחת"
+    if (ok) { this.unseen = 0; this.best = Math.max(this.best, L); if (L >= CFG.chain.max) { this.keep = true; this.streak = 1; return this.stop(now, "ch_top"); } this.seq.push(chainNext(this.seq, this.p.ks, this.rnd)); this.at = now + 900; return; }
     if (how === "wrong") { this.unseen = 0; if (++this.wrong >= CFG.chain.wrong) return this.stop(now, "ch_end"); this.at = now + this.say("ch_wrong", true) + 400; return; }
     if (++this.unseen >= CFG.chain.unseen) return this.stop(now, "ch_blind"); this.at = now + this.say("ch_again", true) + 400; // לא טעות שלו
   }
-  stop(now, key) { this.over = key; this.st = "end"; this.at = now + this.say(key === "ch_end" ? "chain:" + this.best : key, true) + 400; }
-  resume(now) { if (this.cur) { this.cur.cut = true; this.cur = null; } this.st = this.st === "end" ? "end" : "call"; this.at = now + 700; }
+  stop(now, key) { this.over = key; this.st = "end"; this.at = now + this.say(key === "ch_end" ? "chain:" + this.best : key, true) + 200; }
+  ask2(now) { // מה עכשיו. בלי מסך שואל (בדיקה) נגמר כאן
+    if (!this.o.menu) { this.done = true; return; } this.st = "ask";
+    this.o.menu(!this.keep ? { title: "עוד משחק?", key: "ch_ask3", opts: [{ g: "1", v: "new", label: "משחק חדש" }, { g: "B", v: "end", label: "לסיים" }] } : this.twice ? { title: "מה עכשיו?", key: "ch_ask2", opts: [{ g: "R", v: "again", label: "אותו רצף" }, { g: "L", v: "new", label: "רצף חדש" }, { g: "B", v: "end", label: "לסיים" }] } : { title: "עוד פעם?", key: "ch_ask1", opts: [{ g: "1", v: "again", label: "אותו רצף שוב" }, { g: "B", v: "end", label: "לסיים" }] });
+  }
+  answer(v, now) {
+    if (this.st !== "ask") return false; this.picks = [...(this.picks || []), v]; if (v === "end") { this.done = this.quit = true; return; }
+    if (v === "new") { this.keep = this.twice = false; this.streak = this.wrong = this.unseen = 0; this.games++; this.seq = [chainNext([], this.p.ks, this.rnd)]; }
+    this.st = "call"; this.at = now + 500; if (now - this.t0 > CUT_MS) this.done = true;
+  }
+  resume(now) { if (this.cur) { this.cur.cut = true; this.cur = null; } if (this.st === "ask" || this.st === "end") { this.st = "end"; this.at = now + 300; return; } this.st = "call"; this.at = now + 700; }
 }
+// כמה מכות מהרצף כבר נקלטו, לפי הסדר
+export const at = (ks, g = []) => { let i = 0; for (const h of g) if (h.k === ks[i]) i++; return i; };

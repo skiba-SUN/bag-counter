@@ -3,7 +3,8 @@
 export const NEAR = 22; // אותו סף כמו בסט המודרך (guide.js)
 const BLUE = "#4AAAE1", RED = "#E0342B", W = "#ECE8E0", rad = (d) => (d * Math.PI) / 180;
 // גוף בגארד, יחידות של מטר בערך: x = שמאל של הלוחם, y = למעלה, z = קדימה
-const body = (lead) => { const s = lead === "R" ? -1 : 1, P = { head: [0, 1.62, 0.04], neck: [0, 1.44, 0], fs: [0.19, 1.4, 0.05], bs: [-0.19, 1.4, -0.05], fe: [0.25, 1.14, 0.17], be: [-0.24, 1.13, 0.08], fh: [0.12, 1.46, 0.36], bh: [-0.1, 1.45, 0.22], fp: [0.12, 0.92, 0.03], bp: [-0.12, 0.92, -0.03], fk: [0.17, 0.5, 0.24], bk: [-0.19, 0.5, -0.06], ff: [0.15, 0.06, 0.2], bf: [-0.21, 0.06, -0.3], ft: [0.15, 0.03, 0.4], bt: [-0.25, 0.03, -0.12] }; for (const k in P) P[k] = [P[k][0] * s, P[k][1], P[k][2]]; return P; };
+export const guardPose = { head: [0, 1.62, 0.04], neck: [0, 1.44, 0], fs: [0.19, 1.4, 0.05], bs: [-0.19, 1.4, -0.05], fe: [0.25, 1.14, 0.17], be: [-0.24, 1.13, 0.08], fh: [0.12, 1.46, 0.36], bh: [-0.1, 1.45, 0.22], fp: [0.12, 0.92, 0.03], bp: [-0.12, 0.92, -0.03], fk: [0.17, 0.5, 0.24], bk: [-0.19, 0.5, -0.06], ff: [0.15, 0.06, 0.2], bf: [-0.21, 0.06, -0.3], ft: [0.15, 0.03, 0.4], bt: [-0.25, 0.03, -0.12] };
+const body = (lead) => { const s = lead === "R" ? -1 : 1, P = { ...guardPose }; for (const k in P) P[k] = [P[k][0] * s, P[k][1], P[k][2]]; return P; };
 // yaw חיובי = כתף שמאל קרובה למצלמה. mirror = מצלמה קדמית: שמאל שלי בצד שמאל של המסך
 export function project(P, yaw, mirror) { const a = rad(yaw), c = Math.cos(a), s = Math.sin(a), m = mirror ? -1 : 1, O = {}; for (const k in P) { const [x, y, z] = P[k], X = x * c - z * s, Z = x * s + z * c; O[k] = [X * m, y, Z]; } return O; }
 function fighter(g, cx, base, u, yaw, { mirror, lead, col, dim }) {
