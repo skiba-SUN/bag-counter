@@ -1,5 +1,6 @@
 // אימון משלי (עדן 25.12.2026: "זה אולי הכי חשוב שיהיה כרגע"). המתאמן בונה שלבים: מכה או קומבינציה, חזרות ומנוחה, ושומר בשם.
 // ההרצה עצמה היא GuideRun (guide.js), בלי לשנות אותו. שלב עם מנוחה אחריו = חלק נפרד, שנשמר ועולה ברקע בזמן המנוחה. בלי מנוחה = ממשיכים באותו חלק
+import { LS } from "./env.js";
 import { GuideRun } from "./guide.js";
 const KEY = "bagv4_plans", MAX = 4, RESTS = [0, 15, 30, 60], SECS = [30, 60, 120, 180], DUR = { 30: "חצי דקה", 60: "דקה", 120: "2 דקות", 180: "3 דקות" };
 // שלב = { ks, n } לפי חזרות, { ks, sec } לפי זמן, או { ks: [], sec } = סיבוב חופשי: זורקים מה שרוצים, והכל נספר
@@ -14,8 +15,8 @@ export const READY = [
 export const PLAN_TEXT = { p_rest: "מנוחה. הבא בתור", p_ready: "המנוחה נגמרה. תרים גארד", p_plan_end: "סיימת את האימון. כל הכבוד", p_nag: "אני עדיין מחכה. תמשיך כשנוח לך", h_miss: "פספסתי כמה מכות", h_hidden: "אחת הידיים מוסתרת לי", p_first: "מתחילים עם", p_open: "סיבוב חופשי", p_ten: "עשר שניות אחרונות", t30: "חצי דקה", t60: "דקה", t120: "שתי דקות", t180: "שלוש דקות" };
 const ALL = ["jab", "cross", "lhook", "rhook", "lupper", "rupper", "lknee", "rknee", "lteep", "rteep"];
 const okStep = (s) => Array.isArray(s?.ks) && s.ks.length <= MAX && s.ks.every((k) => ALL.includes(k)) && (s.sec ? SECS.includes(s.sec) : s.ks.length > 0 && s.n >= 1 && s.n <= 200);
-export function plans() { try { return JSON.parse(localStorage.getItem(KEY) || "[]").filter((p) => p.steps?.length && p.steps.every(okStep)); } catch { return []; } }
-const store = (l) => localStorage.setItem(KEY, JSON.stringify(l.slice(-40)));
+export function plans() { try { return JSON.parse(LS.getItem(KEY) || "[]").filter((p) => p.steps?.length && p.steps.every(okStep)); } catch { return []; } }
+const store = (l) => LS.setItem(KEY, JSON.stringify(l.slice(-40)));
 export const findPlan = (id) => [...plans(), ...READY].find((p) => p.id === id) || READY[0];
 export const planTotal = (p) => p.steps.reduce((n, s) => n + (s.sec ? 0 : s.n), 0); // שלב לפי זמן אין לו יעד
 export const stepText = (s, name) => (s.sec ? `${DUR[s.sec]}, ${s.ks.length ? s.ks.map(name).join(", ") : "חופשי"}` : `${s.n} ${s.ks.map(name).join(", ")}`);
@@ -81,12 +82,12 @@ export function planHits(run) { // מה באמת נזרק: לכרטיס ולני
 
 // ---------- המסכים: הרשימה במסך הבית, והעורך ----------
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-export function planUI({ list, page, name, get, set, open, close }) {
+export function planUI({ list, page, name, get, set, open, close, allow = null }) { // allow: רק מכות שכבר נפתחו לו (המסלול)
   const label = (s) => stepText(s, name);
   function paint() {
     const mine = plans(), sel = findPlan(get()).id;
     const row = (p, own) => `<div class="pl${p.id === sel ? " on" : ""}"><button class="pick" data-id="${p.id}" aria-pressed="${p.id === sel}"><b>${esc(p.name)}</b><small>${p.steps.map(label).map(esc).join("<br>")}</small></button><button class="ed" data-ed="${p.id}">${own ? "עריכה" : "לשנות"}</button></div>`;
-    list.innerHTML = `<button class="ghost new" data-new>לבנות אימון חדש</button>` + mine.slice().reverse().map((p) => row(p, true)).join("") + `<p class="note">אימונים מוכנים</p>` + READY.map((p) => row(p, false)).join("");
+    list.innerHTML = `<button class="ghost new" data-new>לבנות אימון חדש</button>` + mine.slice().reverse().map((p) => row(p, true)).join("") + `<p class="note">אימונים מוכנים</p>` + READY.filter((p) => !allow || p.steps.every((s) => s.ks.every(allow))).map((p) => row(p, false)).join("");
   }
   list.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.id) { set(b.dataset.id); paint(); } else edit(b.dataset.ed ? findPlan(b.dataset.ed) : null); };
   function edit(src) {
@@ -95,7 +96,7 @@ export function planUI({ list, page, name, get, set, open, close }) {
     page.innerHTML = `<header class="brand"><img src="img/mark.png" alt="סקיבה ארטס"><img src="img/word.png" alt=""></header><h1>${own ? "עריכת אימון" : "אימון חדש"}</h1>
       <div class="fld"><label for="plName">שם האימון</label><input id="plName" maxlength="40" autocomplete="off" placeholder="למשל: האימון של יום ראשון"></div>
       <ol class="steps"></ol>
-      <div class="card add"><div class="q addT"></div><div class="combo" aria-live="polite"></div><div class="seg ks">${ALL.map((k) => `<button data-k="${k}">${name(k)}</button>`).join("")}</div>
+      <div class="card add"><div class="q addT"></div><div class="combo" aria-live="polite"></div><div class="seg ks">${ALL.filter((k) => !allow || allow(k)).map((k) => `<button data-k="${k}">${name(k)}</button>`).join("")}</div>
         <div class="q">עד מתי?</div><div class="seg by"><button data-by="n">לפי חזרות</button><button data-by="sec">לפי זמן</button></div>
         <div class="seg ss">${SECS.map((x) => `<button data-s="${x}">${DUR[x]}</button>`).join("")}</div><div class="stepper"><button data-n="-5" aria-label="פחות">−</button><output></output><button data-n="5" aria-label="יותר">+</button></div>
         <div class="q">מנוחה אחרי השלב</div><div class="seg rs">${RESTS.map((r) => `<button data-r="${r}">${r ? (r === 60 ? "דקה" : r + " שנ׳") : "בלי"}</button>`).join("")}</div>

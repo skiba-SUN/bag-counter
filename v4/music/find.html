@@ -8,7 +8,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 </style></head><body><main><header><img src="../img/mark.png" height="42" alt="סקיבה ארטס"><img src="../img/word.png" height="17" alt=""></header><div id="app" aria-live="polite"></div><video id="v" playsinline muted></video><canvas id="c" width="270" height="480" hidden></canvas></main>
 <script type="module">
 // מפעיל אחד אחד את הדברים שהאפליקציה פותחת, עד שהמוזיקה נעצרת. לא נשמר ולא נשלח שום צילום, רק השם של השלב (עדן 26.12.2026)
-const V = "1", app = document.getElementById("app"), nav = navigator, user = (() => { try { return JSON.parse(localStorage.getItem("bagv4_user")); } catch { return null; } })(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); // המפתח של ההרשמה, כדי לשלוח את התוצאה
+const V = "1", app = document.getElementById("app"), nav = navigator, user = (() => { try { return JSON.parse(localStorage.getItem((/\/start\//.test(location.pathname) ? "start_" : "") + "bagv4_user")); } catch { return null; } })(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); // המפתח של ההרשמה, כדי לשלוח את התוצאה
 const UP = "https://script.google.com/macros/s/AKfycbydxccwV5kUuw2zaRubOLpCqc86nd5IhhxNV_DzdK21zimDM3MCMsoiXA-gWI9mZl-S/exec";
 let ac = null, st = null, lock = null, rec = null, clip = null, from = "", at = null, done = false, log = [], mode = "ambient";
 const tone = (hz = 880, ms = 120) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = hz; g.gain.setValueAtTime(0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + ms / 1000); };

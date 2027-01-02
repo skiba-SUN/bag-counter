@@ -1,5 +1,5 @@
 // ההעלאה לדרייב, משותפת למאסטר, לבודקים ולזוגות. השרת: server/Code.gs. הקובץ נשלח בחלקים ישירות לדרייב, ואם הדפדפן חוסם, דרך השרת
-import * as BOX from "./outbox.js";
+import * as BOX from "./outbox.js"; import { K } from "./env.js";
 const UP_URL = "https://script.google.com/macros/s/AKfycbydxccwV5kUuw2zaRubOLpCqc86nd5IhhxNV_DzdK21zimDM3MCMsoiXA-gWI9mZl-S/exec";
 const CH = 2 * 1024 * 1024, /* חלק קטן: סגירה באמצע מאבדת עד 2MB */ CH_PX = 3 * 1024 * 1024;
 export async function upApi(body) {
@@ -16,7 +16,7 @@ const b64of = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.
 // חלון אחד בלבד מעלה קובץ שמור (המאסטר והזוגות יכולים להיות פתוחים ביחד). בלי המתנה: חלון קפוא ברקע לא יעצור אותנו, וננסה שוב
 export async function uploadFile(file, x, onProg, who) {
   if (!x.saved || !navigator.locks) return put(file, x, onProg, who);
-  return navigator.locks.request("up:" + x.id, { ifAvailable: true }, async (lock) => {
+  return navigator.locks.request(K("up:" + x.id), { ifAvailable: true }, async (lock) => {
     if (!lock) throw new Error("עולה עכשיו מחלון אחר");
     if (!(await BOX.has(x.id).catch(() => true))) return "sent"; // החלון השני כבר סיים
     const id = await put(file, x, onProg, who); await BOX.drop(x.id).catch(() => {}); return id;

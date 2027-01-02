@@ -1,10 +1,10 @@
 // קבצים שמחכים לעלות, שמורים בטלפון עד שהדרייב אישר (עדן 27.12: 52 דקות מול מסך פתוח).
 // הפרטים והקובץ עצמו במקומות נפרדים, כדי שעדכון קטן לא יכתוב מחדש סרטון של 40MB
 // לכל גרסה תור משלה: אותה כתובת, אבל הבודקים מעלים לתיקייה האישית והמאסטר לתיקייה הראשית
-import { MAIN_BOX } from "./env.js";
+import { MAIN_BOX, LS, openDB } from "./env.js";
 let dbP = null;
 const open = () => (dbP ||= new Promise((ok, no) => {
-  const q = indexedDB.open(MAIN_BOX ? "bag-outbox" : "bag-outbox-v4", 1);
+  const q = openDB(MAIN_BOX ? "bag-outbox" : "bag-outbox-v4", 1);
   q.onupgradeneeded = () => { q.result.createObjectStore("meta", { keyPath: "id" }); q.result.createObjectStore("blob"); };
   q.onsuccess = () => { q.result.onclose = () => { dbP = null; }; ok(q.result); };
   q.onerror = () => { dbP = null; no(q.error); };
@@ -28,4 +28,4 @@ export async function dataFile(name, obj) {
   catch { return new File([s], `${name}.json`, { type }); } // דפדפן ישן
 }
 // התור משותף למאסטר ולזוגות, וכל קובץ הולך לפי ההגדרה של האפליקציה שלו: "כלום" בזוגות, או העלאה כבויה במאסטר
-export function allowed(name) { try { const get = (k) => JSON.parse(localStorage.getItem(k)) || {}; return !MAIN_BOX || (/^duo_/.test(name) ? get("duoset").rec !== "off" : get("bagmaster").upload !== false); } catch { return true; } }
+export function allowed(name) { try { const get = (k) => JSON.parse(LS.getItem(k)) || {}; return !MAIN_BOX || (/^duo_/.test(name) ? get("duoset").rec !== "off" : get("bagmaster").upload !== false); } catch { return true; } }

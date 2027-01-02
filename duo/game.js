@@ -2,6 +2,7 @@
 // הזיהוי עצמו הוא MotionNet מהמנוע המשותף. כאן רק מצמידים אותו לשני אנשים.
 import { MotionNet } from "./tcn.js";
 import { TCN } from "./tcn_net.js";
+import { Snap } from "./snap.js";
 import { CALLS, CRIT } from "./calls.js";
 
 export * from "./calls.js";
@@ -42,12 +43,18 @@ export function phases(buf, arm, h) {
 }
 
 export class Player {
-  constructor(stance) { this.stance = stance; this.nets = [15, 16].map((a) => [a, new MotionNet(TCN, a)]); this.buf = []; this.hits = []; }
-  push(w, lm, t) {
+  constructor(stance) { this.stance = stance; this.nets = [15, 16].map((a) => [a, new MotionNet(TCN, a), new Snap(a)]); this.buf = []; this.hits = []; this.beat = { 15: -1e9, 16: -1e9 }; }
+  push(w, lm, t) { // מחזיר את הידיים שמכה שלהן מגיעה עכשיו לשיא: להשמיע חבטה. כמו במאסטר, רשת קטנה ומהירה שלא סופרת (snap.js), ומכה שהיא פספסה נשמעת כשהרשת הגדולה ספרה
+    const now = [];
     this.buf.push({ t, w }); while (this.buf[0].t < t - 3000) this.buf.shift();
-    for (const [arm, net] of this.nets) for (const h of net.push(w, lm, t)) this.hits.push({ t: h.t, kind: h.kind, arm });
+    for (const [arm, net, snap] of this.nets) {
+      const got = net.push(w, lm, t); let go = snap.push(w, lm, t, net.P);
+      for (const h of got) { this.hits.push({ t: h.t, kind: h.kind, arm }); if (h.t - 330 > this.beat[arm]) go = true; }
+      if (go) { this.beat[arm] = t; now.push(arm); }
+    }
     for (const h of this.hits) if (h.out === undefined && t > h.t + 300) h.out = strikeTime(this.buf, h.arm, h.t); // null = לא הצלחנו למדוד
     for (const h of this.hits) if (h.back === undefined && t > h.t + 800) Object.assign(h, phases(this.buf, h.arm, h.t)); // החזרה נגמרת מאוחר יותר
+    return now;
   }
 }
 

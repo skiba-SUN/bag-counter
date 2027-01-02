@@ -7,11 +7,11 @@ let root, el, last = {}, timers = {};
 export function initHud(run) {
   root = run;
   const h = document.createElement("div"); h.id = "hud";
-  h.innerHTML = `<div class="edge"></div><div class="top"><div class="msg"></div><div class="words"></div><div class="cnt"><b></b><small></small></div><div class="side"></div><div class="info"></div><i class="prog"><i></i></i></div><div class="vp"><i></i><i></i><i></i><i></i></div>
+  h.innerHTML = `<div class="edge"></div><div class="top"><div class="msg"></div><div class="words"></div><div class="cnt"><b></b><small></small></div><div class="side"></div><div class="info"></div><div class="tag"></div><div class="mark" role="status"></div><i class="prog"><i></i></i></div><div class="vp"><i></i><i></i><i></i><i></i></div>
     <div class="chin">${HEAD}<span></span><i class="meter"><i></i></i></div><img class="mk" src="img/mark.png" alt="סקיבה ארטס"><div class="cd"><i class="rings"></i><span></span></div><div class="menu" hidden></div>`;
   run.insertBefore(h, run.querySelector("#micRun")); // אחרי הקנבס, לפני הכפתורים
   const q = (s) => h.querySelector(s);
-  el = { h, msg: q(".msg"), words: q(".words"), n: q(".cnt b"), of: q(".cnt small"), side: q(".side"), info: q(".info"), chin: q(".chin"), chinT: q(".chin span"), bar: q(".meter i"), prog: q(".prog"), progI: q(".prog i"), cdT: q(".cd span"), head: q(".chin svg g"), cd: q(".cd"), menu: q(".menu") };
+  el = { h, msg: q(".msg"), words: q(".words"), n: q(".cnt b"), of: q(".cnt small"), side: q(".side"), info: q(".info"), tag: q(".tag"), mark: q(".mark"), chin: q(".chin"), chinT: q(".chin span"), bar: q(".meter i"), prog: q(".prog"), progI: q(".prog i"), cdT: q(".cd span"), head: q(".chin svg g"), cd: q(".cd"), menu: q(".menu") };
   mountAct(run, h); addEventListener("resize", size); size();
 }
 function size() { const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight; root.style.setProperty("--u", Math.min(w / 390, h / 640) + "px"); root.style.setProperty("--cw", Math.min(w * 0.68, h * 0.6 * 9 / 16) + "px"); last.words = null; last.view = null; sizeAct(); }
@@ -29,18 +29,20 @@ export function frameView(els, ar, y0, y1) {
   if (p && v.every((x, k) => Math.abs(x - p[k]) < 0.5)) return;
   last.view = v; for (const e of els) Object.assign(e.style, { width: v[0] + "px", height: v[1] + "px", left: v[2] + "px", top: v[3] + "px", objectFit: fit, transition: p ? "width .35s,height .35s,left .35s,top .35s" : "none" });
 }
-export function resetHud(screen) { last = {}; root.dataset.screen = screen; resetAct(); for (const t of Object.values(timers)) clearTimeout(t); el.h.className = ""; el.info.textContent = ""; size(); }
+export function resetHud(screen) { last = {}; root.dataset.screen = screen; resetAct(); for (const t of Object.values(timers)) clearTimeout(t); el.h.className = ""; el.info.textContent = el.mark.textContent = ""; size(); }
 const set = (k, v, f) => { if (last[k] === v) return false; last[k] = v; f(v); return true; };
-function fit(box, spans, gap = 0) { // המילה הכי גדולה שנכנסת, בלי לחתוך
-  const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
-  box.style.fontSize = "100px"; const cells = root.dataset.screen === "2" && spans.length > 1;
-  const cols = spans.length > 3 ? 2 : spans.length, rows = Math.ceil(spans.length / cols), tall = spans.some((s) => s.querySelector("em")) ? 1.6 : 1, w = cells ? Math.max(...spans.map((s) => s.firstChild.offsetWidth)) / ((1 / cols) * 0.9) : (spans.reduce((n, s) => n + s.offsetWidth, 0) * W) / (W - gap * (spans.length - 1)); // הרווח בין המילים לא קטן עם הפונט
-  box.style.fontSize = Math.floor(Math.min((W / w) * 100, H / (cells ? Math.max(rows > 1 ? rows * 1.2 * tall : 1.9, rows * 1.05 * tall) : 1.02 * tall))) + "px";
+export const shape = (n) => (n < 2 ? [1, 1, 1] : n < 4 ? [n, 1, 0] : n === 4 ? [2, 2, 1] : [4, Math.ceil(n / 4), 0]); // [עמודות, שורות, הציור ליד השם (1) או מעליו]. כל הרצף תמיד על המסך, עד 8 מכות (עדן 2.1.2027: מ-5 לא ראו את ההמשך)
+function fit(box, cells, figs) { // השם הכי גדול שנכנס ליד הציור, בלי לחתוך
+  const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return; const [c, r, row] = shape(cells.length), gap = 4, w = (W - gap * (c - 1)) / c, h = (H - gap * (r - 1)) / r, two = cells.some((s) => s.querySelector("em"));
+  box.dataset.row = row; box.style.gridTemplateColumns = `repeat(${c},minmax(0,1fr))`; box.style.fontSize = "100px"; const tw = Math.max(...cells.map((s) => s.querySelector("b").offsetWidth)) || 1, side = figs ? Math.min(w * 0.46, h * 0.98) : 0, room = row ? w - side - 14 : w * 0.94, tall = (row ? h * 0.92 : figs ? h * 0.4 : h * 0.9) / (two ? 1.62 : 1.06), f = Math.floor(Math.max(11, Math.min((room / tw) * 100, tall)));
+  box.style.fontSize = f + "px"; box.style.setProperty("--fw", (row ? side : w * 0.96) + "px"); box.style.setProperty("--fh", (row ? h * 0.98 : Math.max(20, h - f * (two ? 1.62 : 1.06) - 6)) + "px");
 }
 const pulse = (c, ms) => { el.h.classList.remove(c); void el.h.offsetWidth; el.h.classList.add(c); clearTimeout(timers[c]); timers[c] = setTimeout(() => el.h.classList.remove(c), ms); };
 export function hit(info = "", now = 0) { pulse("hit", 420); hitAct(now); if (info) note(info); } // המהירות של המכה הקודמת נשארת על המסך גם כשבאה מכה חדשה
 export function note(t, ms = 1300) { el.info.textContent = t; el.info.classList.toggle("long", t.length > 11); el.info.dataset.k = /הפוכה|^לא /.test(t) ? "fix" : /^שיא/.test(t) ? "rec" : ""; if (el.info.dataset.k === "rec") pulse("rec", 900); clearTimeout(timers.info); if (t) timers.info = setTimeout(() => (el.info.textContent = ""), ms); }
 
+// הסימון האחיד: ✓ = הצלחת. ✗ ומה לא נקלט = לא. אותו מקום ואותם צבעים בכל תחנה (lang.js)
+export function mark(ok, t = "") { el.mark.textContent = ok ? "✓" : "✗ " + t; el.mark.dataset.ok = ok ? 1 : 0; pulse("marked", ok ? 900 : 2600); }
 // s = { msg, bad, words: [{ t, on }], side, n, of, cd, chin: { lv, up, seen }, foot, menu }
 export function paintHud(s, now) {
   setAct(s, now);
@@ -48,8 +50,9 @@ export function paintHud(s, now) {
   el.h.classList.toggle("say", !!s.msg); el.h.classList.toggle("bad", !!s.msg && !!s.bad); el.h.classList.toggle("good", !!s.msg && s.bad === false);
   el.h.classList.toggle("multi", s.words.length > 1); el.h.classList.toggle("four", s.words.length > 3); el.h.classList.toggle("timed", !!s.timed);
   const key = s.words.map((w) => w.t + (w.sd || "")).join("|") + "/" + s.side;
-  const fresh = set("words", key, () => { el.words.innerHTML = s.words.map((w) => `<span><b>${w.t}${w.sd ? `<em>${w.sd}</em>` : ""}</b></span>`).join(""); fit(el.words, [...el.words.children], 14); el.side.textContent = s.side || ""; });
-  set("on", s.words.map((w) => +!!w.on).join(""), () => [...el.words.children].forEach((x, i) => x.classList.toggle("on", !!s.words[i].on))); if (fresh) last.on = null;
+  if (set("words", key, () => { const figs = s.words.some((w) => w.fig); el.words.innerHTML = s.words.map((w) => `<span>${w.fig ? `<i>${w.fig}</i>` : ""}<b>${w.t}${w.sd ? `<em>${w.sd}</em>` : ""}</b></span>`).join(""); fit(el.words, [...el.words.children], figs); el.side.textContent = s.side || ""; })) last.on = null;
+  set("on", s.words.map((w) => (w.on ? 1 : w.now ? 2 : 0)).join(""), () => [...el.words.children].forEach((x, i) => { x.classList.toggle("on", !!s.words[i].on); x.classList.toggle("now", !!s.words[i].now && !s.words[i].on); }));
+  set("tag", s.tag || "", (v) => { el.tag.textContent = v; el.tag.hidden = !v; });
   set("n", s.n ?? "", (v) => (el.n.textContent = v)); set("of", s.of || "", (v) => (el.of.textContent = v));
   set("cd", s.cd ?? "", (v) => { el.cdT.textContent = v; el.cd.hidden = v === ""; });
   set("prog", s.frac == null ? -1 : Math.round(Math.max(0, Math.min(1, s.frac)) * 100), (v) => { el.prog.hidden = v < 0; el.progI.style.width = Math.max(0, v) + "%"; });

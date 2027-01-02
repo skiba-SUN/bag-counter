@@ -1,5 +1,6 @@
 // הגלריה (עדן 28.12.2026): כל האימונים, ואיפה כל אחד נמצא: רק בטלפון, בטלפון ובדרייב, או בדרייב.
 // צפייה = הקובץ המקורי בדרייב, בלי העתקים. מהטלפון נמחק רק קובץ שהדרייב אישר, באותו שם ובאותו גודל בדיוק.
+import { LS } from "./env.js";
 const RE = /^([a-z0-9_-]+?)(_data)?_(\d{1,2})-(\d{1,2})_(\d{1,2})(\d\d)(\d\d)?(?:_p(\d))?(?: \(\d+\))?\.(mp4|webm|gz\.json|json)$/i;
 export function parse(name, at) { // שם קובץ → האימון שלו. בשם אין שנה, אז היא לפי תאריך השמירה
   const m = RE.exec(name); if (!m || /^(labels|note)$/.test(m[1])) return null;
@@ -32,10 +33,10 @@ export function gallery(box, { BOX, api, token, strikeName, signIn, back, change
   const stopVideo = () => { if (url) URL.revokeObjectURL(url); url = null; };
   const readPhone = async () => { return (await Promise.all((await BOX.waiting()).map(async (m) => ({ id: m.id, name: m.name, at: m.at, size: m.size ?? (await BOX.fileOf(m))?.size })))).filter((f) => f.size); };
   async function load(msg = "") {
-    const me = ++turn, t = token(); sure = false; note = msg; try { const c = JSON.parse(localStorage.getItem(CACHE)); drive = c && c.t === t?.slice(0, 8) ? c.files : []; } catch { drive = []; }
+    const me = ++turn, t = token(); sure = false; note = msg; try { const c = JSON.parse(LS.getItem(CACHE)); drive = c && c.t === t?.slice(0, 8) ? c.files : []; } catch { drive = []; }
     state = t ? "load" : "sign"; const ask = t && api({ action: "gallery", token: t }); ask?.catch(() => {}); /* במקביל לקריאה מהטלפון */ try { phone = await readPhone(); } catch (e) { console.warn("gallery", e); phone = []; note = "לא הצלחתי לקרוא מה שמור בטלפון. לסגור את האפליקציה ולפתוח שוב."; }
     if (me !== turn) return; paint(); if (!t) return;
-    try { const r = await ask; if (me !== turn) return; drive = r.files.map(([id, name, size, at]) => ({ id, name, size, at })); state = "ok"; try { localStorage.setItem(CACHE, JSON.stringify({ t: t.slice(0, 8), files: drive })); } catch {} }
+    try { const r = await ask; if (me !== turn) return; drive = r.files.map(([id, name, size, at]) => ({ id, name, size, at })); state = "ok"; try { LS.setItem(CACHE, JSON.stringify({ t: t.slice(0, 8), files: drive })); } catch {} }
     catch (e) { if (me !== turn) return; console.warn("gallery", e); state = /להירשם מחדש/.test(e.message) ? "sign" : "off"; }
     paint();
   }

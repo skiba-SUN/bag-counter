@@ -1,5 +1,6 @@
 // מאמן קורא מכות (6.2, עדן 28.12.2026): איזו קריאה באה עכשיו, נעילה על קומבינציה, והרישום של "ראיתי משהו אחר". בלי DOM, נבדק ב-qa/coach_sim.mjs
 // נעילה: בקומבינציה יודעים מה ביקשנו. אם היד והסדר נכונים ורק סוג של מכה אחת אחר, היא נספרת, ונרשם מה ראינו. 28.12: ב-4 מ-5 הקומבינציות שנפלו רק הג'ב הפותח נקרא "הוק"
+import { LS } from "./env.js";
 import { isLeg, noSwing } from "./knee.js"; import { TK } from "./tcn.js"; import { kindOf } from "./chin.js";
 const J = "jab", C = "cross", LH = "lhook", RH = "rhook", LU = "lupper", RU = "rupper";
 const HANDS = [[J], [C], [LH], [RH], [LU], [RU], [J, C], [C, LH], [J, RU], [J, C, LH], [J, C, LU], [C, LH, C], [J, RU, LH], [J, C, LH, C], [J, C, LH, RU], [J, C, LU, C], [J, RU, LH, C], [J, C, LH, C, LH], [J, C, LU, C, LH], [J, C, LH, RU, LH]];
@@ -75,8 +76,8 @@ function judgeSure(cur, all, limb, now) {
 
 // ---------- הרישום: מה ביקשתי, מה ראיתי, מאיזו זווית, ומה באמת נזרק ----------
 const KEY = "bagv4_doubts";
-export const doubts = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
-const put = (L) => { try { localStorage.setItem(KEY, JSON.stringify(L.slice(-300))); } catch (e) { console.warn("doubts", e); } };
+export const doubts = () => { try { return JSON.parse(LS.getItem(KEY) || "[]"); } catch { return []; } };
+const put = (L) => { try { LS.setItem(KEY, JSON.stringify(L.slice(-300))); } catch (e) { console.warn("doubts", e); } };
 export const sig = (d) => d.ask.join() + "/" + (d.sub || []).map((s) => s.i + s.got).join();
 export const angleOf = (yaw) => { const a = Math.abs(yaw); return a < 25 ? 0 : a < 62 ? 45 * Math.sign(yaw) : 75 * Math.sign(yaw); };
 export const angleName = (yaw) => ({ 0: "מלפנים", 45: "באלכסון", 75: "מהצד" })[Math.abs(angleOf(yaw))];

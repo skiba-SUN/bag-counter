@@ -7,11 +7,11 @@ export const CRIT = {
   best: { name: "הטוב מ-3", parts: ["react", "out", "ret"], needs: "back", wait: 3600, miss: "לא נמדד מספיק", lag: true, how: "מי שניצח ביותר מבין השלושה: תגובה, יציאה וחזרה", from: "בכל מכה: במה כל אחד ניצח, והתוצאה ביניכם" },
 };
 export const CALLS = {
-  jab: { name: "ג'ב", clip: "call_jab", kind: "straight", arm: (st) => (st === "orth" ? 15 : 16) },
-  cross: { name: "קרוס", clip: "call_cross", kind: "straight", arm: (st) => (st === "orth" ? 16 : 15) },
-  hookL: { name: "הוק שמאל", clip: "call_hook_left", kind: "hook", arm: () => 15 },
-  hookR: { name: "הוק ימין", clip: "call_hook_right", kind: "hook", arm: () => 16 },
+  jab: { name: "ג'ב", clip: "call_jab", kind: "straight", arm: (st) => (st === "orth" ? 15 : 16), fig: () => "jab" },
+  cross: { name: "קרוס", clip: "call_cross", kind: "straight", arm: (st) => (st === "orth" ? 16 : 15), fig: () => "cross" },
+  hookL: { name: "הוק שמאל", clip: "call_hook_left", kind: "hook", arm: () => 15, fig: (st) => (st === "orth" ? "lhook" : "rhook") },
+  hookR: { name: "הוק ימין", clip: "call_hook_right", kind: "hook", arm: () => 16, fig: (st) => (st === "orth" ? "rhook" : "lhook") },
 };
-export const CLIPS = ["start", "done", ...Object.values(CALLS).map((c) => c.clip)];
+export const CLIPS = ["start", "done", "m_more", ...Object.values(CALLS).map((c) => c.clip)];
 // מי זה מי, במקום אחד. half: איזה חצי של התמונה הגולמית (0 שמאל, 1 ימין). הכחול עומד משמאל כשמסתכלים אל הטלפון, ולכן הוא בחצי הימני של התמונה
 export const PLAYERS = [{ name: "כחול", col: "#4AAAE1", cls: "b", half: 1 }, { name: "אדום", col: "#E0342B", cls: "r", half: 0 }];

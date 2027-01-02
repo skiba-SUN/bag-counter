@@ -1,13 +1,14 @@
 // מסך פתיחה, הרשמה ותקנון (עדן 25.12.2026). כל מי שנרשם מקבל תיקייה אישית בדרייב, לצפייה ולהורדה בלבד.
 // הפרטים האישיים נשלחים לשרת (server/Code.gs) ונשמרים בקובץ פרטי. בטלפון נשארים רק שם פרטי, מפתח וקישור לתיקייה.
+import { LS, SS } from "./env.js";
 export const TERMS = "2026-12-25b"; // משנים את הנוסח? מחליפים תאריך כאן ובשרת, וכולם מאשרים מחדש
 const KEY = "bagv4_user", ua = navigator.userAgent;
 export const realPhone = /Android/i.test(ua) ? "android" : /iPhone|iPod|iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iphone" : null;
 const Q = new URLSearchParams(location.search), NAME = { iphone: "אייפון", android: "אנדרואיד" };
 export const phone = ["iphone", "android"].includes(Q.get("phone")) ? Q.get("phone") : realPhone || "iphone";
 const linkFor = (p) => { const q = new URLSearchParams(location.search); q.set("phone", p); return location.pathname + "?" + q; };
-export const user = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
-export const setUser = (u) => localStorage.setItem(KEY, JSON.stringify(u));
+export const user = () => { try { return JSON.parse(LS.getItem(KEY)); } catch { return null; } };
+export const setUser = (u) => LS.setItem(KEY, JSON.stringify(u));
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export const TERMS_HTML = `
@@ -84,7 +85,7 @@ function open() {
   on("toForm", form);
 }
 function form() {
-  let d = {}; try { d = JSON.parse(sessionStorage.getItem(DRAFT)) || {}; } catch {}
+  let d = {}; try { d = JSON.parse(SS.getItem(DRAFT)) || {}; } catch {}
   paint(`<h1>הרשמה</h1><form id="jf" novalidate>${F.map(([k, t, a, , hint]) => `<div class="fld f-${k}"><label for="j_${k}">${t}</label><input id="j_${k}" name="${k}" ${a} value="${esc(d[k])}" aria-describedby="e_${k}">${hint ? `<small>${hint}</small>` : ""}<p class="err" id="e_${k}" role="alert" hidden></p></div>${k === "weight" ? `<p class="note" style="margin:-6px 0 0">גיל ומשקל עוזרים לנו להבין איך הזיהוי עובד על אנשים שונים.</p><p class="note" id="jminor" style="margin:0;color:var(--txt)" hidden><b>מתחת לגיל 18 צריך אישור בכתב מהורה.</b> אחרי ההרשמה מעלים אותו במסך הראשי, ואז מתחילים.</p>` : ""}`).join("")}
     <div class="sum"><b>בקצרה, לפני שמאשרים:</b><ul><li>כל סט מצולם, והסרטון עולה ל-Google Drive של סקיבה ארטס.</li><li>רק את או אתה והצוות שלנו רואים את הסרטונים שלך. מתאמנים אחרים לא.</li><li>אפשר לצפות ולהוריד, ואפשר לבקש מחיקה בכל רגע.</li></ul>
     <button class="link" type="button" id="jterms">לקרוא את התקנון המלא</button></div>
@@ -97,7 +98,7 @@ function form() {
   const el = document.getElementById("jf"), val = () => Object.fromEntries(F.map(([k]) => [k, el.elements[k].value]));
   const say = (k, t) => { const e = document.getElementById("e_" + k); e.hidden = !t; e.textContent = t || ""; el.elements[k]?.setAttribute?.("aria-invalid", !!t); };
   const minor = () => { const a = el.elements.age.value; document.getElementById("jminor").hidden = !(+a >= 12 && +a < 18); }; minor();
-  el.oninput = (e) => { minor(); try { sessionStorage.setItem(DRAFT, JSON.stringify(val())); } catch {} if (e.target.name) say(e.target.name, ""); if (e.target.name === "email" && sureMail) { sureMail = ""; conf.hidden = true; go.textContent = GO; } if (e.target.id === "j_ok") say("ok", ""); };
+  el.oninput = (e) => { minor(); try { SS.setItem(DRAFT, JSON.stringify(val())); } catch {} if (e.target.name) say(e.target.name, ""); if (e.target.name === "email" && sureMail) { sureMail = ""; conf.hidden = true; go.textContent = GO; } if (e.target.id === "j_ok") say("ok", ""); };
   el.onsubmit = async (ev) => {
     ev.preventDefault(); const b = document.getElementById("jgo"); if (b.disabled) return;
     const v = val(), bad = F.filter(([k, , , ok]) => { const r = ok(v[k].trim()); say(k, r === true ? "" : r); return r !== true; }), ok = document.getElementById("j_ok").checked;
@@ -110,7 +111,7 @@ function form() {
       const reg = (code) => send({ action: "register", ...v, weight: +v.weight, age: +v.age, terms: TERMS, device: phone, ...(code && { code }) });
       const r = await reg().catch((e) => { if (!/צריך קוד/.test(e.message)) throw e; const c = prompt('בדרייב מחכה לך קוד בן 6 ספרות, בקובץ "קוד כניסה לסופר מכות". להקליד אותו כאן:'); if (!c) throw e; return reg(c); }); // רק לחשבון של הבעלים
       setUser({ uid: r.uid, token: r.token, first: r.first, folder: r.folder, shared: r.shared, minor: r.minor, parentOk: r.parentOk, terms: TERMS });
-      try { sessionStorage.removeItem(DRAFT); } catch {}
+      try { SS.removeItem(DRAFT); } catch {}
       welcome(r, v.email.trim());
     } catch (e) { console.warn("join", e); say("all", why(e)); b.disabled = false; b.textContent = "לנסות שוב"; }
   };
@@ -125,7 +126,7 @@ function again(u) { // התקנון השתנה מאז האישור הקודם
   paint(`<h1>${esc(u.first)}, התקנון התעדכן</h1><p>צריך לאשר את הנוסח החדש כדי להמשיך.</p><div class="terms open">${TERMS_HTML}</div><button class="go" id="jre">קראתי, לאשר</button><p class="err" id="e_all" role="alert" hidden></p>`);
   on("jre", async () => { const b = document.getElementById("jre"), e = document.getElementById("e_all"); if (b.disabled) return; b.disabled = true; e.hidden = true;
     try { const r = await send({ action: "accept", token: u.token, terms: TERMS }); setUser({ ...u, shared: r.shared, folder: r.folder, minor: r.minor, parentOk: r.parentOk, terms: TERMS }); done(); }
-    catch (x) { if (/להירשם מחדש/.test(x.message)) { localStorage.removeItem(KEY); return form(); } e.textContent = why(x); e.hidden = false; b.disabled = false; } });
+    catch (x) { if (/להירשם מחדש/.test(x.message)) { LS.removeItem(KEY); return form(); } e.textContent = why(x); e.hidden = false; b.disabled = false; } });
 }
 export function account(box) { // בבית: התיקייה, התקנון ובקשת מחיקה
   const u = user(); if (!u) return;
